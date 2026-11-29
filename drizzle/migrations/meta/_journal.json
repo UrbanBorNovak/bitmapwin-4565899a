@@ -365,6 +365,13 @@
       "when": 1794868640975,
       "tag": "0051_stake_watchdog_pool_reconcile",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795911845255,
+      "tag": "0052_harden_coin_events_and_whispers",
+      "breakpoints": true
     }
   ]
 }

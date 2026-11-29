@@ -119,8 +119,10 @@ export const crewFn = createServerFn({ method: "POST" })
     const sb = await db();
     const { data: rows } = await sb.from("bitmap_crews").select("user_id, added_by").eq("height", data.height).limit(50);
     const list = (rows ?? []) as { user_id: string; added_by: string }[];
-    const names = await handles(sb, list.map((r) => r.user_id));
     const member = list.some((r) => r.user_id === context.userId);
+    // Crew rosters are private to their members.
+    if (!member) return { member: false, members: [], stash: {} as Record<string, number> };
+    const names = await handles(sb, list.map((r) => r.user_id));
     let stash: Record<string, number> = {};
     if (member) {
       const { data: s } = await sb.from("crew_stash").select("kind, count").eq("height", data.height);

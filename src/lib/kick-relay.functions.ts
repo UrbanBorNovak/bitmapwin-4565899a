@@ -17,7 +17,12 @@ export const openKickRelay = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        rtmpUrl: z.string().trim().regex(/^rtmps?:\/\/[^\s]+$/).max(300),
+        rtmpUrl: z
+          .string()
+          .trim()
+          .max(300)
+          // Kick ingest only (Amazon IVS contribution hosts), so the relay cannot be pointed elsewhere.
+          .regex(/^rtmps:\/\/[a-z0-9-]+\.global-contribute\.live-video\.net(:443)?\/app\/?$/i),
         streamKey: z.string().trim().min(8).max(300),
         label: z.string().trim().max(80),
       })
@@ -57,6 +62,12 @@ export const closeKickRelay = createServerFn({ method: "POST" })
     const account = process.env["CLOUDFLARE_ACCOUNT_ID"];
     const token = process.env["CLOUDFLARE_STREAM_TOKEN"];
     if (!account || !token) return { ok: false };
+    // Only delete live inputs this app opened (named "bitmapwin ...").
+    const info = await fetch(`${CF}/${account}/stream/live_inputs/${data.uid}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => r.json() as Promise<any>).catch(() => null);
+    const name: unknown = info?.result?.meta?.name;
+    if (typeof name !== "string" || !name.startsWith("bitmapwin ")) return { ok: false };
     await fetch(`${CF}/${account}/stream/live_inputs/${data.uid}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },

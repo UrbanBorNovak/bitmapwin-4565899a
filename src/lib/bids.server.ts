@@ -102,7 +102,7 @@ export async function declineBid(id: string, holderAddress: string) {
     .eq("block_height", bid.bitmap_height)
     .limit(5);
   const owner = (parcels ?? []).map((p) => p.owner_address).find(Boolean) ?? null;
-  if (owner && owner.toLowerCase() !== holderAddress.toLowerCase()) {
+  if (!owner || owner.toLowerCase() !== holderAddress.toLowerCase()) {
     throw new Error("ONLY THE ON-CHAIN HOLDER CAN DECLINE THIS BID");
   }
 
@@ -146,7 +146,7 @@ export async function acceptBid(id: string, holderAddress: string) {
     .eq("block_height", bid.bitmap_height)
     .limit(5);
   const owner = (parcels ?? []).map((p) => p.owner_address).find(Boolean) ?? null;
-  if (owner && owner.toLowerCase() !== holderAddress.toLowerCase()) {
+  if (!owner || owner.toLowerCase() !== holderAddress.toLowerCase()) {
     throw new Error("ONLY THE ON-CHAIN HOLDER CAN ACCEPT THIS BID");
   }
 

@@ -117,11 +117,16 @@ export const recordPvpKillFn = createServerFn({ method: "POST" })
       .eq("id", killer.id);
     if (killerError) throw new Error(killerError.message);
 
-    const { error: victimError } = await supabaseAdmin
-      .from("rank_players")
-      .update({ deaths: victim.deaths + 1, last_death_at: new Date().toISOString() })
-      .eq("id", victim.id);
-    if (victimError) throw new Error(victimError.message);
+    // A self-reported kill never changes another account's record: deaths are
+    // only written onto unclaimed (account-less) characters.
+    const { data: victimOwner } = await supabaseAdmin.from("rank_players").select("user_id").eq("id", victim.id).maybeSingle();
+    if (!victimOwner?.user_id) {
+      const { error: victimError } = await supabaseAdmin
+        .from("rank_players")
+        .update({ deaths: victim.deaths + 1, last_death_at: new Date().toISOString() })
+        .eq("id", victim.id);
+      if (victimError) throw new Error(victimError.message);
+    }
 
     const { data: pvpEvent, error: eventError } = await supabaseAdmin.from("pvp_events").insert({
       killer_id: killer.id,
