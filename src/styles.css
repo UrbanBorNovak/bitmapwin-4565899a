@@ -1977,7 +1977,7 @@
 .regal-title { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: 0; line-height: 1.06; }
 .regal-hero { position: relative; display: grid; place-items: center; min-height: 560px; isolation: isolate; overflow: hidden; }
 .regal-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; z-index: -2; }
-.regal-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in oklab, var(--regal-ink) 48%, transparent); }
+.regal-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in oklab, var(--regal-ink) 38%, transparent); }
 .regal-hero-copy { text-shadow: 0 2px 16px var(--regal-ink); padding: 40px 24px 45px; width: 100%; max-width: 850px; text-align: center; }
 .regal-hero-copy h1 { font-size: 64px; }
 .regal-ornament { display: flex; align-items: center; gap: 16px; color: var(--regal-gold); justify-content: center; }

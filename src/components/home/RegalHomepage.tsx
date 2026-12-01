@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowRight, ArrowUpRight, Bitcoin, Boxes, Compass, Crown, Globe, Hammer, Search, Shield, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import christmasCitadel from "@/assets/oasis-hero-christmas.jpg";
 import citadel from "@/assets/bitmap-citadel.jpg.asset.json";
 import oasis from "@/assets/oasis-hero.jpg";
 import guardians from "@/assets/mint-guardians.jpg";
@@ -41,7 +42,7 @@ export function RegalHomepage() {
   return (
     <div className="regal-home pb-16">
       <section className="regal-hero" aria-labelledby="realm-title">
-        <img src={citadel.url} alt="Illustrated voxel citadel with gold-lit gates among mountain peaks" fetchPriority="high" />
+        <img src={christmasCitadel} width={1920} height={1088} alt="Snow-covered voxel citadel decorated for Christmas under a starry northern-lights sky" fetchPriority="high" />
         <div className="regal-hero-copy">
           <div className="regal-ornament"><Crown className="size-5" aria-hidden="true" /></div>
           <p className="mt-4 text-xs font-mono uppercase text-regal-gold">Bitcoin-native worlds</p>
