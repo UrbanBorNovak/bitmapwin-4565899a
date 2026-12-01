@@ -37,3 +37,7 @@ export function doorOpensAt(day: number): number {
 export function isDoorOpen(day: number, now: number): boolean {
   return now >= doorOpensAt(day);
 }
+
+/** 16×16 pixel PNG for each door (public/advent/day-DD.png), small enough to inscribe as-is. */
+export const ADVENT_MOTIFS = ["Snowflake","Christmas tree","Snowman","Gift","Candy cane","Star","Bell","Mitten","Reindeer","Sled","Ornament","Candle","Gingerbread","Holly","Winter moon","Igloo","Penguin","Stocking","Wreath","Hot cocoa","Pine cone","Icicles","Snowy cabin","Santa hat"] as const;
+export const adventImageUrl = (day: number) => `/advent/day-${String(day).padStart(2, "0")}.png`;

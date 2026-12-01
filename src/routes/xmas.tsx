@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthSession } from "@/lib/auth";
-import { ADVENT_DOORS, doorOpensAt, isDoorOpen } from "@/lib/advent";
+import { ADVENT_DOORS, ADVENT_MOTIFS, adventImageUrl, doorOpensAt, isDoorOpen } from "@/lib/advent";
+import { AdventInscribe } from "@/components/xmas/AdventInscribe";
 import { XmasTeaser } from "@/components/xmas/XmasTeaser";
 import { Snowfall } from "@/components/xmas/Snowfall";
 
@@ -120,9 +121,10 @@ function XmasPage() {
               const open = now !== null && isDoorOpen(d.day, now);
               return (
                 <button key={d.day} disabled={!open} onClick={() => setOpenDay(d.day)}
-                  className={`aspect-square p-2 text-left transition backdrop-blur-sm ${open ? "frost-door-open hover:-translate-y-0.5" : "frost-door-locked opacity-70"} ${openDay === d.day ? "ring-2 ring-primary" : ""}`}>
-                  <span className="text-2xl">{String(d.day).padStart(2, "0")}</span>
-                  <span className="block text-[10px] text-muted-foreground">{open ? "🎁 THAWED" : "❄ FROZEN"}</span>
+                  className={`relative aspect-square overflow-hidden p-2 text-left transition backdrop-blur-sm ${open ? "frost-door-open hover:-translate-y-0.5" : "frost-door-locked opacity-70"} ${openDay === d.day ? "ring-2 ring-primary" : ""}`}>
+                  {open && <img src={adventImageUrl(d.day)} alt="" width={16} height={16} className="pointer-events-none absolute right-2 top-2 h-1/2 w-1/2 opacity-90 [image-rendering:pixelated]" />}
+                  <span className="relative text-2xl">{String(d.day).padStart(2, "0")}</span>
+                  <span className="relative block text-[10px] text-muted-foreground">{open ? "🎁 THAWED" : "❄ FROZEN"}</span>
                 </button>
               );
             })}
@@ -132,6 +134,7 @@ function XmasPage() {
               <p className="text-xs text-signal">DAY {door.day}</p>
               <h3 className="mt-1 font-display text-xl">{door.title}</h3>
               <p className="mt-2 text-sm font-sans">{door.story}</p>
+              <AdventInscribe key={door.day} day={door.day} motif={ADVENT_MOTIFS[door.day - 1] ?? "Winter"} />
             </div>
           )}
         </section>
