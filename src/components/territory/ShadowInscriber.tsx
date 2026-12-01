@@ -409,7 +409,7 @@ export function ShadowInscriber(props: {
           className="aspect-square w-full max-w-[280px] border border-border/40 bg-background"
         />
       ) : file?.type.startsWith("image/") || !file ? (
-        <img src={preview} alt="Artifact preview" className="w-full max-w-[220px] border border-border/40" />
+        <img src={preview} alt="Artifact preview" className="w-full max-w-[220px] border border-border/40 [image-rendering:pixelated]" />
       ) : (
         <p className="font-mono text-[11px] text-muted-foreground">{file.type} · {file.bytes.length} BYTES</p>
       )}
@@ -440,7 +440,7 @@ export function ShadowInscriber(props: {
             {file ? "◇ SWAP FILE" : "◇ USE MY OWN FILE INSTEAD (UNDER 60 KB)"}
             <input type="file" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
           </label> : null}
-          {file ? (
+          {file && props.allowUpload !== false ? (
             <button type="button" className="label text-muted-foreground underline" onClick={() => setFile(null)}>
               ← BACK TO THE PASS ART
             </button>
