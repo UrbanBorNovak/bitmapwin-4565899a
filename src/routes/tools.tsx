@@ -133,9 +133,10 @@ const CATS: { id: "all" | Cat; label: string; icon: LucideIcon }[] = [
 
 export const Route = createFileRoute("/tools")({
   head: () => {
-    const title = "BITMAPWIN Tools — Creation, Mining, Chain Data & Developer Utilities";
+    const title = "BITMAP Tools & Ordinals Utilities | BitmapWin";
     const description =
-      "Explore BITMAPWIN's Bitcoin-native world tools: voxel studios, mining monitors, chain analysis, wallet commerce, SDKs and local bridges. Filter by category and access.";
+      "Find tools for Bitcoin BITMAP holders: explore Ordinals traits, check land data, build voxel worlds, monitor miners and use the BITMAPWIN SDK.";
+    const url = "https://bitmapwin.app/tools";
     return {
       meta: [
         { title },
@@ -143,8 +144,52 @@ export const Route = createFileRoute("/tools")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
         { name: "twitter:card", content: "summary_large_image" },
       ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: [{
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "CollectionPage",
+              "@id": `${url}#directory`,
+              url,
+              name: title,
+              description,
+              inLanguage: "en",
+              breadcrumb: { "@id": `${url}#breadcrumbs` },
+              mainEntity: { "@id": `${url}#tools` },
+            },
+            {
+              "@type": "ItemList",
+              "@id": `${url}#tools`,
+              name: "BITMAP tools directory",
+              numberOfItems: TOOLS.length,
+              itemListElement: TOOLS.map((tool, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                item: {
+                  "@type": "WebPage",
+                  name: tool.name,
+                  description: tool.hook,
+                  url: tool.href ?? `https://bitmapwin.app${tool.to}`,
+                },
+              })),
+            },
+            {
+              "@type": "BreadcrumbList",
+              "@id": `${url}#breadcrumbs`,
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "BitmapWin", item: "https://bitmapwin.app/" },
+                { "@type": "ListItem", position: 2, name: "BITMAP tools", item: url },
+              ],
+            },
+          ],
+        }),
+      }],
     };
   },
   component: ToolsPage,
@@ -165,10 +210,16 @@ function ToolsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 pb-28 @container">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground"><Link to="/">BitmapWin</Link></Button>
+        <span aria-hidden="true">/</span><span aria-current="page">BITMAP tools</span>
+      </nav>
       <p className="font-mono text-xs tracking-widest text-signal">TOOLS // DIRECTORY</p>
-      <h1 className="mt-2 font-display text-3xl font-bold md:text-4xl">BITMAP tools</h1>
+      <h1 className="mt-2 font-display text-3xl font-bold md:text-4xl">BITMAP tools & Ordinals utilities</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">
-        Creation, chain intelligence, mining and commerce for Bitcoin-native worlds.
+        Tools for Bitcoin BITMAP holders: explore verified block traits, inspect land and inscription data,
+        build voxel worlds, monitor mining workers and create experiences with the BITMAPWIN SDK.
+        Browse free previews alongside wallet-connected tools and on-chain actions with fees.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Tool categories">
@@ -212,9 +263,9 @@ function ToolsPage() {
             <p className="mt-3 font-mono text-xs leading-relaxed text-foreground/80">{t.specs.join(" · ")}</p>
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
               {t.href ? (
-                <Button asChild variant="outline" size="sm"><a href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.name} (external site)`}>Open<ExternalLink /></a></Button>
+                <Button asChild variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left"><a href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.name} (external site)`}>Open {t.name}<ExternalLink className="shrink-0" /></a></Button>
               ) : (
-                <Button asChild variant="outline" size="sm"><Link to={t.to} aria-label={`Open ${t.name}`}>Open<ArrowRight /></Link></Button>
+                <Button asChild variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left"><Link to={t.to} aria-label={`Open ${t.name}`}>Open {t.name}<ArrowRight className="shrink-0" /></Link></Button>
               )}
               {t.next && (
                 <Button asChild variant="link" size="sm" className="h-auto max-w-full whitespace-normal p-0 text-left normal-case"><Link to={t.next.to}>

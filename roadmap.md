@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Tools directory
+- [x] Improve public tools metadata, structured directory data, descriptive links and sitemap coverage; crawler HTML matches all 30 tools, sitemap includes eight added utilities, search/launch/filters pass on desktop and phone.
 - [x] Expand the tool matrix with mining, matter, valuation, management and developer utilities.
 - [x] Verify category/access filters, search, launch links and desktop/mobile layouts (tools fit; existing shared backdrop overflow remains outside this scope).
 
