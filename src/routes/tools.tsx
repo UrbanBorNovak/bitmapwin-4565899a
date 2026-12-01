@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AgentKit } from "@/components/bot/AgentKit";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, ExternalLink, Search, X, Boxes, Film, Pickaxe, ScanLine, ShoppingCart, Code2, LayoutGrid, type LucideIcon } from "lucide-react";
 
-type Cost = "free" | "onchain";
-type Cat = "create" | "media" | "trade" | "data";
+type Cost = "free" | "onchain" | "setup";
+type Cat = "create" | "media" | "trade" | "data" | "mine" | "dev";
 type Tool = {
   to: string;
   name: string;
@@ -17,6 +19,51 @@ type Tool = {
 };
 
 const TOOLS: Tool[] = [
+  { to: "/mining", name: "Mining Monitor", cost: "free", badge: "FREE · POOL DATA", cat: "mine",
+    hook: "Check unMineable worker status, hashrates, referral workers and recent payouts.",
+    specs: ["refreshes every minute", "pool-reported, not chain proof", "no wallet needed"] },
+  { to: "/matter", name: "Matter Engine", cost: "free", badge: "FREE · BW-MATTER-1", cat: "data",
+    hook: "Read a block's element and phase alongside its LiveOCI BITMAP and Guardian.",
+    specs: ["element from block height", "phase from transactions per KB", "separate from Guardian DNA"] },
+  { to: "/valuation", name: "Land Valuation", cost: "free", badge: "FREE · CHAIN SCORE", cat: "data",
+    hook: "Audit a BITMAP's claim, block hash, holders and sat history using live recursive chain data.",
+    specs: ["BVI-4 scoring", "claim verification", "audit JSON", "not a price guarantee"] },
+  { to: "/world-stats", name: "World Stats", cost: "free", badge: "FREE · APP ECONOMY", cat: "mine",
+    hook: "Track Oasis BIT circulation, ore output, trading activity and builds.",
+    specs: ["daily activity charts", "in-world mining", "off-chain BIT, not BTC mining"] },
+  { to: "/guardian-studio", name: "Guardian Studio", cost: "free", badge: "FREE · 3D PREVIEW", cat: "create",
+    hook: "Inspect a block-derived Guardian with studio lighting and orbit controls.",
+    specs: ["shared on-chain voxel blueprint", "no wallet needed", "preview only"],
+    next: { to: "/mint", label: "Summon a Guardian" } },
+  { to: "/my-land", name: "My Land", cost: "setup", badge: "WALLET · MANAGEMENT", cat: "trade",
+    hook: "View the BITMAPs held by your wallet and open their territory and management tools.",
+    specs: ["wallet connection", "live ownership checks", "land directory"] },
+  { to: "/bulk", name: "Bulk Terminal", cost: "onchain", badge: "WALLET · BTC", cat: "trade",
+    hook: "Plan marketplace sweeps by budget and price, or list held BITMAPs in batches.",
+    specs: ["cheapest-first planning", "wallet-signed batches", "bulk buying and listing"] },
+  { to: "/barter", name: "Barter", cost: "onchain", badge: "WALLET · SWAPS", cat: "trade",
+    hook: "Propose peer-to-peer asset exchanges and negotiate counter-offers.",
+    specs: ["wallet-signed exchanges", "counter-offers", "transaction fees apply"] },
+  { to: "/dev-tools", name: "Developer Tools", cost: "free", badge: "FREE · DEVELOPER HUB", cat: "dev",
+    hook: "Open the SDK, package builders, model registry and public API tools.",
+    specs: ["Extender tooling", "package previews", "MCP connection details"],
+    next: { to: "/docs/agents", label: "Agent protocol" } },
+  { to: "/docs/agents", name: "MCP Agent Protocol", cost: "free", badge: "FREE · DOCS & SCHEMA", cat: "dev",
+    hook: "Connect external agents to public BITMAP reads and the holder's build proposal queue.",
+    specs: ["bitmapwin.agent/1 schema", "proposals require sign-in", "no cross-account writes"] },
+  { to: "/sdk", name: "BITMAPWIN SDK", cost: "free", badge: "FREE · SDK CONTRACT", cat: "dev",
+    hook: "Read the interface for building experiences on Bitcoin-native land.",
+    specs: ["SDK reference", "Extender examples", "land-aware experiences"],
+    next: { to: "/sdk-playground", label: "Run code" } },
+  { to: "/sdk-playground", name: "SDK Playground", cost: "free", badge: "FREE · RUN CODE", cat: "dev",
+    hook: "Write and run Extender code in a live preview before publishing it.",
+    specs: ["browser code editor", "BITMAP context", "preview without inscribing"] },
+  { to: "/labs/l2-bridge", name: "L2 Client Bridge", cost: "setup", badge: "LOCAL FILES · SETUP", cat: "dev",
+    hook: "Preview your own Lineage II files and connect to your local server bridges.",
+    specs: ["assets stay in your browser", "local server required for login", "wallet-signed registration requires a configured bridge"] },
+  { to: "/shord", name: "SHORD Shielded Vault", cost: "setup", badge: "EXPERIMENTAL · PRIVACY", cat: "dev",
+    hook: "Inspect device-key shielded notes and the experimental SHORD tooling.",
+    specs: ["device-held keys", "own-pool trust model", "not an external-pool compatibility claim"] },
   { to: "/toon", name: "Toon Studio", cost: "free", badge: "FREE · EXPORT FOR X", cat: "media",
     hook: "Turn your Guardians and voxel builds into animated cartoon episodes with dialogue, sound and camera cuts.",
     specs: ["3D scenes on real BITMAPs", "speaker close-ups & transitions", "1280×720 video export", "saved series & casts"],
@@ -74,16 +121,21 @@ const TOOLS: Tool[] = [
     specs: ["90s checkout hold vs snipes", "EV−/EV/EV+ pricing", "BTC / sats / USD", "you sign in your wallet"] },
 ];
 
-const CATS: { id: "all" | Cat; label: string }[] = [
-  { id: "all", label: "ALL" }, { id: "create", label: "BUILD" }, { id: "media", label: "MEDIA" },
-  { id: "trade", label: "TRADE" }, { id: "data", label: "DATA" },
+const CATS: { id: "all" | Cat; label: string; icon: LucideIcon }[] = [
+  { id: "all", label: "All categories", icon: LayoutGrid },
+  { id: "create", label: "Build & 3D", icon: Boxes },
+  { id: "mine", label: "Mining & Economy", icon: Pickaxe },
+  { id: "data", label: "Chain & Land", icon: ScanLine },
+  { id: "trade", label: "Commerce & Alerts", icon: ShoppingCart },
+  { id: "dev", label: "Dev & Protocols", icon: Code2 },
+  { id: "media", label: "Media & Rigs", icon: Film },
 ];
 
 export const Route = createFileRoute("/tools")({
   head: () => {
-    const title = "BITMAP Tools — Free Creator Tools and On-Chain Protocols";
+    const title = "BITMAPWIN Tools — Creation, Mining, Chain Data & Developer Utilities";
     const description =
-      "Every BITMAPWIN tool in one place: free browser studios for voxels, cartoons, shops and alerts, plus on-chain tools to inscribe, summon and trade on Bitcoin.";
+      "Explore BITMAPWIN's Bitcoin-native world tools: voxel studios, mining monitors, chain analysis, wallet commerce, SDKs and local bridges. Filter by category and access.";
     return {
       meta: [
         { title },
@@ -108,62 +160,71 @@ function ToolsPage() {
       (cost === "all" || t.cost === cost) && (cat === "all" || t.cat === cat) &&
       (!s || [t.name, t.hook, t.badge, ...t.specs].join(" ").toLowerCase().includes(s)));
   }, [cost, cat, q]);
-  const free = TOOLS.filter((t) => t.cost === "free").length;
   const chip = (on: boolean) =>
-    `border px-3 py-1.5 font-mono text-xs tracking-wider ${on ? "border-bitcoin text-bitcoin" : "border-border text-muted-foreground hover:border-signal hover:text-signal"}`;
+    `h-auto min-h-9 whitespace-normal text-left ${on ? "border-signal bg-signal/10 text-signal" : "border-border text-muted-foreground hover:border-signal hover:text-signal"}`;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
+    <main className="mx-auto max-w-6xl px-4 py-10 pb-28 @container">
       <p className="font-mono text-xs tracking-widest text-signal">TOOLS // DIRECTORY</p>
       <h1 className="mt-2 font-display text-3xl font-bold md:text-4xl">BITMAP tools</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">
-        Start free in your browser — no wallet. When you like what you made, take it on-chain.
+        Creation, chain intelligence, mining and commerce for Bitcoin-native worlds.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <button className={chip(cost === "all")} onClick={() => setCost("all")}>ALL ({TOOLS.length})</button>
-        <button className={chip(cost === "free")} onClick={() => setCost("free")}>FREE ({free})</button>
-        <button className={chip(cost === "onchain")} onClick={() => setCost("onchain")}>ON-CHAIN ({TOOLS.length - free})</button>
-        <span className="mx-1 w-px bg-border" />
-        {CATS.map((c) => (
-          <button key={c.id} className={chip(cat === c.id)} onClick={() => setCat(c.id)}>{c.label}</button>
+      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Tool categories">
+        {CATS.map((c) => {
+          const Icon = c.icon;
+          const count = TOOLS.filter((t) => (c.id === "all" || t.cat === c.id) && (cost === "all" || t.cost === cost)).length;
+          return <Button variant="outline" size="sm" key={c.id} aria-pressed={cat === c.id} className={chip(cat === c.id)} onClick={() => setCat(c.id)}>
+            <Icon />{c.label}<span className="text-muted-foreground">{count}</span>
+          </Button>;
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Tool access">
+        {([ ["all", "Any access"], ["free", "Free to explore"], ["onchain", "On-chain / fees"], ["setup", "Wallet / setup"] ] as const).map(([id, label]) => (
+          <Button key={id} variant="outline" size="sm" aria-pressed={cost === id} className={chip(cost === id)} onClick={() => setCost(id)}>{label}</Button>
         ))}
       </div>
-      <input
+      <div className="mt-4 flex items-center gap-3 border border-border bg-card px-3 focus-within:border-signal">
+      <Search className="size-4 shrink-0 text-signal" aria-hidden="true" />
+      <input aria-label="Search tools" type="search"
         value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools… e.g. video, voxel, alerts"
-        className="mt-3 w-full border border-border bg-card px-3 py-2 font-mono text-sm outline-none focus:border-signal"
+        className="min-w-0 flex-1 bg-transparent py-3 font-mono text-sm outline-none"
       />
+      {q && <Button variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQ("")}><X /></Button>}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p role="status" aria-live="polite" className="font-mono text-xs text-muted-foreground">{list.length.toLocaleString("en-US")} / {TOOLS.length.toLocaleString("en-US")} tools</p>
+        {(cat !== "all" || cost !== "all" || q) && <Button variant="ghost" size="sm" onClick={() => {setCat("all"); setCost("all"); setQ("");}}><X />Reset filters</Button>}
+      </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 grid gap-4 @min-[36rem]:grid-cols-2 @min-[60rem]:grid-cols-3">
         {list.map((t) => (
-          <article key={t.to + t.name} className="flex flex-col border border-border bg-card/60 p-4 backdrop-blur-sm">
-            <div className="flex items-start justify-between gap-2">
+          <article key={t.to + t.name} className="flex min-w-0 flex-col border border-border bg-card/60 p-5 backdrop-blur-sm transition-colors hover:border-signal/50">
+            <p className="mb-3 font-mono text-[10px] text-signal">{CATS.find((c) => c.id === t.cat)?.label.toUpperCase()}</p>
+            <div className="flex flex-col items-start gap-2">
               <h2 className="font-display text-lg font-semibold">{t.name}</h2>
-              <span className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] tracking-wider ${t.cost === "free" ? "border-signal text-signal" : "border-bitcoin text-bitcoin"}`}>
+              <span className={`max-w-full border px-2 py-1 font-mono text-[10px] ${t.cost === "free" ? "border-signal/50 text-signal" : t.cost === "onchain" ? "border-bitcoin/50 text-bitcoin" : "border-border text-muted-foreground"}`}>
                 {t.badge}
               </span>
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">{t.hook}</p>
-            <p className="mt-3 font-mono text-xs text-foreground/80">{t.specs.join(" · ")}</p>
+            <p className="mt-3 text-sm leading-normal text-muted-foreground">{t.hook}</p>
+            <p className="mt-3 font-mono text-xs leading-relaxed text-foreground/80">{t.specs.join(" · ")}</p>
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
               {t.href ? (
-                <a href={t.href} target="_blank" rel="noopener noreferrer" className="border border-bitcoin px-3 py-1.5 font-mono text-xs text-bitcoin hover:bg-bitcoin hover:text-background">
-                  OPEN ↗
-                </a>
+                <Button asChild variant="outline" size="sm"><a href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.name} (external site)`}>Open<ExternalLink /></a></Button>
               ) : (
-                <Link to={t.to} className="border border-bitcoin px-3 py-1.5 font-mono text-xs text-bitcoin hover:bg-bitcoin hover:text-background">
-                  OPEN →
-                </Link>
+                <Button asChild variant="outline" size="sm"><Link to={t.to} aria-label={`Open ${t.name}`}>Open<ArrowRight /></Link></Button>
               )}
               {t.next && (
-                <Link to={t.next.to} className="font-mono text-xs text-muted-foreground hover:text-signal">
+                <Button asChild variant="link" size="sm" className="h-auto max-w-full whitespace-normal p-0 text-left normal-case"><Link to={t.next.to}>
                   then: {t.next.label} ↗
-                </Link>
+                </Link></Button>
               )}
             </div>
           </article>
         ))}
-        {list.length === 0 && <p className="text-muted-foreground">No tools match that search.</p>}
+        {list.length === 0 && <p className="col-span-full py-8 text-muted-foreground">No tools match these filters.</p>}
       </div>
       <div className="mt-8"><AgentKit /></div>
     </main>

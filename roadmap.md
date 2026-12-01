@@ -1,5 +1,9 @@
 # Roadmap
 
+## Tools directory
+- [x] Expand the tool matrix with mining, matter, valuation, management and developer utilities.
+- [x] Verify category/access filters, search, launch links and desktop/mobile layouts (tools fit; existing shared backdrop overflow remains outside this scope).
+
 ## Bitcoin-linked L2 registration
 - [x] Add wallet-signed account registration beside the L2 login.
 - [x] Supply a downloadable loopback-only account bridge with single-use challenges and private wallet links.
