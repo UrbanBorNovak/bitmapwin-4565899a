@@ -70,6 +70,25 @@ function MiningPage() {
         {d?.ok && d.workers.length === 0 && <p className="text-sm text-muted-foreground">No workers reported.</p>}
       </div>
 
+      <h2 className="mt-10 font-mono text-xs tracking-widest text-muted-foreground">
+        COMMUNITY MINERS · USING {REF_CODE}{d ? ` · ${d.referredOnline.toLocaleString("en-US")} / ${d.referredTotal.toLocaleString("en-US")} ONLINE` : ""}
+      </h2>
+      <div data-testid="community-miners" className="mt-3 grid gap-3 sm:grid-cols-2">
+        {d?.referred.map((w) => (
+          <article key={w.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <h3 className="truncate font-mono text-sm">{w.name || "Unnamed worker"}</h3>
+              <span className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] ${w.online ? "bg-cyan-400/15 text-cyan-300" : "bg-white/5 text-muted-foreground"}`}>
+                {w.online ? "● ONLINE" : "○ OFFLINE"}
+              </span>
+            </div>
+            <p className="mt-3 font-display text-2xl text-orange-400">{fmtHash(w.hashrate)}</p>
+            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{w.algorithm.toUpperCase()} · last seen {ago(w.lastSeen, d.checkedAt)}</p>
+          </article>
+        ))}
+        {d?.ok && d.referred.length === 0 && <p className="text-sm text-muted-foreground">No one is mining with our code yet — be the first.</p>}
+      </div>
+
       <h2 className="mt-10 font-mono text-xs tracking-widest text-muted-foreground">PAYOUTS · LAST 30 DAYS</h2>
       {d?.payments.length ? (
         <ul className="mt-3 divide-y divide-white/10 font-mono text-xs">
