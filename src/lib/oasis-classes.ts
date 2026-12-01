@@ -3,6 +3,7 @@
  * simple skills it grants. Device-local only — nothing here is on chain.
  */
 import { useSyncExternalStore } from "react";
+import { oasisProfileKey } from "./oasis-profile-storage";
 
 export type ClassId = "miner" | "hashrunner" | "archaeologist" | "cypherpunk" | "builder";
 
@@ -85,12 +86,13 @@ const listeners = new Set<() => void>();
 
 export function readClass(): ClassId | null {
   if (typeof window === "undefined") return null;
-  const v = window.localStorage.getItem(KEY);
+  let v: string | null = null;
+  try { v = window.localStorage.getItem(oasisProfileKey(KEY)); } catch { return null; }
   return CLASSES.some((c) => c.id === v) ? (v as ClassId) : null;
 }
 
 export function saveClass(id: ClassId) {
-  window.localStorage.setItem(KEY, id);
+  try { window.localStorage.setItem(oasisProfileKey(KEY), id); } catch { /* Session still enters with storage disabled. */ }
   listeners.forEach((l) => l());
 }
 
@@ -98,7 +100,13 @@ export function useOasisClass(): ClassId | null {
   return useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
-      return () => listeners.delete(cb);
+      window.addEventListener("bitmap:wallet-session", cb);
+      window.addEventListener("storage", cb);
+      return () => {
+        listeners.delete(cb);
+        window.removeEventListener("bitmap:wallet-session", cb);
+        window.removeEventListener("storage", cb);
+      };
     },
     readClass,
     () => null,

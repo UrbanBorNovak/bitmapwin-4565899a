@@ -1,5 +1,9 @@
 # Roadmap
 
+## Oasis entry
+- [x] Simplify first-time character setup and automatically restore completed device-local wallet-specific profiles.
+- [x] Verify creation, return visits, wallet isolation and phone layout (four tests and browser flows pass; canvas mounts, but sandbox 3D imagery remains blank).
+
 ## Tools directory
 - [x] Improve public tools metadata, structured directory data, descriptive links and sitemap coverage; crawler HTML matches all 30 tools, sitemap includes eight added utilities, search/launch/filters pass on desktop and phone.
 - [x] Expand the tool matrix with mining, matter, valuation, management and developer utilities.

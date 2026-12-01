@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from "react";
 import { DEFAULT_AVATAR_MODEL, setMapHandle } from "@/lib/map-identity";
+import { oasisProfileKey } from "./oasis-profile-storage";
 
 const KEY = "bitmapwin:character";
 
@@ -186,7 +187,7 @@ export function blankCharacter(): Character {
 export function readCharacter(): Character | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(oasisProfileKey(KEY));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<Character>;
     if (!parsed || typeof parsed.name !== "string") return null;
@@ -214,7 +215,7 @@ export function saveCharacter(character: Character): Character {
   };
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(stored));
+      window.localStorage.setItem(oasisProfileKey(KEY), JSON.stringify(stored));
     } catch {
       /* storage blocked — the sheet simply is not remembered */
     }
@@ -241,14 +242,14 @@ export function useCharacter(): Character | null {
   useEffect(() => {
     setCharacter(readCharacter());
     const onSave = (event: Event) => setCharacter((event as CustomEvent<Character>).detail);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === KEY) setCharacter(readCharacter());
-    };
+    const onStorage = () => setCharacter(readCharacter());
     window.addEventListener("bitmapwin:character", onSave);
     window.addEventListener("storage", onStorage);
+    window.addEventListener("bitmap:wallet-session", onStorage);
     return () => {
       window.removeEventListener("bitmapwin:character", onSave);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("bitmap:wallet-session", onStorage);
     };
   }, []);
   return character;

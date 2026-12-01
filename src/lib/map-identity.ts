@@ -1,4 +1,5 @@
 import { colorForAddress } from "@/lib/map-owners";
+import { oasisProfileKey } from "./oasis-profile-storage";
 
 /**
  * A stable-per-browser visitor identity for the land map. It ties a visitor's
@@ -48,15 +49,15 @@ export function rigTexture(model: string, skin?: string | null): string | undefi
 /** Inscription id of the on-chain GLB this browser wears as its avatar. */
 export function avatarModelInscription(): string | null {
   if (typeof window === "undefined") return null;
-  const stored = window.localStorage.getItem(AVATAR_MODEL_KEY);
+  const stored = window.localStorage.getItem(oasisProfileKey(AVATAR_MODEL_KEY));
   return stored && stored.trim() ? stored.trim() : null;
 }
 
 export function setAvatarModelInscription(inscriptionId: string | null) {
   if (typeof window === "undefined") return;
   const clean = (inscriptionId ?? "").trim();
-  if (clean) window.localStorage.setItem(AVATAR_MODEL_KEY, clean);
-  else window.localStorage.removeItem(AVATAR_MODEL_KEY);
+  if (clean) window.localStorage.setItem(oasisProfileKey(AVATAR_MODEL_KEY), clean);
+  else window.localStorage.removeItem(oasisProfileKey(AVATAR_MODEL_KEY));
 }
 
 /**
@@ -65,15 +66,15 @@ export function setAvatarModelInscription(inscriptionId: string | null) {
  */
 export function avatarSkinInscription(): string | null {
   if (typeof window === "undefined") return null;
-  const stored = window.localStorage.getItem(AVATAR_SKIN_KEY);
+  const stored = window.localStorage.getItem(oasisProfileKey(AVATAR_SKIN_KEY));
   return stored && stored.trim() ? stored.trim() : null;
 }
 
 export function setAvatarSkinInscription(inscriptionId: string | null) {
   if (typeof window === "undefined") return;
   const clean = (inscriptionId ?? "").trim();
-  if (clean) window.localStorage.setItem(AVATAR_SKIN_KEY, clean);
-  else window.localStorage.removeItem(AVATAR_SKIN_KEY);
+  if (clean) window.localStorage.setItem(oasisProfileKey(AVATAR_SKIN_KEY), clean);
+  else window.localStorage.removeItem(oasisProfileKey(AVATAR_SKIN_KEY));
 }
 
 
@@ -97,15 +98,15 @@ export function defaultHandle(id: string): string {
 
 export function mapHandle(): string {
   if (typeof window === "undefined") return "ANON";
-  const stored = window.localStorage.getItem(HANDLE_KEY);
+  const stored = window.localStorage.getItem(oasisProfileKey(HANDLE_KEY));
   return stored && stored.trim() ? stored.trim() : defaultHandle(mapVisitorId());
 }
 
 export function setMapHandle(handle: string) {
   if (typeof window === "undefined") return;
   const clean = handle.trim().slice(0, 20);
-  if (clean) window.localStorage.setItem(HANDLE_KEY, clean);
-  else window.localStorage.removeItem(HANDLE_KEY);
+  if (clean) window.localStorage.setItem(oasisProfileKey(HANDLE_KEY), clean);
+  else window.localStorage.removeItem(oasisProfileKey(HANDLE_KEY));
 }
 
 export function colorForVisitor(id: string): string {

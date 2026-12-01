@@ -23,6 +23,9 @@ import { Button } from "@/components/ui/button";
 import { OasisControlsHint } from "@/components/game/OasisControlsHint";
 import { OasisFirstWalk } from "@/components/game/OasisFirstWalk";
 import { OasisBootScreen } from "@/components/game/OasisBootScreen";
+import { restoreOasisProfile } from "@/lib/oasis-profile";
+import { useWalletSession } from "@/lib/wallet-session";
+import { oasisProfileScope } from "@/lib/oasis-profile-storage";
 
 const BitmapWorld3D = lazy(() => import("@/components/BitmapWorld3D").then((module) => ({ default: module.BitmapWorld3D })));
 
@@ -71,8 +74,14 @@ function MeadowToggle() {
 
 function OasisPage() {
   const { height } = Route.useSearch();
-  // Deep links skip the story and drop straight into the world.
-  const [entered, setEntered] = useState(height !== undefined);
+  const wallet = useWalletSession();
+  const scope = wallet?.ordinalsAddress ?? "guest";
+  const [entry, setEntry] = useState<{ scope: string; entered: boolean } | null>(null);
+  const entered = entry?.scope === scope && entry.entered;
+  useEffect(() => {
+    const restored = restoreOasisProfile();
+    setEntry({ scope: oasisProfileScope(), entered: restored || height !== undefined });
+  }, [scope, height]);
   const [mod, setMod] = useVisualMod();
   const [modsOpen, setModsOpen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -162,8 +171,8 @@ function OasisPage() {
         style={modStyle(mod)}
         className={`oasis-modded oasis-retro relative min-w-0 ${fullscreen ? "oasis-fs" : ""} ${fallbackFs ? "oasis-fs-fallback" : ""} ${cinematic ? "oasis-cinematic" : ""}`}
       >
-        {!entered ? (
-          <OasisEntry onEnter={() => setEntered(true)} />
+        {entry?.scope !== scope ? <OasisBootScreen /> : !entered ? (
+          <OasisEntry key={scope} onEnter={() => setEntry({ scope, entered: true })} />
         ) : (
         <OasisWorldGuard>
         <Suspense fallback={<OasisBootScreen />}>
@@ -173,6 +182,7 @@ function OasisPage() {
                 {cinematic ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
               </Button>
               <MeadowToggle />
+              <Button variant="terminalGhost" asChild className="hud-panel h-11 px-3 font-mono text-[10px] text-signal"><Link to="/character">CHARACTER</Link></Button>
               <SnapShare height={height ?? 0} />
               <ClipRecorder label="oasis" />
               <Button variant="terminalGhost" size="icon" type="button" aria-label="Visual mods" title="Visual mods" onClick={() => setModsOpen((v) => !v)} className={`hud-panel hud-keep grid size-11 place-items-center ${modsOpen ? "text-bitcoin" : "text-signal"} hover:text-bitcoin`}>
