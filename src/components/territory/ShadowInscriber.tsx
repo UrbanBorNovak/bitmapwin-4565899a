@@ -1,4 +1,5 @@
 import { checkMintParents } from "@/lib/mint-parents-guard";
+import { MASTER_PARENT_ID } from "@/lib/collection-parent";
 import { offlinePreview } from "@/lib/offline-preview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -76,6 +77,8 @@ export function ShadowInscriber(props: {
   reinscribeOnBitmap?: boolean;
   /** With reinscribeOnBitmap: stamp onto this held parcel's sat instead of the BITMAP's. */
   parcelIndex?: number;
+  /** Claim only the BITMAPWIN master collection as the Tag 3 parent (platform co-signs, it returns sat-for-sat). */
+  collectionParentOnly?: boolean;
   /** Claim this held inscription (e.g. your Guardian) as the Tag 3 parent; wallet signs, it returns sat-for-sat. */
   heldParentId?: string;
   /** Server refuses to price the inscription unless this block's Guardian is already summoned. */
@@ -271,6 +274,19 @@ export function ShadowInscriber(props: {
         const res = await resolveHeldParent({ data: { inscriptionId: props.heldParentId, holderAddress: wallet.ordinalsAddress } });
         if (!res.spend) throw new Error(`MINT STOPPED — ${res.note}. NOTHING WAS PAID.`);
         parents = [res.spend];
+      }
+      if (props.collectionParentOnly && props.claimParentsForHeight === undefined && !props.heldParentId) {
+        setBusy("CHECKING THE COLLECTION PARENT…");
+        let res: Awaited<ReturnType<typeof resolveParents>>;
+        try { res = await resolveParents({ data: { height: 0 } }); }
+        catch { throw new Error("COULD NOT CHECK THE COLLECTION PARENT — NOTHING WAS PAID, TRY AGAIN"); }
+        const master = res.parents.find((p) => p.signer === "platform" && p.inscriptionId.toLowerCase() === MASTER_PARENT_ID);
+        if (!master || res.masterInscriptionId?.toLowerCase() !== MASTER_PARENT_ID) {
+          setParentNotes(["MISSING: VERIFIED COLLECTION PARENT", ...res.notes.filter((n) => !/BITMAP/.test(n))]);
+          throw new Error("MINT STOPPED — THE VERIFIED COLLECTION PARENT IS NOT AVAILABLE RIGHT NOW. NOTHING WAS SIGNED OR PAID.");
+        }
+        setParentNotes([]);
+        parents = [master];
       }
       if (props.claimParentsForHeight !== undefined) {
         setBusy("CHECKING THE PARENT BITMAP…");
