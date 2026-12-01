@@ -65,6 +65,7 @@ import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MatterRouteImport } from './routes/matter'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MilestoneRouteImport } from './routes/milestone'
+import { Route as MiningRouteImport } from './routes/mining'
 import { Route as MintRouteImport } from './routes/mint'
 import { Route as MyLandRouteImport } from './routes/my-land'
 import { Route as MyWorldRouteImport } from './routes/my-world'
@@ -482,6 +483,11 @@ const McpRoute = McpRouteImport.update({
 const MilestoneRoute = MilestoneRouteImport.update({
   id: '/milestone',
   path: '/milestone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MiningRoute = MiningRouteImport.update({
+  id: '/mining',
+  path: '/mining',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MintRoute = MintRouteImport.update({
@@ -1242,6 +1248,7 @@ export interface FileRoutesByFullPath {
   '/matter': typeof MatterRoute
   '/mcp': typeof McpRoute
   '/milestone': typeof MilestoneRoute
+  '/mining': typeof MiningRoute
   '/mint': typeof MintRoute
   '/my-land': typeof MyLandRoute
   '/my-world': typeof MyWorldRoute
@@ -1436,6 +1443,7 @@ export interface FileRoutesByTo {
   '/matter': typeof MatterRoute
   '/mcp': typeof McpRoute
   '/milestone': typeof MilestoneRoute
+  '/mining': typeof MiningRoute
   '/mint': typeof MintRoute
   '/my-land': typeof MyLandRoute
   '/my-world': typeof MyWorldRoute
@@ -1631,6 +1639,7 @@ export interface FileRoutesById {
   '/matter': typeof MatterRoute
   '/mcp': typeof McpRoute
   '/milestone': typeof MilestoneRoute
+  '/mining': typeof MiningRoute
   '/mint': typeof MintRoute
   '/my-land': typeof MyLandRoute
   '/my-world': typeof MyWorldRoute
@@ -1829,6 +1838,7 @@ export interface FileRouteTypes {
     | '/matter'
     | '/mcp'
     | '/milestone'
+    | '/mining'
     | '/mint'
     | '/my-land'
     | '/my-world'
@@ -2023,6 +2033,7 @@ export interface FileRouteTypes {
     | '/matter'
     | '/mcp'
     | '/milestone'
+    | '/mining'
     | '/mint'
     | '/my-land'
     | '/my-world'
@@ -2217,6 +2228,7 @@ export interface FileRouteTypes {
     | '/matter'
     | '/mcp'
     | '/milestone'
+    | '/mining'
     | '/mint'
     | '/my-land'
     | '/my-world'
@@ -2414,6 +2426,7 @@ export interface RootRouteChildren {
   MatterRoute: typeof MatterRoute
   McpRoute: typeof McpRoute
   MilestoneRoute: typeof MilestoneRoute
+  MiningRoute: typeof MiningRoute
   MintRoute: typeof MintRoute
   MyLandRoute: typeof MyLandRoute
   MyWorldRoute: typeof MyWorldRoute
@@ -2893,6 +2906,13 @@ declare module '@tanstack/react-router' {
       path: '/milestone'
       fullPath: '/milestone'
       preLoaderRoute: typeof MilestoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mining': {
+      id: '/mining'
+      path: '/mining'
+      fullPath: '/mining'
+      preLoaderRoute: typeof MiningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mint': {
@@ -4082,6 +4102,7 @@ const rootRouteChildren: RootRouteChildren = {
   MatterRoute: MatterRoute,
   McpRoute: McpRoute,
   MilestoneRoute: MilestoneRoute,
+  MiningRoute: MiningRoute,
   MintRoute: MintRoute,
   MyLandRoute: MyLandRoute,
   MyWorldRoute: MyWorldRoute,
