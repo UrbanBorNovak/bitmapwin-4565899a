@@ -122,6 +122,9 @@ function JoinCard() {
       <p className="mt-3 font-mono text-[11px] text-muted-foreground">
         In your miner, add it after your address: <span className="text-foreground">COIN:YOUR_ADDRESS.WORKER#{REF_CODE}</span>
       </p>
+      <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+        If your miner rejects "#", use <span className="text-foreground">COIN:YOUR_ADDRESS.WORKER?ref={REF_CODE}</span>, then restart the worker.
+      </p>
     </section>
   );
 }
