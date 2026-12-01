@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { minerStatusFn } from "@/lib/unmineable.functions";
 
@@ -36,6 +37,8 @@ function MiningPage() {
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
         Pool-reported status of our rigs, refreshed every minute. This is data from the unMineable pool, not an on-chain proof.
       </p>
+
+      <JoinCard />
 
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="ONLINE" value={d ? `${d.online.toLocaleString("en-US")} / ${d.total.toLocaleString("en-US")}` : "…"} live={!!d && d.online > 0} />
@@ -90,5 +93,35 @@ function Stat({ label, value, live }: { label: string; value: string; live?: boo
       <p className="font-mono text-[10px] tracking-widest text-muted-foreground">{label}</p>
       <p className={`mt-1 font-mono text-lg ${live ? "text-cyan-300" : ""}`}>{value}</p>
     </div>
+  );
+}
+
+const REF_CODE = "U-M4GAI9";
+
+function JoinCard() {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(REF_CODE).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  };
+  return (
+    <section data-testid="referral-card" className="mt-6 rounded-lg border border-orange-500/30 bg-orange-500/[0.04] p-5 backdrop-blur-sm">
+      <p className="font-mono text-[10px] tracking-widest text-orange-300/90">JOIN THE CREW</p>
+      <h2 className="mt-1 font-display text-xl font-bold">Mine with us on unMineable</h2>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Use our referral code when you set up your miner. Pool fee discounts and referral rewards follow unMineable's own rules.
+      </p>
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex">
+        <code className="min-w-0 truncate rounded border border-white/10 bg-black/40 px-3 py-2 font-mono text-lg text-orange-300">{REF_CODE}</code>
+        <button type="button" onClick={copy} className="shrink-0 rounded border border-orange-500/50 px-3 py-2 font-mono text-xs text-orange-300 hover:bg-orange-500/10">
+          {copied ? "COPIED" : "COPY CODE"}
+        </button>
+        <a href="https://unmineable.com/" target="_blank" rel="noopener noreferrer" className="col-span-2 shrink-0 rounded bg-orange-500 px-3 py-2 text-center font-mono text-xs font-bold text-black hover:bg-orange-400">
+          OPEN UNMINEABLE ↗
+        </a>
+      </div>
+      <p className="mt-3 font-mono text-[11px] text-muted-foreground">
+        In your miner, add it after your address: <span className="text-foreground">COIN:YOUR_ADDRESS.WORKER#{REF_CODE}</span>
+      </p>
+    </section>
   );
 }
