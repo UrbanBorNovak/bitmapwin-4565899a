@@ -2,6 +2,7 @@ import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Anchor, Copy, Download, Shuffle, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
 import { ARCHETYPES, LIMITS, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
 const ShipyardDrydock = lazy(() => import("@/components/shipyard/ShipyardDrydock"));
@@ -181,7 +182,10 @@ function ShipyardPage() {
               placeholder='Paste BW-VESSEL-1 JSON {"p":"bw-vessel-1", …}' className="w-full border border-border bg-background p-2 font-mono text-[11px]" />
             <button type="button" onClick={doImport} disabled={!importText.trim()} className="inline-flex items-center gap-1 border border-border px-2 py-1 font-mono text-[10px] disabled:opacity-40"><Upload className="h-3 w-3" /> LOAD</button>
           </div>
-          <p className="text-[11px] text-muted-foreground">Inscribing blueprints on-chain isn't wired up yet. Export the JSON to keep or share your design.</p>
+          <div className="space-y-1 border-t border-border pt-3">
+            <span className="font-mono text-[10px] tracking-widest text-muted-foreground">INSCRIBE ON BITCOIN</span>
+            <BlueprintInscribe json={json} name={hull.name} />
+          </div>
         </section>
       </div>
     </main>
