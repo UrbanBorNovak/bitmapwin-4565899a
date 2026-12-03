@@ -6,6 +6,8 @@ import { PerformancePanel } from "@/components/shipyard/PerformancePanel";
 import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
 import { Button } from "@/components/ui/button";
 import { usvSectionLengths } from "@/lib/shipyard-usv";
+import { UsvSystemsPanel } from "@/components/shipyard/UsvSystemsPanel";
+import { PROPULSION, AUTONOMY, normalizeUsvConfig } from "@/lib/shipyard-usv-config";
 import { ARCHETYPES, LIMITS, TYPE_LABEL, VESSEL_TYPES, type VesselType, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
 const ShipyardDrydock = lazy(() => import("@/components/shipyard/ShipyardDrydock"));
@@ -66,7 +68,8 @@ function ShipyardPage() {
   const hs = useMemo(() => hydrostatics(hull), [hull]);
   const json = useMemo(() => JSON.stringify(blueprintJson(hull), null, 2), [hull]);
   const set = (patch: Partial<Hull>) => setHull((h) => normalizeHull({ ...h, ...patch, seed: "name" in patch ? h.seed : patch.seed ?? null }));
-  const rating = RATING[hs.rating] ?? RATING["seaworthy"]!;
+  const rating = RATING[hs.rating] ?? { label: "ESTIMATE UNAVAILABLE", tone: "text-muted-foreground" };
+  const usv = normalizeUsvConfig(hull.usv);
 
   const seed = () => {
     const h = Number(seedInput.replace(/[,\s]/g, ""));
@@ -165,17 +168,19 @@ function ShipyardPage() {
       {hull.type === "usv" && <section className="space-y-3 border-y border-border py-4" aria-label="USV module specification">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg">Modular autonomous research concept</h2>
-          <span className="font-mono text-xs text-signal">3 SECTIONS · ELECTRIC PODS</span>
+          <span className="font-mono text-xs text-signal">3 SECTIONS · {PROPULSION[usv.propulsion].label.toUpperCase()}</span>
         </div>
         <dl className="grid gap-4 @min-[40rem]:grid-cols-3">
           {usvSectionLengths(hull).reverse().map((s) => <div key={s.id} className="min-w-0 space-y-1">
             <dt className="font-mono text-xs text-primary">{s.name}</dt>
             <dd className="font-mono text-sm">{n(s.length, 2)} m · {n((s.to - s.from) * 100, 0)}% LOA</dd>
-            <dd className="text-sm text-muted-foreground">{s.equipment}</dd>
+            <dd className="text-sm text-muted-foreground">{s.id === "stern" ? `${PROPULSION[usv.propulsion].label} · battery access · emergency stop` : s.id === "bow" ? AUTONOMY[usv.autonomy].label : s.equipment}</dd>
           </div>)}
         </dl>
         <p className="text-xs text-muted-foreground">Concept section boundaries, not fabrication joints. Autonomy hardware is illustrative; no control software, payload mass model, structural validation, sealing tolerances or print-ready parts. Hydrostatics describe the assembled hull only.</p>
       </section>}
+
+      {hull.type === "usv" && <UsvSystemsPanel hull={hull} hs={hs} onChange={(usv) => set({ usv })} />}
 
       <PerformancePanel hull={hull} hs={hs} />
 

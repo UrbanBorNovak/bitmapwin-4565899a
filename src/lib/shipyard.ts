@@ -6,6 +6,7 @@
  * class-society stability calculation.
  */
 import { hullLines } from "@/lib/shipyard-lines";
+import { estimateUsv, normalizeUsvConfig, type UsvConfig } from "./shipyard-usv-config";
 
 export const SEAWATER_DENSITY = 1.025; // t/m³
 
@@ -33,6 +34,7 @@ export type Hull = {
   masts: number; // 0–3
   keel: KeelForm;
   type?: VesselType;
+  usv?: UsvConfig;
   seed: number | null; // block height the hull was derived from, if any
 };
 
@@ -57,6 +59,7 @@ export function normalizeHull(h: Hull): Hull {
     decks: Math.round(clamp(h.decks, ...LIMITS.decks)),
     bridgeAt: clamp(h.bridgeAt, ...LIMITS.bridgeAt),
     masts: Math.round(clamp(h.masts, ...LIMITS.masts)),
+    ...(h.usv ? { usv: normalizeUsvConfig(h.usv) } : {}),
   };
 }
 
@@ -156,6 +159,10 @@ export function blueprintJson(input: Hull) {
       superstructure: { decks: h.decks, pos: r2(h.bridgeAt) }, masts: h.masts,
     },
     ...(h.type && h.type !== "generic" ? { type: h.type } : {}),
+    ...(h.type === "usv" ? {
+      usv: normalizeUsvConfig(h.usv),
+      usv_estimates: { ...estimateUsv(normalizeUsvConfig(h.usv), h, hs.wetted, hs.waterplaneArea), basis: "research planning only; USD inputs are user assumptions; not print-ready or operational autonomy" },
+    } : {}),
     estimates: {
       displacement_t: Math.round(hs.displacement),
       waterplane_m2: Math.round(hs.waterplaneArea),
@@ -182,6 +189,7 @@ export function parseBlueprint(text: string): Hull | null {
       draft: num(hull["draft"], 3), cb: num(hull["cb"], 0.6), kgRatio: num(hull["kg_ratio"], 0.6),
       decks: num(ss["decks"], 1), bridgeAt: num(ss["pos"], 0.3), masts: num(hull["masts"], 0), keel,
       type: VESSEL_TYPES.includes(j["type"] as VesselType) ? (j["type"] as VesselType) : "generic",
+      ...(j["type"] === "usv" ? { usv: normalizeUsvConfig(j["usv"]) } : {}),
       seed: typeof j["block_seed"] === "number" ? j["block_seed"] : null,
     });
   } catch {

@@ -11,6 +11,7 @@ import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
 import { USV_SECTIONS } from "@/lib/shipyard-usv";
 import { UsvKit, usvPalette } from "./UsvKit";
+import { normalizeUsvConfig } from "@/lib/shipyard-usv-config";
 
 type Mode = "blueprint" | "solid" | "sea";
 const U = 30; // studio units for every LOA: big and small ships fill the frame
@@ -376,7 +377,7 @@ function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: bo
           <mesh geometry={s.g} castShadow><meshStandardMaterial color={c.shell} roughness={0.5} side={THREE.DoubleSide} /></mesh>
           <mesh geometry={s.deck}><meshStandardMaterial color={c.deck} roughness={0.85} side={THREE.DoubleSide} /></mesh>
         </>}
-        <UsvKit f={f} section={s.section} bp={bp} />
+        <UsvKit f={f} section={s.section} bp={bp} config={normalizeUsvConfig(h.usv)} />
       </group>) : <>
       {bp ? (
         <>

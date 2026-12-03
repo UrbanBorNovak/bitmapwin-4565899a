@@ -1,5 +1,10 @@
 # Roadmap
 
+## Shipyard USV systems and costing
+- [x] Add four configurable propulsion rigs, three autonomy research packages and matching 3D outfitting; no operational controller or compliance claims.
+- [x] Add editable hardware prices, section printing estimates and complete/incomplete budget totals; preserve all settings in blueprint export/import and download a CSV BOM.
+- [x] Pass 24 Shipyard tests and verify desktop/mobile selections, CSV/JSON downloads and imported settings with no page exceptions; inspect nonblank 3D views. Actual hardware integration and print-ready geometry remain outside this research configuration.
+
 ## Shipyard modular USV
 - [x] Add a three-section research USV with navigation, mission and electric propulsion outfitting.
 - [x] Add assembled/exploded inspection and section dimensions without changing hydrostatics or claiming print readiness.
