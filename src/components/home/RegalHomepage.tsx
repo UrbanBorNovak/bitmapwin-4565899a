@@ -52,6 +52,10 @@ export function RegalHomepage() {
     <div className="regal-home pb-16">
       <section className="regal-hero" aria-labelledby="realm-title">
         <img src={christmasCitadel} width={1920} height={1088} alt="Snow-covered voxel citadel decorated for Christmas under a starry northern-lights sky" fetchPriority="high" />
+        <div className="regal-hero-aurora" aria-hidden="true" />
+        <div className="regal-hero-snow" aria-hidden="true">
+          {Array.from({ length: 28 }, (_, i) => <span key={i} style={{ left: `${(i * 3.6 + 1) % 100}%`, width: 2 + ((i * 3) % 4), height: 2 + ((i * 3) % 4), animationDuration: `${9 + ((i * 7) % 11)}s`, animationDelay: `${-i * 0.73}s` }} />)}
+        </div>
         <div className="regal-hero-copy">
           <div className="regal-ornament"><Crown className="size-5" aria-hidden="true" /></div>
           <p className="mt-4 text-xs font-mono uppercase text-regal-gold">Bitcoin-native worlds</p>
@@ -59,7 +63,7 @@ export function RegalHomepage() {
           <p className="regal-title mt-4 text-2xl text-regal-paper">The internet, but with land.</p>
           <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-regal-paper">Enter worlds built on Bitcoin blockspace.<br />Own the land. Shape its future. Leave your mark.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Button asChild className="regal-button"><Link to="/oasis"><Globe />Enter the Oasis<ArrowRight /></Link></Button>
+            <Button asChild className="regal-button regal-button-glow"><Link to="/oasis"><Globe />Enter the Oasis<ArrowRight /></Link></Button>
             <Button asChild variant="outline" className="regal-button regal-button-outline"><Link to="/marketplace">Discover land<ArrowUpRight /></Link></Button>
           </div>
           <form className="regal-search" onSubmit={submit}>
