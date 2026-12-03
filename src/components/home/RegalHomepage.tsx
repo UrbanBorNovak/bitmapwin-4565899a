@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, Bitcoin, Boxes, Compass, Crown, Globe, Hammer, Search, Shield, RefreshCw } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bitcoin, Boxes, Compass, Crown, Globe, Hammer, Search, Shield, RefreshCw, Pickaxe, Atom, ScanLine, Cable, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import christmasCitadel from "@/assets/oasis-hero-christmas.jpg";
 import citadel from "@/assets/bitmap-citadel.jpg.asset.json";
@@ -18,6 +18,15 @@ const pillars = [
   { label: "EXPERIENCES", name: "Living worlds", to: "/experiences", Icon: Boxes },
   { label: "IDENTITY", name: "Your passport", to: "/passport", Icon: Shield },
   { label: "CREATION", name: "The Forge", to: "/forge", Icon: Hammer },
+] as const;
+
+const featuredUtilities = [
+  { name: "Land Forge", to: "/forge", Icon: Hammer, label: "CREATE", access: "Inscribing costs sats", description: "Compose voxel structures and inscribe them onto your BITMAP’s own sat." },
+  { name: "Mining Monitor", to: "/mining", Icon: Pickaxe, label: "MINING", access: "Free · Pool-reported data", description: "Follow unMineable workers, hashrates, community miners and recent payouts." },
+  { name: "Matter Engine", to: "/matter", Icon: Atom, label: "DISCOVER", access: "Free · Block-derived reading", description: "Explore a Bitcoin block’s element and phase with the BW-MATTER-1 reading." },
+  { name: "Land Valuation", to: "/valuation", Icon: ScanLine, label: "RESEARCH", access: "Free · Not a price guarantee", description: "Audit BITMAP claims, holders and sat history with a chain-based score." },
+  { name: "L2 Client Bridge", to: "/labs/l2-bridge", Icon: Cable, label: "CONNECT", access: "Local files & server setup", description: "Preview your own Lineage II assets and connect to your local server bridges." },
+  { name: "MCP Agent Protocol", to: "/docs/agents", Icon: Code2, label: "DEVELOP", access: "Free docs · Sign-in for proposals", description: "Connect external agents to public BITMAP data and your own build proposal queue." },
 ] as const;
 
 export function RegalHomepage() {
@@ -72,6 +81,38 @@ export function RegalHomepage() {
           </Link>)}
         </div>
       </nav>
+
+      <section className="border-b border-regal-line py-10" aria-labelledby="utilities-title">
+        <div className="regal-content @container">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-mono uppercase text-regal-gold">The working toolkit</p>
+              <h2 id="utilities-title" className="regal-title mt-2 text-3xl">Tools & utilities</h2>
+            </div>
+            <Button asChild variant="outline" className="regal-button regal-button-outline max-w-full px-5">
+              <Link to="/tools">Explore all tools<ArrowUpRight /></Link>
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[58rem]:grid-cols-3">
+            {featuredUtilities.map(({ name, to, Icon, label, access, description }) => (
+              <article key={to} className="regal-glass regal-news-card flex min-w-0 flex-col rounded-sm p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <Icon className="size-6 shrink-0 text-regal-gold" strokeWidth={1.4} aria-hidden="true" />
+                  <span className="text-[10px] font-mono text-regal-muted">{label}</span>
+                </div>
+                <h3 className="regal-title mt-4 text-2xl">{name}</h3>
+                <p className="mt-3 text-sm leading-normal text-regal-muted">{description}</p>
+                <div className="mt-auto pt-5">
+                  <p className="border-t border-regal-line pt-3 text-[10px] font-mono leading-normal text-regal-muted">{access}</p>
+                  <Button asChild variant="ghost" className="mt-2 h-auto w-full justify-between gap-2 whitespace-normal px-0 py-2 text-left text-xs text-regal-gold hover:bg-transparent hover:text-regal-paper">
+                    <Link to={to}><span>Open {name}</span><ArrowRight className="shrink-0" /></Link>
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="regal-content py-10" aria-labelledby="world-news">
         <div className="mb-6 flex items-end justify-between gap-4">

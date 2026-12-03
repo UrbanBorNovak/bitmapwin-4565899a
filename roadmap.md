@@ -18,6 +18,8 @@
 - [ ] Connect and test registration, duplicate/replay refusal and login on the owner's live L2 server (requires local bridge setup and its HTTPS URL; shared secret saved).
 
 ## Regal ecosystem homepage
+- [x] Add six featured utilities below the pillars with factual access labels and direct tool/directory links.
+- [x] Verify six destination links, homepage-to-Matter navigation, directory search and phone card bounds; no browser errors and preview build passes.
 - [x] Restyle the homepage with fantasy artwork, gold-trimmed glass and editorial world cards.
 - [x] Reuse verified activity for status/news lists without invented server or player counts.
 - [x] Verify homepage search, navigation and desktop/phone layouts.
