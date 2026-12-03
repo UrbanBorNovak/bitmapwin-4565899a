@@ -20,8 +20,57 @@ function Rod({ a, b, r, m }: { a: [number, number, number]; b: [number, number, 
   return <mesh position={va.add(vb).multiplyScalar(0.5)} quaternion={q}><cylinderGeometry args={[r, r, len, 8]} />{m}</mesh>;
 }
 
+/** Big-deck naval hulls get a flight deck and island instead of a destroyer outfit. */
+export const isCarrier = (h: Hull) => h.type === "naval" && h.loa >= 200 && h.beam >= 30;
+
+function Carrier({ f, h, bp }: P) {
+  const m = mk(bp);
+  const t = tierH(f);
+  const y = deckY(f, 0.5) + t * 0.5;
+  const L = f.L * 1.02, W = f.B * 1.45, cx = f.L * 0.01;
+  const iu = 0.42, iz = -(W / 2) * 0.82, ix = X(f, iu);
+  const line = (x: number, z: number, l: number, w: number, rot = 0, c = "#f2f2ee") =>
+    !bp && <mesh position={[x, y + t * 0.16, z]} rotation={[-Math.PI / 2, 0, rot]}><planeGeometry args={[l, w]} /><meshBasicMaterial color={c} /></mesh>;
+  return (
+    <>
+      {/* Flight deck overhanging the hull, with hangar sponsons below */}
+      <mesh position={[cx, y, 0]} castShadow><boxGeometry args={[L, t * 0.3, W]} />{m("#4b525a", 0.85, 0.2)}</mesh>
+      <mesh position={[0, (y + deckY(f, 0.5)) / 2, 0]}><boxGeometry args={[f.L * 0.8, y - deckY(f, 0.5), f.B * 1.1]} />{m("#6b7684", 0.6, 0.3)}</mesh>
+      {line(cx, 0, L * 0.96, W * 0.006)}
+      {line(cx - L * 0.12, W * 0.08, L * 0.62, W * 0.008, 0.16, "#f2d23a")}
+      {[0.2, -0.2].map((z, k) => line(cx + L * 0.32, z * W, L * 0.28, W * 0.01, 0, k ? "#9aa1a8" : "#9aa1a8"))}
+      {Array.from({ length: 4 }, (_, i) => line(cx - L * 0.44, (i - 1.5) * W * 0.04, L * 0.06, W * 0.006))}
+      {/* Deck-edge elevators */}
+      {[0.3, 0.55].map((u) => <mesh key={u} position={[X(f, u), y + t * 0.155, (W / 2) * 0.9]}><boxGeometry args={[f.L * 0.07, t * 0.02, W * 0.12]} />{m("#3d434a", 0.9, 0.1)}</mesh>)}
+      {/* Island: tiered bridge, stack and mast on the starboard edge */}
+      <group position={[ix, y + t * 0.15, iz]}>
+        {[0, 1, 2, 3].map((i) => (
+          <mesh key={i} position={[0, t * (i + 0.5), 0]} castShadow><boxGeometry args={[f.L * (0.12 - i * 0.015), t * 0.98, W * (0.09 - i * 0.008)]} />{m("#8a939e", 0.55, 0.3)}</mesh>
+        ))}
+        {!bp && <mesh position={[f.L * 0.04, t * 3.55, 0]}><boxGeometry args={[f.L * 0.05, t * 0.18, W * 0.075]} /><meshStandardMaterial color="#14202b" roughness={0.15} metalness={0.6} /></mesh>}
+        <mesh position={[-f.L * 0.035, t * 4.4, 0]}><boxGeometry args={[f.L * 0.03, t * 0.8, W * 0.05]} />{m("#5a626c")}</mesh>
+        <mesh position={[f.L * 0.01, t * 5.6, 0]}><cylinderGeometry args={[t * 0.08, t * 0.2, t * 3.2, 6]} />{m("#7d8794")}</mesh>
+        <mesh position={[f.L * 0.01, t * 7.3, 0]}><sphereGeometry args={[t * 0.3, 14, 10]} />{m("#e9ecef", 0.4, 0.1)}</mesh>
+        {[1, -1].map((s) => <mesh key={s} position={[f.L * 0.05, t * 2.6, s * W * 0.04]}><boxGeometry args={[t * 0.7, t * 0.7, t * 0.06]} />{m("#4a525c", 0.3, 0.6)}</mesh>)}
+      </group>
+      {/* Parked aircraft along the starboard row */}
+      {Array.from({ length: 6 }, (_, i) => {
+        const ax = X(f, 0.12 + i * 0.07), az = (W / 2) * 0.55, s = f.L * 0.022;
+        return (
+          <group key={i} position={[ax, y + t * 0.2, az]} rotation={[0, Math.PI * 0.8, 0]}>
+            <mesh><boxGeometry args={[s * 1.6, s * 0.18, s * 0.22]} />{m("#9aa2ab", 0.5, 0.4)}</mesh>
+            <mesh position={[-s * 0.2, 0, 0]}><boxGeometry args={[s * 0.6, s * 0.06, s * 1.3]} />{m("#9aa2ab", 0.5, 0.4)}</mesh>
+            <mesh position={[-s * 0.7, s * 0.2, 0]}><boxGeometry args={[s * 0.25, s * 0.35, s * 0.04]} />{m("#7d8794", 0.5, 0.4)}</mesh>
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
 function Naval({ f, h, bp }: P) {
   const m = mk(bp);
+  if (isCarrier(h)) return <Carrier f={f} h={h} bp={bp} />;
   const grey = "#7d8794", dark = "#3c434c";
   const t = tierH(f);
   const topY = deckY(f, h.bridgeAt) + h.decks * t;

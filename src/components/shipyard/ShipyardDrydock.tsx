@@ -7,7 +7,7 @@ import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
 import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
 import { pt, sheer, type Frame } from "./ship-frame";
-import { TypeKit } from "./ShipTypeKit";
+import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
 
 type Mode = "blueprint" | "solid" | "sea";
@@ -85,13 +85,15 @@ function linesGeometry(f: Frame, d: number) {
 
 function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const sail = h.masts > 0;
+  const naval = h.type === "naval";
   const deckY = (u: number) => f.D + sheer(u, f.D);
+  if (isCarrier(h)) return null; // carriers draw their island in the naval kit
   const u0 = h.bridgeAt;
   const x = (u0 - 0.5) * f.L;
   const halfW = (f.B / 2) * f.hb(u0, 1);
   const tierH = Math.max(2.6 * f.s, f.D * 0.16);
   const len = f.L * (h.type === "cruise" ? 0.62 : h.type === "yacht" ? 0.34 : h.type === "naval" ? 0.2 : h.type === "fishing" ? 0.16 : sail ? 0.1 : h.cb > 0.7 ? 0.09 : 0.15);
-  const white = bp ? undefined : "#e8e9e6";
+  const white = bp ? undefined : naval ? "#8a939e" : "#e8e9e6";
   const mat = (c: string, rough = 0.55, metal = 0.1) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={rough} metalness={metal} />);
   const tiers = Array.from({ length: h.decks }, (_, i) => {
     const w = halfW * 2 * (0.86 - i * 0.07), l = len * (1 - i * 0.12);
@@ -102,7 +104,7 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
         <mesh castShadow><boxGeometry args={[l, tierH * 0.96, w]} />{mat(white ?? "#fff")}</mesh>
         {!bp && (
           <mesh position={[0, tierH * 0.12, 0]}>
-            <boxGeometry args={[l * 1.004, tierH * 0.26, w * 1.01]} />
+            <boxGeometry args={[l * (naval ? 0.3 : 1.004), tierH * (naval ? 0.14 : 0.26), w * 1.01]} />
             <meshStandardMaterial color="#14202b" roughness={0.15} metalness={0.6} />
           </mesh>
         )}
@@ -120,10 +122,10 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
       {!sail && h.decks > 0 && h.type !== "yacht" && (
         <group position={[funnelX, deckY(u0), 0]}>
           <mesh position={[0, (h.decks + 1.2) * tierH * 0.5 + tierH * 0.6, 0]}>
-            <cylinderGeometry args={[halfW * 0.22, halfW * 0.26, (h.decks + 1.2) * tierH, 20]} />{mat("#2a2c30", 0.6, 0.3)}
+            <cylinderGeometry args={[halfW * 0.22, halfW * 0.26, (h.decks + 1.2) * tierH, naval ? 6 : 20]} />{mat(naval ? "#7a838e" : "#2a2c30", 0.6, 0.3)}
           </mesh>
           <mesh position={[0, (h.decks + 1.2) * tierH + tierH * 0.45, 0]}>
-            <cylinderGeometry args={[halfW * 0.225, halfW * 0.225, tierH * 0.35, 20]} />{mat("#f7931a", 0.5)}
+            <cylinderGeometry args={[halfW * 0.225, halfW * 0.225, tierH * 0.35, 20]} />{mat(naval ? "#2a2c30" : "#f7931a", 0.5)}
           </mesh>
         </group>
       )}
