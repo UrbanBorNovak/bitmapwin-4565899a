@@ -1,9 +1,12 @@
 /**
  * Ordinal Shipyard — BW-VESSEL-1 vessel blueprints.
  * Pure maths (no React / three.js): hull parameters, hydrostatic estimates
- * and the canonical blueprint JSON. Formulas are standard preliminary-design
- * approximations, not a class-society stability calculation.
+ * and the canonical blueprint JSON. Hydrostatics are integrated by Vessel.js from
+ * the generated offset table (shipyard-lines.ts) — preliminary design, not a
+ * class-society stability calculation.
  */
+import { hullLines } from "@/lib/shipyard-lines";
+
 export const SEAWATER_DENSITY = 1.025; // t/m³
 
 export type KeelForm = "flat" | "vee" | "bulb";
@@ -51,6 +54,8 @@ export type Hydrostatics = {
   volume: number; // m³ displaced
   displacement: number; // tonnes
   cw: number; // waterplane coefficient
+  cb: number; // achieved block coefficient
+  lwl: number; wetted: number; // m, m²
   waterplaneArea: number; // m²
   kb: number; bm: number; kg: number; gm: number; // m
   freeboard: number; // m
@@ -59,19 +64,16 @@ export type Hydrostatics = {
 
 export function hydrostatics(input: Hull): Hydrostatics {
   const h = normalizeHull(input);
-  const { loa: L, beam: B, draft: T, depth: D, cb } = h;
-  const volume = L * B * T * cb;
-  const displacement = volume * SEAWATER_DENSITY;
-  const cw = (1 + 2 * cb) / 3; // Schneekluth approximation
-  const waterplaneArea = L * B * cw;
-  const kb = T * (5 / 6 - cb / (3 * cw)); // Morrish
-  const ci = (cw * cw) / 11.75; // transverse inertia coefficient
-  const bm = (ci * B * B) / (cb * T);
-  const kg = D * h.kgRatio;
-  const gm = kb + bm - kg;
-  const freeboard = D - T;
-  const rating = gm <= 0 ? "unstable" : gm < 0.15 ? "tender" : freeboard < D * 0.15 ? "low-freeboard" : "seaworthy";
-  return { volume, displacement, cw, waterplaneArea, kb, bm, kg, gm, freeboard, rating };
+  const a = hullLines(h).attrs;
+  const volume = a.Vs;
+  const kg = h.depth * h.kgRatio;
+  const gm = a.KB + a.BMt - kg;
+  const freeboard = h.depth - h.draft;
+  const rating = gm <= 0 ? "unstable" : gm < 0.15 ? "tender" : freeboard < h.depth * 0.15 ? "low-freeboard" : "seaworthy";
+  return {
+    volume, displacement: volume * SEAWATER_DENSITY, cw: a.Cwp, cb: a.Cb, waterplaneArea: a.Awp,
+    lwl: a.LWL, wetted: a.As, kb: a.KB, bm: a.BMt, kg, gm, freeboard, rating,
+  };
 }
 
 export const ARCHETYPES: Hull[] = [

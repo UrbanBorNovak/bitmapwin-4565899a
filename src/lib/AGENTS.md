@@ -91,3 +91,4 @@
 - unMineable miners (/mining, src/lib/unmineable.server.ts): HMAC-signed read-only calls run server-side only; worker IPs are never sent to the browser and the page labels it pool-reported, not on-chain. Why: keys and rig IPs stay private.
 - unMineable referred miners come from /v1/referrals; only name, status, hashrate, algorithm and last-seen reach the browser. Why: referred people's addresses and IPs stay private.
 - Ordinal Shipyard (src/lib/shipyard.ts, /shipyard): BW-VESSEL-1 hulls/hydrostatics are pure client maths labelled as estimates; seeding uses the height number only; blueprints are JSON export, no server state. Why: reproducible designs, honest claims.
+- Shipyard hydrostatics: Vessel.js (vendor/vessel.js, MIT, unmodified) integrates the shipyard-lines.ts offset table fitted to the requested Cb; the drydock renders the same halfBreadth(). Why: shown numbers match the drawn hull.

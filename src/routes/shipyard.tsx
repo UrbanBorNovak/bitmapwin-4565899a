@@ -112,11 +112,14 @@ function ShipyardPage() {
         </div>
 
         <aside className="space-y-3 border border-border bg-card/40 p-4 backdrop-blur-sm" data-testid="vessel-specs">
-          <p className="font-mono text-[10px] tracking-widest text-muted-foreground">VESSEL SPECS · ESTIMATES</p>
+          <p className="font-mono text-[10px] tracking-widest text-muted-foreground">VESSEL SPECS · VESSEL.JS HYDROSTATICS</p>
           <p className={`font-mono text-sm ${rating.tone}`}>{rating.label}</p>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2 font-mono text-xs">
             <dt className="text-muted-foreground">Displacement</dt><dd className="text-right">{n(hs.displacement, 0)} t</dd>
             <dt className="text-muted-foreground">Displaced volume</dt><dd className="text-right">{n(hs.volume, 0)} m³</dd>
+            <dt className="text-muted-foreground">Waterline length</dt><dd className="text-right">{n(hs.lwl, 1)} m</dd>
+            <dt className="text-muted-foreground">Block coefficient</dt><dd className="text-right">{n(hs.cb, 3)}</dd>
+            <dt className="text-muted-foreground">Wetted surface</dt><dd className="text-right">{n(hs.wetted, 0)} m²</dd>
             <dt className="text-muted-foreground">Waterplane area</dt><dd className="text-right">{n(hs.waterplaneArea, 0)} m²</dd>
             <dt className="text-muted-foreground">KB</dt><dd className="text-right">{n(hs.kb, 2)} m</dd>
             <dt className="text-muted-foreground">BM</dt><dd className="text-right">{n(hs.bm, 2)} m</dd>
@@ -124,7 +127,7 @@ function ShipyardPage() {
             <dt className="text-muted-foreground">GM (stability)</dt><dd className={`text-right ${rating.tone}`} data-testid="gm">{n(hs.gm, 2)} m</dd>
             <dt className="text-muted-foreground">Freeboard</dt><dd className="text-right">{n(hs.freeboard, 2)} m</dd>
           </dl>
-          <p className="text-[11px] leading-snug text-muted-foreground">Displacement = L × B × T × Cb × 1.025 t/m³. GM = KB + BM − KG; positive GM means the hull rights itself from small heels.</p>
+          <p className="text-[11px] leading-snug text-muted-foreground">The hull lines are a generated offset table; Vessel.js integrates its volume, waterplane and centres at the design draft (seawater 1.025 t/m³). GM = KB + BM − KG; positive GM means the hull rights itself from small heels.</p>
         </aside>
       </div>
 
