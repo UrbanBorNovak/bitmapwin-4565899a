@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { useProgress } from "@react-three/drei";
 import oasisLogo from "@/assets/oasis-logo.png";
+import { OASIS_SCENE_READY_EVENT } from "@/lib/oasis-startup";
 
 const LINES = [
   "READING BITMAP DISTRICTS",
@@ -27,6 +28,17 @@ export function OasisLoading() {
     return () => window.clearInterval(timer);
   }, []);
 
+  // Release the curtain after the walkable scene draws, not after distant assets.
+  useEffect(() => {
+    const ready = () => setGone(true);
+    window.addEventListener(OASIS_SCENE_READY_EVENT, ready);
+    const ceiling = window.setTimeout(ready, 12_000);
+    return () => {
+      window.removeEventListener(OASIS_SCENE_READY_EVENT, ready);
+      window.clearTimeout(ceiling);
+    };
+  }, []);
+
   // The first view is ready as soon as progress reaches 100 once. Background
   // chunk streaming keeps the loader "active" forever after that, so the
   // curtain must never wait for it — and a hard ceiling covers a stalled asset.
@@ -35,8 +47,7 @@ export function OasisLoading() {
       const timer = window.setTimeout(() => setGone(true), 520);
       return () => window.clearTimeout(timer);
     }
-    const ceiling = window.setTimeout(() => setGone(true), 12_000);
-    return () => window.clearTimeout(ceiling);
+    return;
   }, [progress]);
 
 

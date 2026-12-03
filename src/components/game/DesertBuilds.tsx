@@ -339,5 +339,3 @@ export const DesertBuilds = memo(function DesertBuilds({
     </>
   );
 });
-
-useGLTF.preload(MINER_URL);

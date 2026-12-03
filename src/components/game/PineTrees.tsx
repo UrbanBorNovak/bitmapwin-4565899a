@@ -8,7 +8,6 @@
  */
 
 import { Suspense, memo, useEffect, useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { isSea } from "@/lib/world-sea";
@@ -336,9 +335,3 @@ export const PineTrees = memo(function PineTrees({
     </>
   );
 });
-
-
-for (const url of TREE_URLS) useGLTF.preload(url);
-for (const url of SHROOM_URLS) useGLTF.preload(url);
-for (const url of FLOWER_URLS) useGLTF.preload(url);
-useGLTF.preload(WILD_MINER_URL);

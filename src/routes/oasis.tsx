@@ -1,9 +1,6 @@
 import "@/lib/gltf-resilience";
-import { ShardRaidHud } from "@/components/game/ShardRaidHud";
 import { SnapShare } from "@/components/game/SnapShare";
 import { ClipRecorder } from "@/components/game/ClipRecorder";
-import { DropHud } from "@/components/game/DropHud";
-import { AdrenalineBot } from "@/components/game/AdrenalineBot";
 import { GuardianRadar } from "@/components/game/GuardianRadar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -15,8 +12,6 @@ import { getChainBlocks } from "@/lib/chain.functions";
 import { readMeadow, writeMeadow } from "@/lib/oasis-meadow";
 import { OasisWorldGuard } from "@/components/OasisWorldGuard";
 import { OasisEntry } from "@/components/game/OasisEntry";
-import { ClassSkillBar } from "@/components/game/ClassSkillBar";
-import { RacePicker } from "@/components/game/RacePicker";
 import { OasisTradeTicker } from "@/components/game/OasisTradeTicker";
 import { OasisBroadcastControl } from "@/components/game/OasisBroadcastControl";
 import { Button } from "@/components/ui/button";
@@ -28,6 +23,7 @@ import { useWalletSession } from "@/lib/wallet-session";
 import { oasisProfileScope } from "@/lib/oasis-profile-storage";
 
 const BitmapWorld3D = lazy(() => import("@/components/BitmapWorld3D").then((module) => ({ default: module.BitmapWorld3D })));
+const OasisActivities = lazy(() => import("@/components/game/OasisActivities").then((module) => ({ default: module.OasisActivities })));
 
 export const Route = createFileRoute("/oasis")({
   ssr: false,
@@ -128,6 +124,7 @@ function OasisPage() {
       return Math.max(...blocks.map((b) => b.height));
     },
     staleTime: 60_000,
+    enabled: Boolean(entered),
   });
 
   const tipHeight = tip.data ?? 0;
@@ -199,7 +196,7 @@ function OasisPage() {
             legend={<span data-tour="map-legend" className="flex flex-wrap items-center gap-2">{legend}</span>}
           />
 
-          {cinematic ? null : <div className="oasis-activities grid grid-cols-1 items-start gap-3 border-y border-border p-3 sm:grid-cols-2" hidden={!toolsOpen}><DropHud /><ShardRaidHud /><ClassSkillBar /><RacePicker /><AdrenalineBot /></div>}
+          {!cinematic && toolsOpen ? <div className="oasis-activities grid grid-cols-1 items-start gap-3 border-y border-border p-3 sm:grid-cols-2"><Suspense fallback={null}><OasisActivities /></Suspense></div> : null}
           </div>
           <div className="mt-2 flex flex-wrap items-stretch gap-2">
             <Link to="/command" className="hud-panel flex flex-1 items-center justify-between gap-3 px-3 py-2 font-mono text-[11px] text-bitcoin hover:text-foreground">

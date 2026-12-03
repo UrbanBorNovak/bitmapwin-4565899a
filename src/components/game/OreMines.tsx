@@ -7,7 +7,6 @@
  */
 
 import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { isSea } from "@/lib/world-sea";
@@ -199,5 +198,3 @@ function useSyncVeins() {
   }, []);
   return version;
 }
-
-useGLTF.preload(ORE_MINE_URL);

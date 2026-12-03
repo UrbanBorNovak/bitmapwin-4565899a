@@ -1,5 +1,4 @@
 import { Suspense, memo, useEffect } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { WORLD_CELL } from "@/lib/player-state";
 import { PLAZA } from "@/lib/world-landmarks";
@@ -58,5 +57,3 @@ export const CastleDistrict = memo(function CastleDistrict() {
     </group>
   );
 });
-
-for (const url of Object.values(URLS)) useGLTF.preload(url);

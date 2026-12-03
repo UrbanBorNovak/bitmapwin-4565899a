@@ -216,5 +216,3 @@ function useSyncVeins() {
   }, []);
   return version;
 }
-
-useGLTF.preload(MINERAL_URL);

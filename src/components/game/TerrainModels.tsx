@@ -29,6 +29,7 @@ import {
   type TerrainModelSpec,
 } from "@/lib/world-terrain-models";
 import { baseGroundY } from "@/lib/world-terrain";
+import { NearbyScene } from "./NearbyScene";
 
 /** Steepest walkable grade for a landform's surface — rise over run. */
 const MAX_GRADE = 1.1;
@@ -259,16 +260,17 @@ function ContactShade({ radius }: { radius: number }) {
 }
 
 /** Every permanent inscribed landform in the world. */
-export const TerrainModels = memo(function TerrainModels() {
+export const TerrainModels = memo(function TerrainModels({ overview = false }: { overview?: boolean }) {
   return (
     <>
-      {TERRAIN_MODELS.map((spec) => (
+      {TERRAIN_MODELS.map((spec) => {
+        const spot = terrainModelSpot(spec);
+        return <NearbyScene key={spec.id} x={spot.x} z={spot.z} radius={62 + spec.width * WORLD_CELL} overview={overview}>
         <Suspense key={spec.id} fallback={null}>
           <Landform spec={spec} />
         </Suspense>
-      ))}
+        </NearbyScene>;
+      })}
     </>
   );
 });
-
-for (const spec of TERRAIN_MODELS) useGLTF.preload(contentUrl(spec.inscription));

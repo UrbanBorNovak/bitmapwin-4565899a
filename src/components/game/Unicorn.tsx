@@ -5,7 +5,6 @@
  */
 
 import { Suspense, memo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 
 export const UNICORN_INSCRIPTION =
@@ -29,5 +28,3 @@ export const UnicornBody = memo(function UnicornBody({ unit }: { unit: number })
     </Suspense>
   );
 });
-
-useGLTF.preload(UNICORN_URL);

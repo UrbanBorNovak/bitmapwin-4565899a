@@ -1,4 +1,5 @@
 import { ModelFallback } from "@/components/game/ModelFallback";
+import { oasisSpawnHeight, OASIS_SCENE_READY_EVENT } from "@/lib/oasis-startup";
 import { applyMountIntent } from "@/lib/guardian-mount";
 import { PeerMount } from "@/components/game/ShardRaidLayer";
 import { ShardRaidLayer } from "@/components/game/ShardRaidLayer";
@@ -3051,6 +3052,21 @@ const WorldScene = memo(function WorldScene({
   // the whole overlay. Coalesce them: at most ~20 hover updates a second, and skip
   // updates that land on the same district within a couple of pixels.
   const lastHover = useRef({ height: -1, x: -99, y: -99, at: 0 });
+  const [streamStage, setStreamStage] = useState(0);
+  const startupFrames = useRef(0);
+  const startupAt = useRef<number | null>(null);
+  useFrame(({ gl }) => {
+    startupFrames.current += 1;
+    if (startupAt.current === null && startupFrames.current >= 2) {
+      startupAt.current = performance.now();
+      gl.domElement.parentElement?.setAttribute("data-scene-ready", "true");
+      window.dispatchEvent(new Event(OASIS_SCENE_READY_EVENT));
+    }
+    if (startupAt.current === null) return;
+    const elapsed = performance.now() - startupAt.current;
+    const next = elapsed >= 1800 ? 3 : elapsed >= 800 ? 2 : elapsed >= 150 ? 1 : 0;
+    if (next !== streamStage) setStreamStage(next);
+  });
   const guardianSeat = useGuardianMountOffset(AVATAR_U);
   const handleMove = useCallback(
     (event: ThreeEvent<PointerEvent>) => {
@@ -3115,7 +3131,7 @@ const WorldScene = memo(function WorldScene({
       </SafeEnvironment> : null}
       <PerfGovernor pose={pose} active={cameraMode !== "map"} />
       <AdaptiveClipping walking={cameraMode !== "map"} />
-      <SkyBodies bitcoin={colors.bitcoin} />
+      {streamStage >= 1 ? <Suspense fallback={null}><SkyBodies bitcoin={colors.bitcoin} /></Suspense> : null}
       {cameraMode !== "map" && quality.effects !== "off" ? <WorldWeather /> : null}
       {/* Flat map planes skip depth testing, so in 3D they would slice through
           the avatar; the walkable terrain mesh covers the ground there. */}
@@ -3128,15 +3144,18 @@ const WorldScene = memo(function WorldScene({
           hills and mountains. They stand in the same fixed spots in every
           view, so the overview map shows the same world you walk in. */}
       <Landmarks boost={cameraMode === "map" ? 8 : 1} />
+      {streamStage >= 2 ? <Suspense fallback={null}>
       <QuestNpcs unit={AVATAR_U} />
       <ColonyCitizens unit={AVATAR_U} />
       <GuardianAgentsOasis unit={AVATAR_U} />
-      <TerrainModels />
+      </Suspense> : null}
+      {streamStage >= 1 ? <TerrainModels overview={cameraMode === "map"} /> : null}
       <LandSkins pose={pose} focus={selectedHeight} />
       {cameraMode !== "map" ? (
         <>
           <ChunkStreamer pose={pose} />
           <TerrainField pose={pose} />
+          {streamStage >= 2 ? <Suspense fallback={null}>
           <DesertLife unit={AVATAR_U} colors={colors} pose={pose} active onBite={onBite} />
           <SeaMasses unit={AVATAR_U} pose={pose} />
           <Whales unit={AVATAR_U} pose={pose} />
@@ -3169,6 +3188,7 @@ const WorldScene = memo(function WorldScene({
           <DjEvent unit={AVATAR_U} pose={pose} bitcoin={colors.bitcoin} />
 
           <BitmapMineCrew unit={AVATAR_U} pose={pose} heights={ownedHeights} />
+          </Suspense> : null}
 
           {quality.effects !== "off" ? <FootTrail unit={AVATAR_U} pose={pose} sand={colors.bitcoin} /> : null}
           {quality.effects !== "off" ? <WorldAtmosphere pose={pose} bitcoin={colors.bitcoin} /> : null}
@@ -3179,11 +3199,13 @@ const WorldScene = memo(function WorldScene({
             critical={vehicleCritical}
             color={colors.bitcoin}
           /> : null}
+          {streamStage >= 3 ? <Suspense fallback={null}>
           <DropshipLayer pose={pose} surface={traversalSurfaceY} />
           <ShardRaidLayer pose={pose} surface={traversalSurfaceY} />
           <ForgeNearby pose={pose} surface={traversalSurfaceY} />
           <InscribedWorldNearby pose={pose} />
           <BuilderJumbotron pose={pose} surface={traversalSurfaceY} />
+          </Suspense> : null}
           <Companions unit={AVATAR_U} pose={pose} />
           {self.hp <= 0 ? <GhostShade unit={AVATAR_U} pose={pose} /> : null}
         </>
@@ -3209,7 +3231,7 @@ const WorldScene = memo(function WorldScene({
         bitcoin={colors.bitcoin}
         mapView={cameraMode === "map"}
       />
-      <BuiltBitmapBeacons mapView={cameraMode === "map"} />
+      {streamStage >= 3 ? <BuiltBitmapBeacons mapView={cameraMode === "map"} /> : null}
       <OnChainModels models={models} bitcoin={colors.bitcoin} />
       <ExtenderStage
         deployments={deployments}
@@ -3423,7 +3445,7 @@ function BitmapWorld3DInner({
   // Thumb pads only mount on a real touch screen, never on a desktop browser.
   const [touchDevice, setTouchDevice] = useState(false);
   useEffect(() => setTouchDevice(isTouchDevice()), []);
-  const [cameraMode, setCameraMode] = useState<CameraMode>("map");
+  const [cameraMode, setCameraMode] = useState<CameraMode>("third");
   // The side menu is one shelf at a time: ACTION / KIT / TRAVEL / VIEW.
   const [kitTab, setKitTab] = useState<KitTab>("action");
   const exploring = cameraMode !== "map";
@@ -3867,12 +3889,13 @@ function BitmapWorld3DInner({
   const spawnedRef = useRef(false);
   const spawnGuardUntil = useRef(0);
   useEffect(() => {
-    if (spawnedRef.current || !tipHeight) return;
+    if (spawnedRef.current) return;
     spawnedRef.current = true;
-    const deepLink = initialHeight !== undefined && initialHeight <= tipHeight;
+    const linkedHeight = oasisSpawnHeight(initialHeight, tipHeight);
+    const deepLink = linkedHeight !== null;
     // Returning visitors resume where they left off; first visits start on 0.bitmap.
     const saved = deepLink ? null : readLastPose();
-    const spawnHeight = deepLink ? (initialHeight as number) : 0;
+    const spawnHeight = linkedHeight ?? 0;
     if (saved) placePlayer(pose.current, saved.x, saved.z, saved.yaw);
     else placePlayer(pose.current, worldX(spawnHeight % GRID), worldZ(Math.floor(spawnHeight / GRID)), 0);
     spawnGuardUntil.current = Date.now() + 6_000;
@@ -3896,8 +3919,8 @@ function BitmapWorld3DInner({
       teleport: true,
     });
     if (deepLink) {
-      setVisitDraft(String(initialHeight));
-      setSelected({ height: initialHeight as number, owner: ownersRef.current?.get(initialHeight as number) ?? null });
+      setVisitDraft(String(spawnHeight));
+      setSelected({ height: spawnHeight, owner: ownersRef.current?.get(spawnHeight) ?? null });
     }
     // once you are standing in the world, walking controls are live right away
     setCameraMode("third");

@@ -7,12 +7,12 @@
  */
 
 import { Suspense, memo, useEffect, useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { LANDMARKS, landmarkSolids, landmarkSpot, type LandmarkSpec } from "@/lib/world-landmarks";
 import { WORLD_CELL } from "@/lib/player-state";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { groundY } from "@/lib/world-terrain";
+import { NearbyScene } from "./NearbyScene";
 
 const noRaycast = () => {};
 
@@ -29,6 +29,7 @@ function Landmark({ spec, boost }: { spec: LandmarkSpec; boost: number }) {
   const spot = useMemo(() => landmarkSpot(spec), [spec]);
   const size = spec.span * WORLD_CELL * boost;
   return (
+    <NearbyScene x={spot.x} z={spot.z} radius={62 + size} overview={boost > 1}>
     <group position={[spot.x, groundY(spot.x, spot.z), spot.z]}>
       <Suspense
         fallback={
@@ -41,6 +42,7 @@ function Landmark({ spec, boost }: { spec: LandmarkSpec; boost: number }) {
         <InscribedModel url={contentUrl(spec.inscription)} size={size} yaw={spec.yaw} />
       </Suspense>
     </group>
+    </NearbyScene>
   );
 }
 
@@ -59,5 +61,3 @@ export const Landmarks = memo(function Landmarks({ boost = 1 }: { boost?: number
     </>
   );
 });
-
-for (const spec of LANDMARKS) useGLTF.preload(contentUrl(spec.inscription));

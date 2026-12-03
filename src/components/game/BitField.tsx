@@ -9,7 +9,6 @@
 
 import { Suspense, memo, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { playSfx } from "@/lib/world-audio";
@@ -139,5 +138,3 @@ export const BitField = memo(function BitField({
     </group>
   );
 });
-
-useGLTF.preload(BIT_URL);

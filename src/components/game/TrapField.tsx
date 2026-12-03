@@ -185,5 +185,3 @@ export function TrapField({
     </group>
   );
 }
-
-useGLTF.preload(TRAP_URL);

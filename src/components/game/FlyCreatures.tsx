@@ -13,7 +13,6 @@
 import { farFromPlayer } from "./simGate";
 import { creatureCanReach } from "@/lib/creature-reach";
 import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
-import { useGLTF } from "@react-three/drei";
 import { SafeHtml } from "@/components/game/SafeHtml";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -375,5 +374,3 @@ export const FlyCreatures = memo(function FlyCreatures({
     </>
   );
 });
-
-for (const spec of CREATURE_GROUPS) useGLTF.preload(contentUrl(spec.inscription));

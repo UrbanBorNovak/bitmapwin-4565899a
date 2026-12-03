@@ -9,7 +9,6 @@
 
 import { Suspense, memo, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import type { PlayerState } from "@/lib/player-state";
@@ -135,5 +134,3 @@ export const BitmapMineCrew = memo(function BitmapMineCrew({
     </>
   );
 });
-
-useGLTF.preload(MINER_URL);

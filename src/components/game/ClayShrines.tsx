@@ -5,7 +5,6 @@
  */
 
 import { Suspense, memo, useEffect, useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { dryLandNear, isSea } from "@/lib/world-sea";
@@ -260,5 +259,3 @@ export const ClayShrines = memo(function ClayShrines({
     </>
   );
 });
-
-for (const url of Object.values(URLS)) useGLTF.preload(url);

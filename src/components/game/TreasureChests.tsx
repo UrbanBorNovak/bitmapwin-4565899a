@@ -203,5 +203,3 @@ function KeyStandIn({ unit }: { unit: number }) {
     </mesh>
   );
 }
-
-useGLTF.preload(KEY_URL);

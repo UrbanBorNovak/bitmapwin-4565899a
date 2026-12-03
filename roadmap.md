@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Oasis entry
+- [x] Prioritize immediate spawn, stop unused model preloads, and defer scenery, world beacons and closed activities.
+- [x] Verify startup without chain data (unit tests), saved-profile entry and optional activities on desktop/phone; seven tests pass and browser flows draw without page errors. Model requests fell from 93 to 43; real-device entry time remains unmeasured.
 - [x] Simplify first-time character setup and automatically restore completed device-local wallet-specific profiles.
 - [x] Verify creation, return visits, wallet isolation and phone layout (four tests and browser flows pass; canvas mounts, but sandbox 3D imagery remains blank).
 

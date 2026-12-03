@@ -9,7 +9,6 @@
 
 import { Suspense, memo, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import {
@@ -167,5 +166,3 @@ export const GoldenEgg = memo(function GoldenEgg({
     </group>
   );
 });
-
-useGLTF.preload(EGG_URL);

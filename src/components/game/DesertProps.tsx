@@ -9,7 +9,6 @@
  */
 
 import { Suspense, memo, useEffect, useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { isSea } from "@/lib/world-sea";
@@ -159,7 +158,3 @@ export const DesertProps = memo(function DesertProps({
     </>
   );
 });
-
-useGLTF.preload(ROCK_URL);
-useGLTF.preload(DUMPSTER_URL);
-useGLTF.preload(EMPTY_BOX_URL);

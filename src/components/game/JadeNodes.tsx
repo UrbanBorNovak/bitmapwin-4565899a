@@ -8,7 +8,6 @@
  */
 
 import { Suspense, memo, useEffect, useMemo, useState } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import {
   registerVeinGroup,
@@ -164,5 +163,3 @@ function useSyncVeins() {
   }, []);
   return version;
 }
-
-useGLTF.preload(JADE_URL);

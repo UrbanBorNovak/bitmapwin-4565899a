@@ -11,7 +11,6 @@
 
 import { farFromPlayer } from "./simGate";
 import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
-import { useGLTF } from "@react-three/drei";
 import { SafeHtml } from "@/components/game/SafeHtml";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -388,8 +387,3 @@ export function OasisBots({
     </group>
   );
 }
-
-useGLTF.preload(SETTLER_URL);
-useGLTF.preload(PROSPECTOR_URL);
-useGLTF.preload(TRADER_URL);
-useGLTF.preload(RAIDER_URL);

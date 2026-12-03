@@ -4,7 +4,6 @@
  */
 
 import { Suspense, memo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 
 export const ANTELOPE_INSCRIPTION =
@@ -28,5 +27,3 @@ export const AntelopeBody = memo(function AntelopeBody({ unit }: { unit: number 
     </Suspense>
   );
 });
-
-useGLTF.preload(ANTELOPE_URL);

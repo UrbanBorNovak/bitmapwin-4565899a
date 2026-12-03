@@ -236,5 +236,3 @@ export function DjEvent({
     </group>
   );
 }
-
-useGLTF.preload(PEPE_URL);

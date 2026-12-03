@@ -9,7 +9,6 @@
  */
 import { farFromPlayer } from "./simGate";
 import { Suspense, memo, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { patchSurface, surfaceUniforms, tickSurface } from "@/lib/onchain-surface";
@@ -1134,9 +1133,6 @@ function JackalFallback({ unit: u }: { unit: number }) {
   );
 }
 
-useGLTF.preload(SNAKE_URL);
-useGLTF.preload(LIZARD_URL);
-useGLTF.preload(JACKAL_URL);
 
 /**
  * Fata morgana: shimmering false lakes hovering on the horizon that thin out

@@ -446,6 +446,3 @@ export const SkyBodies = memo(function SkyBodies({ bitcoin }: { bitcoin: string 
     </group>
   );
 });
-
-useGLTF.preload(SUN_URL);
-useGLTF.preload(MOON_URL);

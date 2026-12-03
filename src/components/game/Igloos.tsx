@@ -7,7 +7,6 @@
  */
 
 import { Suspense, memo, useEffect, useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { isSea } from "@/lib/world-sea";
@@ -97,5 +96,3 @@ export const Igloos = memo(function Igloos({
     </>
   );
 });
-
-useGLTF.preload(IGLOO_URL);

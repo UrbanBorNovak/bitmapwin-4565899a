@@ -7,7 +7,6 @@
 
 import { Suspense, memo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { InscribedModel, contentUrl } from "@/components/game/InscribedParts";
 import type { PlayerState } from "@/lib/player-state";
@@ -58,5 +57,3 @@ export const GhostShade = memo(function GhostShade({
     </group>
   );
 });
-
-useGLTF.preload(GHOST_URL);

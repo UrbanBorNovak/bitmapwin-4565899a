@@ -10,7 +10,6 @@
 
 import { Suspense, memo, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { SEAS, seaRadiusAt } from "@/lib/world-sea";
 import type { PlayerState } from "@/lib/player-state";
@@ -99,5 +98,3 @@ export const SeaIslands = memo(function SeaIslands({
     </group>
   );
 });
-
-useGLTF.preload(ISLAND_URL);
