@@ -3,9 +3,11 @@ import { useFrame } from "@react-three/fiber";
 import { OrbitControls, Grid, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
-import { normalizeHull, type Hull } from "@/lib/shipyard";
+import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
+import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
 
+type Mode = "blueprint" | "solid" | "sea";
 const U = 30; // studio units for every LOA: big and small ships fill the frame
 const NU = 96, NV = 40;
 
@@ -207,7 +209,121 @@ function Appendages({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   );
 }
 
-function Vessel({ hull, mode }: { hull: Hull; mode: "blueprint" | "solid" }) {
+/** Deck outfitting: railings, bollards, anchors in hawse pipes, lifeboats on davits, cargo stacks. */
+function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
+  const deckY = (u: number) => f.D + sheer(u, f.D);
+  const steel = (c: string) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={0.5} metalness={0.5} />);
+  const railH = Math.max(1.1 * f.s, f.D * 0.04);
+  const posts = useMemo(() => {
+    const out: [number, number, number][] = [];
+    for (const side of [1, -1]) for (let i = 1; i < 48; i++) {
+      const u = i / 48; const p = pt(f, u, 1, side);
+      out.push([p[0], p[1] + railH / 2, p[2] * 0.97]);
+    }
+    return out;
+  }, [f, railH]);
+  const railLines = useMemo(() => {
+    const seg: number[] = [];
+    for (const side of [1, -1]) for (const k of [0.5, 1]) for (let i = 1; i < 47; i++) {
+      const a = pt(f, i / 48, 1, side), b = pt(f, (i + 1) / 48, 1, side);
+      seg.push(a[0], a[1] + railH * k, a[2] * 0.97, b[0], b[1] + railH * k, b[2] * 0.97);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3)); return g;
+  }, [f, railH]);
+  const sail = h.masts > 0;
+  const boxy = !sail && h.cb > 0.68 && h.loa > 90;
+  const anchorU = 0.93;
+  const ap = pt(f, anchorU, Math.min(0.95, f.T / f.D + 0.25), 1);
+  const aSize = Math.max(0.6 * f.s, f.D * 0.05);
+  const boats = !sail && h.decks > 0 && h.loa > 30;
+  const bridgeX = (h.bridgeAt - 0.5) * f.L;
+  const halfW = (f.B / 2) * f.hb(h.bridgeAt, 1);
+  return (
+    <>
+      <lineSegments geometry={railLines}><lineBasicMaterial color={bp ? "#4fd8ff" : "#d9dcdf"} /></lineSegments>
+      {!bp && posts.filter((_, i) => i % 2 === 0).map((p, i) => (
+        <mesh key={i} position={p}><cylinderGeometry args={[0.02, 0.02, railH, 4]} /><meshStandardMaterial color="#c9ccce" metalness={0.6} roughness={0.4} /></mesh>
+      ))}
+      {[1, -1].map((side) => (
+        <group key={side} position={[ap[0] - aSize * 0.2, ap[1], side * (Math.abs(ap[2]) + 0.02)]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[aSize * 0.35, aSize * 0.09, 6, 16]} />{steel("#1a1c1f")}</mesh>
+          <mesh position={[0, -aSize * 0.45, side * 0.01]}><boxGeometry args={[aSize * 0.16, aSize * 0.9, aSize * 0.1]} />{steel("#2b2d30")}</mesh>
+          <mesh position={[0, -aSize * 0.9, side * 0.01]}><boxGeometry args={[aSize * 0.7, aSize * 0.18, aSize * 0.14]} />{steel("#2b2d30")}</mesh>
+        </group>
+      ))}
+      {[0.08, 0.9].flatMap((u) => [1, -1].map((side) => {
+        const p = pt(f, u, 1, side);
+        return <mesh key={`${u}${side}`} position={[p[0], p[1] + aSize * 0.25, p[2] * 0.8]}><cylinderGeometry args={[aSize * 0.15, aSize * 0.18, aSize * 0.5, 10]} />{steel("#202326")}</mesh>;
+      }))}
+      {!sail && (
+        <mesh position={[pt(f, 0.86, 1, 1)[0], deckY(0.86) + aSize * 0.3, 0]}>
+          <cylinderGeometry args={[aSize * 0.4, aSize * 0.4, Math.min(f.B * 0.5, aSize * 3), 14]} />{steel("#3d4a3f")}
+        </mesh>
+      )}
+      {boats && [1, -1].map((side) => (
+        <group key={side} position={[bridgeX, deckY(h.bridgeAt) + Math.max(2.6 * f.s, f.D * 0.16) * 1.3, side * (halfW * 0.95)]}>
+          <mesh rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.55]}><capsuleGeometry args={[aSize * 0.45, aSize * 2.2, 4, 10]} />
+            {bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color="#f26b1d" roughness={0.6} />}</mesh>
+          {[-1, 1].map((k) => <mesh key={k} position={[k * aSize * 1.1, aSize * 0.6, -side * aSize * 0.3]}><boxGeometry args={[aSize * 0.12, aSize * 1.4, aSize * 0.12]} />{steel("#e5e5e2")}</mesh>)}
+        </group>
+      ))}
+      {boxy && <ContainerStacks f={f} h={h} bp={bp} />}
+    </>
+  );
+}
+
+const BOX_COLORS = ["#b8462e", "#2f5e8a", "#e0a53a", "#3d7a4f", "#7a3d6e", "#d9d6cf", "#1f4f5a"];
+function ContainerStacks({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const boxes = useMemo(() => {
+    const unit = Math.max(2.6 * f.s, 0.08);
+    const len = unit * 2.3;
+    const out: { p: [number, number, number]; c: string }[] = [];
+    let seed = Math.round(h.loa * 7 + h.beam * 13);
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let u = 0.2; u < 0.84; u += len / f.L * 1.08) {
+      if (Math.abs(u - h.bridgeAt) < 0.08) continue;
+      const half = (f.B / 2) * f.hb(u, 1) * 0.92;
+      const rows = Math.max(1, Math.floor((half * 2) / unit));
+      const tiers = 1 + Math.floor(r() * Math.min(5, h.decks + 2));
+      for (let j = 0; j < rows; j++) for (let k = 0; k < tiers; k++)
+        out.push({ p: [(u - 0.5) * f.L, f.D + sheer(u, f.D) + unit * (k + 0.5), -half + unit * (j + 0.5)], c: BOX_COLORS[Math.floor(r() * BOX_COLORS.length)]! });
+    }
+    return { out, unit, len };
+  }, [f, h.loa, h.beam, h.bridgeAt, h.decks]);
+  const ready = useRef(false);
+  useFrame(() => {
+    const m = mesh.current; if (!m || ready.current) return;
+    const o = new THREE.Object3D(); const c = new THREE.Color();
+    boxes.out.forEach((b, i) => { o.position.set(...b.p); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(b.c)); });
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; ready.current = true;
+  });
+  return (
+    <instancedMesh key={boxes.out.length + boxes.unit} ref={(m) => { mesh.current = m; ready.current = false; }} args={[undefined, undefined, boxes.out.length]} castShadow>
+      <boxGeometry args={[boxes.len * 0.96, boxes.unit * 0.96, boxes.unit * 0.96]} />
+      {bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial roughness={0.7} metalness={0.3} />}
+    </instancedMesh>
+  );
+}
+
+/** Animated sea surface: sum of two travelling sine swells, displaced on the CPU. */
+function Ocean() {
+  const geo = useMemo(() => new THREE.PlaneGeometry(400, 400, 120, 120).rotateX(-Math.PI / 2), []);
+  const base = useMemo(() => Float32Array.from(geo.attributes["position"]!.array as Float32Array), [geo]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime, a = geo.attributes["position"]!;
+    const arr = a.array as Float32Array;
+    for (let i = 0; i < arr.length; i += 3) {
+      const x = base[i]!, z = base[i + 2]!;
+      arr[i + 1] = swell(x, z, t);
+    }
+    a.needsUpdate = true; geo.computeVertexNormals();
+  });
+  return <mesh geometry={geo}><meshStandardMaterial color="#1b5670" roughness={0.15} metalness={0.25} transparent opacity={0.86} /></mesh>;
+}
+const swell = (x: number, z: number, t: number) => 0.35 * Math.sin(x * 0.12 + t * 0.9) + 0.18 * Math.sin((x * 0.6 + z) * 0.2 - t * 1.3) + 0.08 * Math.sin(z * 0.5 + t * 2.1);
+
+function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
   const h = normalizeHull(hull);
   const key = [h.loa, h.beam, h.depth, h.draft, h.cb, h.keel].join("|");
   const { f, g, deck, lines } = useMemo(() => {
@@ -216,13 +332,24 @@ function Vessel({ hull, mode }: { hull: Hull; mode: "blueprint" | "solid" }) {
     const f: Frame = { L: U, B: h.beam * s, D: h.depth * s, T: h.draft * s, s, hb: ln.halfBreadth };
     return { f, g: hullGeometry(f, h), deck: deckGeometry(f), lines: linesGeometry(f, h.draft / h.depth) };
   }, [key, h.masts, h.loa]); // eslint-disable-line react-hooks/exhaustive-deps
+  const per = useMemo(() => seaPeriods(h, hydrostatics(h)), [key, h.kgRatio]); // eslint-disable-line react-hooks/exhaustive-deps
   const bob = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (!bob.current) return;
-    if (mode === "blueprint") { bob.current.rotation.set(0, 0, 0); return; }
+    const g = bob.current; if (!g) return;
+    if (mode === "blueprint") { g.rotation.set(0, 0, 0); g.position.y = -f.T; return; }
     const t = clock.elapsedTime;
-    bob.current.rotation.x = Math.sin(t * 0.55) * 0.012;
-    bob.current.rotation.z = Math.sin(t * 0.37) * 0.004;
+    if (mode === "sea") {
+      // Ship-scale motions from natural periods; swells sampled at bow/stern/sides for pitch and heave.
+      const roll = per.roll ? Math.sin((2 * Math.PI * t) / per.roll) * 0.07 : 0.6;
+      const fwd = swell(f.L * 0.4, 0, t), aft = swell(-f.L * 0.4, 0, t);
+      g.position.y = -f.T + (fwd + aft) / 2 + Math.sin((2 * Math.PI * t) / per.heave) * 0.05;
+      g.rotation.z = Math.atan2(fwd - aft, f.L * 0.8) * 0.7;
+      g.rotation.x = roll;
+      return;
+    }
+    g.position.y = -f.T;
+    g.rotation.x = Math.sin(t * 0.55) * 0.012;
+    g.rotation.z = Math.sin(t * 0.37) * 0.004;
   });
   const bp = mode === "blueprint";
   const deckColor = h.masts > 0 || h.loa < 40 ? "#9a7a52" : "#4c5a52";
@@ -242,11 +369,12 @@ function Vessel({ hull, mode }: { hull: Hull; mode: "blueprint" | "solid" }) {
       <Superstructure f={f} h={h} bp={bp} />
       <Rig f={f} h={h} bp={bp} />
       <Appendages f={f} h={h} bp={bp} />
+      <Outfitting f={f} h={h} bp={bp} />
     </group>
   );
 }
 
-export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: "blueprint" | "solid" }) {
+export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: Mode }) {
   const bp = mode === "blueprint";
   return (
     <SafeCanvas
@@ -270,6 +398,8 @@ export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: "blueprint" 
       )}
       {bp ? (
         <Grid args={[80, 80]} position={[0, -0.01, 0]} cellColor="#0f3a5c" sectionColor="#2b7db0" sectionSize={5} cellSize={1} infiniteGrid fadeDistance={90} />
+      ) : mode === "sea" ? (
+        <Ocean />
       ) : (
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[400, 400]} />

@@ -2,6 +2,7 @@ import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Anchor, Copy, Download, Shuffle, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { PerformancePanel } from "@/components/shipyard/PerformancePanel";
 import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
 import { ARCHETYPES, LIMITS, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
@@ -44,7 +45,7 @@ const SLIDERS: { key: NumKey; label: string; unit: string; step: number; d: numb
 
 function ShipyardPage() {
   const [hull, setHull] = useState<Hull>(ARCHETYPES[2]!);
-  const [mode, setMode] = useState<"blueprint" | "solid">("solid");
+  const [mode, setMode] = useState<"blueprint" | "solid" | "sea">("solid");
   const [seedInput, setSeedInput] = useState("840000");
   const [importText, setImportText] = useState("");
   const hs = useMemo(() => hydrostatics(hull), [hull]);
@@ -101,10 +102,10 @@ function ShipyardPage() {
             </Suspense>
           </ClientOnly>
           <div className="absolute left-3 top-3 flex gap-1">
-            {(["solid", "blueprint"] as const).map((m) => (
+            {(["solid", "sea", "blueprint"] as const).map((m) => (
               <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
                 className={`border bg-background/70 px-2 py-1 font-mono text-[10px] tracking-widest backdrop-blur-sm ${mode === m ? "border-accent text-accent" : "border-border text-muted-foreground"}`}>
-                {m.toUpperCase()}
+                {m === "sea" ? "SEA TRIAL" : m.toUpperCase()}
               </button>
             ))}
           </div>
@@ -130,6 +131,8 @@ function ShipyardPage() {
           <p className="text-[11px] leading-snug text-muted-foreground">The hull lines are a generated offset table; Vessel.js integrates its volume, waterplane and centres at the design draft (seawater 1.025 t/m³). GM = KB + BM − KG; positive GM means the hull rights itself from small heels.</p>
         </aside>
       </div>
+
+      <PerformancePanel hull={hull} hs={hs} />
 
       <div className="grid gap-4 @min-[60rem]:grid-cols-2">
         <section className="space-y-4 border border-border bg-card/40 p-4">
