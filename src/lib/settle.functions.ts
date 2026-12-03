@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const addressSchema = z
   .string()
@@ -25,6 +26,7 @@ export const settleOfferFn = createServerFn({ method: "POST" })
 
 /** Sweeps the open offer book for offers whose inscription UTXO is now spent. */
 export const settleOffersFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
     z.object({ limit: z.number().int().min(1).max(100).default(40) }).parse(data ?? {}),
   )

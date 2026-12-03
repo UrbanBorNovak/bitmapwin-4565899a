@@ -14,6 +14,6 @@ export async function fetchCloudLibrary(userId: string): Promise<ToonLibrary | n
 export async function pushCloudLibrary(userId: string, lib: ToonLibrary): Promise<void> {
   const { error } = await supabase
     .from("toon_libraries")
-    .upsert({ user_id: userId, data: lib as unknown as Json, updated_at: new Date().toISOString() });
+    .upsert({ user_id: userId, data: lib as unknown as NonNullable<Json>, updated_at: new Date().toISOString() });
   if (error) throw error;
 }

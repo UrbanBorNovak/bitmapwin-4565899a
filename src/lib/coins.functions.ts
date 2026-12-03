@@ -34,10 +34,15 @@ export const drawEventFn = createServerFn({ method: "POST" })
   });
 
 /** Runs today's BIT payout. Idempotent — one payout per UTC day. */
-export const runDailyRewardsFn = createServerFn({ method: "POST" }).handler(async () => {
-  const { runDailyRewards } = await import("@/lib/coins.server");
-  return runDailyRewards();
-});
+export const runDailyRewardsFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // Manual payouts are admin-only; the scheduled job runs through its own protected route.
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (isAdmin !== true) throw new Error("ADMINS ONLY");
+    const { runDailyRewards } = await import("@/lib/coins.server");
+    return runDailyRewards();
+  });
 
 /** Hosts a raffle, giveaway or event. Any BIT prize is locked on creation. */
 export const createEventFn = createServerFn({ method: "POST" })

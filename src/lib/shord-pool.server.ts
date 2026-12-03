@@ -124,29 +124,29 @@ async function appendLeaf(row: { commitment: string; kind: "deposit" | "transfer
 export type PoolResult<T> = ({ ok: true } & T) | { ok: false; reason: string };
 
 /** Guardians registered for the pool that have not been sealed into the tree yet. */
-export async function pendingDeposits(): Promise<{ inscriptionId: string; commitment: string; direct: boolean }[]> {
+/** Public list: never includes commitments, so pending deposits cannot be linked to pool notes. */
+export async function pendingDeposits(): Promise<{ inscriptionId: string; direct: boolean }[]> {
   const db = await admin();
   const { data } = await db
     .from("shord_pool_deposits")
-    .select("inscription_id, commitment, signature")
+    .select("inscription_id, signature")
     .eq("status", "awaiting")
     .order("created_at", { ascending: false })
     .limit(50);
   return (data ?? []).map((d) => ({
     inscriptionId: d.inscription_id,
-    commitment: d.commitment,
     direct: (d.signature ?? "").startsWith("direct-mint:"),
   }));
 }
 
 /** Every mint registered straight to the pool address, sealed or still awaiting. */
 export async function directPoolMints(): Promise<
-  { inscriptionId: string; commitment: string; status: string; idx: number | null; depositTxid: string | null }[]
+  { inscriptionId: string; status: string; idx: number | null }[]
 > {
   const db = await admin();
   const { data: deposits } = await db
     .from("shord_pool_deposits")
-    .select("inscription_id, commitment, status, signature, deposit_txid")
+    .select("inscription_id, status")
     .like("signature", "direct-mint:%")
     .order("created_at", { ascending: false })
     .limit(50);
@@ -157,10 +157,8 @@ export async function directPoolMints(): Promise<
   const leafIdx = new Map((leaves ?? []).map((l) => [l.inscription_id as string, l.idx as number]));
   return (deposits ?? []).map((d) => ({
     inscriptionId: d.inscription_id,
-    commitment: d.commitment,
     status: leafIdx.has(d.inscription_id) ? "shielded" : d.status,
     idx: leafIdx.get(d.inscription_id) ?? null,
-    depositTxid: d.deposit_txid ?? null,
   }));
 }
 

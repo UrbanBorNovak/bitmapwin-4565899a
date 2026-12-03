@@ -84,24 +84,51 @@ export async function signCollectionInputs(psbtBase64: string): Promise<{ ok: tr
     return { ok: false, reason: "THAT TRANSACTION COULD NOT BE READ" };
   }
 
-  let ours = 0n;
+  // Only the live master collection inscription UTXO may be signed, exactly once per transaction.
+  const master = await masterParentSpend().catch(() => null);
+  const spend = master?.spend;
+  if (!spend) return { ok: false, reason: "THE MASTER COLLECTION INSCRIPTION IS NOT AVAILABLE RIGHT NOW" };
+
+  const scriptHex = hex.encode(pay.script);
   const indices: number[] = [];
+  let before = 0n;
+  let satPosition = -1n;
   for (let i = 0; i < tx.inputsLength; i++) {
     const input = tx.getInput(i);
+    const amount = input.witnessUtxo?.amount;
+    if (amount === undefined) return { ok: false, reason: "EVERY INPUT MUST STATE ITS VALUE" };
     const script = input.witnessUtxo?.script;
-    if (script && hex.encode(script) === hex.encode(pay.script)) {
+    if (script && hex.encode(script) === scriptHex) {
+      const txid = input.txid ? hex.encode(input.txid) : "";
+      if (txid !== spend.txid.toLowerCase() || input.index !== spend.vout) {
+        return { ok: false, reason: "ONLY THE MASTER COLLECTION INSCRIPTION CAN BE CO-SIGNED" };
+      }
+      // A partial sighash would let the outputs change after signing.
+      if (input.sighashType !== undefined && input.sighashType !== 0 && input.sighashType !== 1) {
+        return { ok: false, reason: "THE COLLECTION ONLY SIGNS WITH SIGHASH ALL" };
+      }
       indices.push(i);
-      ours += input.witnessUtxo!.amount;
+      satPosition = before + BigInt(spend.offset ?? 0);
     }
+    before += amount;
   }
   if (indices.length === 0) return { ok: false, reason: "NOTHING IN THAT TRANSACTION BELONGS TO THE COLLECTION" };
+  if (indices.length > 1) return { ok: false, reason: "ONLY ONE COLLECTION INPUT IS ALLOWED" };
+  const ours = tx.getInput(indices[0]!).witnessUtxo!.amount;
 
+  // Follow first-in-first-out sat flow: the inscribed sat must land in an output back at the collection.
   let returned = 0n;
+  let cursor = 0n;
+  let satHome = false;
   for (let i = 0; i < tx.outputsLength; i++) {
     const out = tx.getOutput(i);
-    if (out.script && hex.encode(out.script) === hex.encode(pay.script)) returned += out.amount ?? 0n;
+    const amount = out.amount ?? 0n;
+    const toCollection = Boolean(out.script && hex.encode(out.script) === scriptHex);
+    if (toCollection) returned += amount;
+    if (satPosition >= cursor && satPosition < cursor + amount) satHome = toCollection;
+    cursor += amount;
   }
-  if (returned < ours) {
+  if (!satHome || returned < ours) {
     return { ok: false, reason: `THE COLLECTION INSCRIPTION MUST COME BACK TO ${address}` };
   }
 

@@ -14,7 +14,7 @@ export async function submitEpisode(userId: string, episode: ToonEpisode, creato
   const clean = parseEpisode(JSON.stringify(episode));
   const title = (clean.title || "Untitled episode").slice(0, 120);
   const { error } = await supabase.from("toon_submissions").insert({
-    user_id: userId, title, creator_name: creatorName?.trim().slice(0, 48) || null, episode: clean as unknown as Json,
+    user_id: userId, title, creator_name: creatorName?.trim().slice(0, 48) || null, episode: clean as unknown as NonNullable<Json>,
   });
   if (error) throw error;
 }

@@ -22,9 +22,9 @@ export const recordBitmapViewFn = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.rpc("record_bitmap_view", {
       _height: data.height,
       _visitor: data.visitor,
-      ...(data.address ? { _address: data.address } : {}),
+      // The caller is anonymous here, so a supplied wallet address is never trusted or stored.
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error("COULD NOT RECORD VISIT");
     return { ok: true };
   });
 
@@ -36,7 +36,12 @@ export const recordPassportVisitFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const wallet = await supabaseAdmin.from("wallet_links").select("address").eq("user_id", context.userId).order("verified_at", { ascending: false }).limit(1).maybeSingle();
     if (!wallet.data?.address) return { recorded: false };
-    const view = await supabaseAdmin.from("bitmap_views").select("id, created_at").eq("bitmap_height", data.height).eq("viewer_address", wallet.data.address).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    let view = await supabaseAdmin.from("bitmap_views").select("id, created_at").eq("bitmap_height", data.height).eq("viewer_address", wallet.data.address).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!view.data) {
+      // Only a verified account wallet is ever written as a viewer address.
+      await supabaseAdmin.rpc("record_bitmap_view", { _height: data.height, _visitor: `acct:${context.userId}`, _address: wallet.data.address });
+      view = await supabaseAdmin.from("bitmap_views").select("id, created_at").eq("bitmap_height", data.height).eq("viewer_address", wallet.data.address).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    }
     if (!view.data) return { recorded: false };
     const { appendProvenance, syncPassport } = await import("@/lib/passport.server");
     await appendProvenance({ sourceKey: `view:${view.data.id}`, eventType: "visit", userId: context.userId, wallet: wallet.data.address, bitmapHeight: data.height, sourceType: "bitmap_view", sourceId: view.data.id, proofLevel: "WORLD", title: "BITMAP VISITED", summary: `Entered ${data.height}.BITMAP`, occurredAt: view.data.created_at });

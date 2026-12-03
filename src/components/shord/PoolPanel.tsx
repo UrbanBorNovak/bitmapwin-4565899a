@@ -198,10 +198,10 @@ export function PoolPanel({ keys }: { keys: ShordKeys | null }) {
               <li key={a.nullifier} className="label break-all">
                 {a.relay_status === "broadcast" && a.relay_txid ? (
                   <a className="text-signal" href={`https://mempool.space/tx/${a.relay_txid}`} target="_blank" rel="noreferrer">
-                    ✓ ANCHORED {a.relay_txid.slice(0, 16)}… · {a.relay_fee_sats} SATS
+                    ✓ ANCHORED {a.relay_txid.slice(0, 16)}…
                   </a>
                 ) : (
-                  <span className="text-bitcoin">QUEUED · {a.relay_error ?? "WAITING"}</span>
+                  <span className="text-bitcoin">QUEUED · WAITING</span>
                 )}
               </li>
             ))}
@@ -232,7 +232,7 @@ export function PoolPanel({ keys }: { keys: ShordKeys | null }) {
           <p className="label text-bitcoin">MINTED STRAIGHT TO THE POOL · NEVER SAT IN A WALLET</p>
           <ul className="mt-2 space-y-2">
             {directMints.data.map((m) => (
-              <li key={m.commitment} className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <li key={m.inscriptionId} className="flex flex-wrap items-center gap-2 font-mono text-xs">
                 <span className={m.status === "shielded" ? "text-signal" : "text-bitcoin"}>
                   {m.status === "shielded" ? `◆ SHIELDED · NOTE #${m.idx}` : "◌ AWAITING DEPOSIT"}
                 </span>
@@ -240,10 +240,6 @@ export function PoolPanel({ keys }: { keys: ShordKeys | null }) {
                   href={`https://ordinals.com/inscription/${m.inscriptionId}`} target="_blank" rel="noreferrer">
                   {m.inscriptionId.slice(0, 20)}…{m.inscriptionId.slice(-3)}
                 </a>
-                {m.depositTxid ? (
-                  <a className="text-muted-foreground underline decoration-dotted"
-                    href={`https://mempool.space/tx/${m.depositTxid}`} target="_blank" rel="noreferrer">TX</a>
-                ) : null}
                 {m.status !== "shielded" ? (
                   <button type="button" disabled={busy} onClick={() => sealAtPool(m.inscriptionId)}
                     className={`${btn} border-signal text-signal`}>CHECK DEPOSIT</button>
@@ -259,7 +255,7 @@ export function PoolPanel({ keys }: { keys: ShordKeys | null }) {
           <p className="label text-signal">◌ REGISTERED AT THE POOL · NOT SEALED YET</p>
           <ul className="mt-2 space-y-2">
             {pending.data.map((p) => (
-              <li key={p.commitment} className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <li key={p.inscriptionId} className="flex flex-wrap items-center gap-2 font-mono text-xs">
                 <span className="break-all text-muted-foreground">
                   {p.direct ? "DIRECT MINT · " : ""}
                   {p.inscriptionId}

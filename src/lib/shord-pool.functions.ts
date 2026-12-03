@@ -74,7 +74,7 @@ export const shordRelayerInfo = createServerFn({ method: "GET" }).handler(async 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("shord_pool_nullifiers")
-    .select("nullifier, relay_status, relay_txid, relay_fee_sats, relay_error, created_at")
+    .select("nullifier, relay_status, relay_txid, created_at")
     .neq("relay_status", "none")
     .order("created_at", { ascending: false })
     .limit(20);

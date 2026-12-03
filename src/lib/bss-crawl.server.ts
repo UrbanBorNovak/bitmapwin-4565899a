@@ -55,10 +55,10 @@ async function candidates(batch: number, range?: { lo: number; hi: number }) {
   };
 
   // Engaged land first: these BITMAPs are the likeliest to carry a script.
-  const [models, structures, watches, claims] = await Promise.all([
+  // Private watch lists are never used here: picked heights are returned to anonymous callers.
+  const [models, structures, claims] = await Promise.all([
     db.from("bitmap_models").select("bitmap_height").gte("bitmap_height", lo).lte("bitmap_height", hi).limit(200),
     db.from("world_structures").select("bitmap_height").gte("bitmap_height", lo).lte("bitmap_height", hi).limit(200),
-    db.from("bitmap_watches").select("bitmap_height").gte("bitmap_height", lo).lte("bitmap_height", hi).limit(200),
     db
       .from("inscriptions")
       .select("bitmap_height")
@@ -67,7 +67,7 @@ async function candidates(batch: number, range?: { lo: number; hi: number }) {
       .lte("bitmap_height", hi)
       .limit(200),
   ]);
-  for (const rows of [models.data, structures.data, watches.data, claims.data]) {
+  for (const rows of [models.data, structures.data, claims.data]) {
     for (const row of rows ?? []) {
       take((row as { bitmap_height: number | null }).bitmap_height);
       if (picked.length >= batch) return picked;

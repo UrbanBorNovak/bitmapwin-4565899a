@@ -31,7 +31,8 @@ export const Route = createFileRoute("/auth")({
   }),
   validateSearch: (s: Record<string, unknown>): { next?: string } => {
     const raw = s['next'];
-    return typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//")
+    // Same-site paths only: reject "//", "/\\" and any control or backslash characters browsers treat as another origin.
+    return typeof raw === "string" && /^\/(?![\/\\])[^\\\s\x00-\x1f]*$/.test(raw)
       ? { next: raw }
       : {};
   },

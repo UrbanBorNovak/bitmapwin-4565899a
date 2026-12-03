@@ -18,7 +18,21 @@ export const traceBitmapTradesFn = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const { traceMany } = await import("@/lib/trades.server");
-    const traces = await traceMany(data.claims, data.maxHops);
+    const { isBitmapInscription } = await import("@/lib/bitmap-parent-scan.server");
+    // Only claims proven on chain are traced: the inscription must be revealed in the
+    // claimed transaction and its content must read exactly `<height>.bitmap`.
+    const verified = (
+      await Promise.all(
+        data.claims.map(async (claim) => {
+          const id = claim.inscriptionId?.trim().toLowerCase();
+          if (!id || !id.startsWith(claim.txid.toLowerCase())) return null;
+          const ok = await isBitmapInscription(id, claim.bitmapHeight).catch(() => false);
+          return ok ? { bitmapHeight: claim.bitmapHeight, txid: claim.txid.toLowerCase(), inscriptionId: id } : null;
+        }),
+      )
+    ).filter((c): c is { bitmapHeight: number; txid: string; inscriptionId: string } => c !== null);
+    if (verified.length === 0) return { traces: [] as Awaited<ReturnType<typeof traceMany>>, stored: 0 };
+    const traces = await traceMany(verified, data.maxHops);
 
     // Traced transfers are indexed on the server with the trusted client: the
     // trades table is read-only for browsers so nobody can fabricate history.
@@ -37,8 +51,8 @@ export const traceBitmapTradesFn = createServerFn({ method: "GET" })
     );
     if (rows.length > 0) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin.from("trades").upsert(rows, { onConflict: "txid" });
-      if (error) throw new Error(error.message.toUpperCase());
+      const { error } = await supabaseAdmin.from("trades").upsert(rows, { onConflict: "txid", ignoreDuplicates: true });
+      if (error) throw new Error("COULD NOT STORE TRACED TRANSFERS");
     }
 
     return { traces, stored: rows.length };

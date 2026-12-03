@@ -57,6 +57,8 @@ export const recordPvpKillFn = createServerFn({ method: "POST" })
         // kills onto another account's (or an unclaimed) record.
         if (userId && found.user_id !== userId) throw new Error("THAT CHARACTER BELONGS TO ANOTHER PLAYER");
         if (!userId && found.user_id === context.userId) throw new Error("YOU CANNOT SLAY YOURSELF");
+        // A self-reported duel can't be proven, so it is never recorded against another account's character.
+        if (!userId && found.user_id) throw new Error("DUELS WITH ANOTHER PLAYER'S CHARACTER ARE NOT RECORDED");
         return found as PlayerRow;
       }
       // A character born from a signed-in player carries their verified
