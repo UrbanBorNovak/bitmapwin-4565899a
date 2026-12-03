@@ -1,5 +1,10 @@
 # Roadmap
 
+## Oasis Forge voxel performance
+- [x] Replace full-cube Forge rendering with exposed-face greedy meshes, keeping palette, XL scale and collision inputs intact.
+- [x] Move meshing to a bounded browser-worker pipeline with cancellation and a safe fallback.
+- [x] Test geometry, materials and worker integration (21 tests); the live 367,613 build drops from 132,072 to 7,542 triangles with four material meshes and no page exceptions. Desktop/phone canvas renders checked; real-device frame rate remains unmeasured.
+
 ## Oasis entry
 - [x] Prioritize immediate spawn, stop unused model preloads, and defer scenery, world beacons and closed activities.
 - [x] Verify startup without chain data (unit tests), saved-profile entry and optional activities on desktop/phone; seven tests pass and browser flows draw without page errors. Model requests fell from 93 to 43; real-device entry time remains unmeasured.

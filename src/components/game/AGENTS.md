@@ -1,0 +1,2 @@
+- Oasis Forge surfaces use voxel-mesh.ts and a bounded two-worker queue; byte decoding, parcel clipping and collisions keep their original voxel inputs. Why: display optimization must never redefine inscription geometry or land rights.
+- Development-only window.__bwForgeMeshStats() reports active Forge block/triangle counts and meshing latency, not FPS. Why: geometry savings are measurable here; real-device smoothness is not.

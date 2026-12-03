@@ -10,11 +10,40 @@ import { BLOCKS } from "@/lib/voxel-world";
 import { mergeParcelBuilds } from "@/lib/forge-parcels";
 import { setForgeCollision } from "@/lib/forge-collision";
 import { groundY } from "@/lib/world-terrain";
+import { requestVoxelMesh } from "@/lib/voxel-mesh-jobs";
+import type { MeshResult, SurfaceMesh } from "@/lib/voxel-mesh";
 
 const COLORS = Object.fromEntries(BLOCKS.map((b) => [b.id, new THREE.Color(b.top)]));
+const GLOW_COLOR = new THREE.Color(BLOCKS.find(b => b.id === "glow")?.top);
+const PALETTE = Object.fromEntries(BLOCKS.map(b => {
+  const color = new THREE.Color(b.top);
+  return [b.id, [color.r, color.g, color.b] as [number, number, number]];
+}));
 const noRaycast = () => {};
 type Mat = "solid" | "glass" | "gold" | "glow";
 const matOf = (k: string): Mat => (k === "glass" || k === "gold" || k === "glow" ? k : "solid");
+type MeshStats = { height: number; blocks: number; cubeTriangles: number; surfaceTriangles: number; meshes: number; milliseconds: number };
+const diagnostics = new Map<symbol, MeshStats>();
+declare global { interface Window { __bwForgeMeshStats?: () => MeshStats[] } }
+
+function SurfaceLayer({ mesh }: { mesh: SurfaceMesh }) {
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(mesh.colors, 3));
+    g.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+    g.computeBoundingSphere();
+    return g;
+  }, [mesh]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} castShadow={mesh.material !== "glass"} receiveShadow raycast={noRaycast}>
+    {mesh.material === "glass" ? <meshStandardMaterial vertexColors transparent opacity={0.65} roughness={0.1} depthWrite={false} />
+      : mesh.material === "gold" ? <meshStandardMaterial vertexColors metalness={0.85} roughness={0.25} />
+      : mesh.material === "glow" ? <meshStandardMaterial vertexColors emissive={GLOW_COLOR} emissiveIntensity={2} roughness={0.6} toneMapped={false} />
+      : <meshStandardMaterial vertexColors roughness={0.7} />}
+  </mesh>;
+}
 
 function VoxelLayer({ mat, blocks, unit, span }: { mat: Mat; blocks: { dx: number; dy: number; dz: number; k: string }[]; unit: number; span: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -27,7 +56,8 @@ function VoxelLayer({ mat, blocks, unit, span }: { mat: Mat; blocks: { dx: numbe
       o.scale.setScalar(unit);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
-      m.setColorAt(i, COLORS[b.k] ?? COLORS["stone"]!);
+      const color = COLORS[b.k] ?? COLORS["stone"];
+      if (color) m.setColorAt(i, color);
     });
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -58,6 +88,21 @@ export const ForgeBuild3D = memo(function ForgeBuild3D({ height, position, cell,
     return mergeParcelBuilds(base, parcels.map((p) => ({ ...p, blocks: decodeBuild(p.data) })), f);
   }, [data, land, span, f]);
   const unit = cell / 40 / f;
+  const [surface, setSurface] = useState<{ source: typeof blocks; result: MeshResult | null } | null>(null);
+  useEffect(() => {
+    if (!blocks.length) return;
+    const token = Symbol("forge-mesh");
+    const started = performance.now();
+    const cancel = requestVoxelMesh(blocks, span, PALETTE, result => {
+      setSurface({ source: blocks, result });
+      if (import.meta.env.DEV && result) {
+        diagnostics.set(token, { height, blocks: result.blocks, cubeTriangles: result.blocks * 12,
+          surfaceTriangles: result.quads * 2, meshes: result.meshes.length, milliseconds: performance.now() - started });
+        window.__bwForgeMeshStats = () => [...diagnostics.values()];
+      }
+    });
+    return () => { cancel(); diagnostics.delete(token); };
+  }, [blocks, span, height]);
   const [px, py, pz] = position;
   useEffect(() => {
     if (!walkable) return;
@@ -69,10 +114,12 @@ export const ForgeBuild3D = memo(function ForgeBuild3D({ height, position, cell,
     for (const b of blocks) g[matOf(b.k)].push(b);
     return g;
   }, [blocks]);
-  if (!blocks.length) return null;
+  if (!blocks.length || surface?.source !== blocks) return null;
   return (
     <group position={position}>
-      {(Object.keys(groups) as Mat[]).map((k) => groups[k].length ? <VoxelLayer key={k} mat={k} blocks={groups[k]} unit={unit} span={span} /> : null)}
+      {surface.result
+        ? <group scale={unit}>{surface.result.meshes.map(mesh => <SurfaceLayer key={mesh.material} mesh={mesh} />)}</group>
+        : (Object.keys(groups) as Mat[]).map((k) => groups[k].length ? <VoxelLayer key={k} mat={k} blocks={groups[k]} unit={unit} span={span} /> : null)}
     </group>
   );
 });
