@@ -84,6 +84,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SdkRouteImport } from './routes/sdk'
 import { Route as SdkPlaygroundRouteImport } from './routes/sdk-playground'
 import { Route as ShadowNotesRouteImport } from './routes/shadow-notes'
+import { Route as ShipyardRouteImport } from './routes/shipyard'
 import { Route as ShordRouteImport } from './routes/shord'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SlabRouteImport } from './routes/slab'
@@ -578,6 +579,11 @@ const SdkPlaygroundRoute = SdkPlaygroundRouteImport.update({
 const ShadowNotesRoute = ShadowNotesRouteImport.update({
   id: '/shadow-notes',
   path: '/shadow-notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShipyardRoute = ShipyardRouteImport.update({
+  id: '/shipyard',
+  path: '/shipyard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShordRoute = ShordRouteImport.update({
@@ -1267,6 +1273,7 @@ export interface FileRoutesByFullPath {
   '/sdk': typeof SdkRoute
   '/sdk-playground': typeof SdkPlaygroundRoute
   '/shadow-notes': typeof ShadowNotesRoute
+  '/shipyard': typeof ShipyardRoute
   '/shord': typeof ShordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/slab': typeof SlabRoute
@@ -1460,6 +1467,7 @@ export interface FileRoutesByTo {
   '/sdk': typeof SdkRoute
   '/sdk-playground': typeof SdkPlaygroundRoute
   '/shadow-notes': typeof ShadowNotesRoute
+  '/shipyard': typeof ShipyardRoute
   '/shord': typeof ShordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/slab': typeof SlabRoute
@@ -1658,6 +1666,7 @@ export interface FileRoutesById {
   '/sdk': typeof SdkRoute
   '/sdk-playground': typeof SdkPlaygroundRoute
   '/shadow-notes': typeof ShadowNotesRoute
+  '/shipyard': typeof ShipyardRoute
   '/shord': typeof ShordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/slab': typeof SlabRoute
@@ -1857,6 +1866,7 @@ export interface FileRouteTypes {
     | '/sdk'
     | '/sdk-playground'
     | '/shadow-notes'
+    | '/shipyard'
     | '/shord'
     | '/sitemap.xml'
     | '/slab'
@@ -2050,6 +2060,7 @@ export interface FileRouteTypes {
     | '/sdk'
     | '/sdk-playground'
     | '/shadow-notes'
+    | '/shipyard'
     | '/shord'
     | '/sitemap.xml'
     | '/slab'
@@ -2247,6 +2258,7 @@ export interface FileRouteTypes {
     | '/sdk'
     | '/sdk-playground'
     | '/shadow-notes'
+    | '/shipyard'
     | '/shord'
     | '/sitemap.xml'
     | '/slab'
@@ -2445,6 +2457,7 @@ export interface RootRouteChildren {
   SdkRoute: typeof SdkRoute
   SdkPlaygroundRoute: typeof SdkPlaygroundRoute
   ShadowNotesRoute: typeof ShadowNotesRoute
+  ShipyardRoute: typeof ShipyardRoute
   ShordRoute: typeof ShordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SlabRoute: typeof SlabRoute
@@ -3039,6 +3052,13 @@ declare module '@tanstack/react-router' {
       path: '/shadow-notes'
       fullPath: '/shadow-notes'
       preLoaderRoute: typeof ShadowNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shipyard': {
+      id: '/shipyard'
+      path: '/shipyard'
+      fullPath: '/shipyard'
+      preLoaderRoute: typeof ShipyardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shord': {
@@ -4121,6 +4141,7 @@ const rootRouteChildren: RootRouteChildren = {
   SdkRoute: SdkRoute,
   SdkPlaygroundRoute: SdkPlaygroundRoute,
   ShadowNotesRoute: ShadowNotesRoute,
+  ShipyardRoute: ShipyardRoute,
   ShordRoute: ShordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SlabRoute: SlabRoute,
