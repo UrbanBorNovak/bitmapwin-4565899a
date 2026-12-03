@@ -67,6 +67,14 @@
 }
 
 :root {
+  --shipyard-usv-shell: #e5e9e8;
+  --shipyard-usv-deck: #68777d;
+  --shipyard-usv-metal: #b8c4ca;
+  --shipyard-usv-solar: #182c38;
+  --shipyard-usv-joint: #f7931a;
+  --shipyard-usv-sensor: #4fd8ff;
+  --shipyard-usv-port: #ef3434;
+  --shipyard-usv-starboard: #32c879;
   --regal-gold: oklch(0.77 0.09 83);
   --regal-ink: oklch(0.13 0.006 80);
   --regal-paper: oklch(0.94 0.012 83);

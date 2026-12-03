@@ -4,6 +4,8 @@ import { Anchor, Copy, Download, Shuffle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { PerformancePanel } from "@/components/shipyard/PerformancePanel";
 import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
+import { Button } from "@/components/ui/button";
+import { usvSectionLengths } from "@/lib/shipyard-usv";
 import { ARCHETYPES, LIMITS, TYPE_LABEL, VESSEL_TYPES, type VesselType, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
 const ShipyardDrydock = lazy(() => import("@/components/shipyard/ShipyardDrydock"));
@@ -12,9 +14,9 @@ export const Route = createFileRoute("/shipyard")({
   head: () => ({
     meta: [
       { title: "Ordinal Shipyard — Vessel Blueprint Studio | BitmapWin" },
-      { name: "description", content: "Design a vessel hull in 3D, read its displacement and stability estimates, and export a BW-VESSEL-1 blueprint." },
+      { name: "description", content: "Design vessel hulls and modular autonomous research concepts in 3D, inspect preliminary hydrostatics, and export BW-VESSEL-1 blueprints." },
       { property: "og:title", content: "Ordinal Shipyard — Vessel Blueprint Studio" },
-      { property: "og:description", content: "Parametric hulls, hydrostatic estimates and BW-VESSEL-1 blueprints, seeded from any block height." },
+      { property: "og:description", content: "Parametric hulls, three-section research USVs, preliminary hydrostatic estimates and BW-VESSEL-1 blueprints." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -51,12 +53,14 @@ const CATEGORIES: { id: string; label: string; types: VesselType[] }[] = [
   { id: "tourist", label: "TOURIST", types: ["cruise", "yacht"] },
   { id: "small", label: "JET SKI & SMALL CRAFT", types: ["pwc"] },
   { id: "sail", label: "SAIL", types: ["sail"] },
+  { id: "usv", label: "AUTONOMOUS", types: ["usv"] },
 ];
 
 function ShipyardPage() {
   const [cat, setCat] = useState("all");
-  const [hull, setHull] = useState<Hull>(ARCHETYPES[2]!);
+  const [hull, setHull] = useState<Hull>(() => ARCHETYPES.find((h) => h.name === "Satoshi Galleon") ?? hullFromHeight(840000));
   const [mode, setMode] = useState<"blueprint" | "solid" | "sea">("solid");
+  const [exploded, setExploded] = useState(false);
   const [seedInput, setSeedInput] = useState("840000");
   const [importText, setImportText] = useState("");
   const hs = useMemo(() => hydrostatics(hull), [hull]);
@@ -121,10 +125,10 @@ function ShipyardPage() {
         <div className="relative h-[460px] overflow-hidden border border-border bg-card/40" data-testid="drydock">
           <ClientOnly fallback={null}>
             <Suspense fallback={<p className="p-4 font-mono text-xs text-muted-foreground">Flooding the drydock…</p>}>
-              <ShipyardDrydock hull={hull} mode={mode} />
+              <ShipyardDrydock hull={hull} mode={mode} exploded={exploded} />
             </Suspense>
           </ClientOnly>
-          <div className="absolute left-3 top-3 flex gap-1">
+          <div className="absolute left-3 right-3 top-3 flex flex-wrap gap-1">
             {(["solid", "sea", "blueprint"] as const).map((m) => (
               <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
                 className={`border px-2 py-1 font-mono text-[10px] tracking-widest backdrop-blur-sm ${mode === m ? "border-accent bg-accent text-accent-foreground" : "border-border bg-background/70 text-muted-foreground"}`}>
@@ -132,7 +136,10 @@ function ShipyardPage() {
               </button>
             ))}
           </div>
-          <p className="absolute bottom-3 left-3 font-mono text-[10px] text-muted-foreground">Drag to orbit · scroll to zoom</p>
+          {hull.type === "usv" && <div className="absolute bottom-3 right-3 flex gap-1" role="group" aria-label="Module inspection">
+            <Button size="sm" variant={exploded && mode !== "sea" ? "outline" : "default"} aria-pressed={!exploded || mode === "sea"} onClick={() => setExploded(false)}>Assembled</Button>
+            <Button size="sm" variant={exploded && mode !== "sea" ? "default" : "outline"} aria-pressed={exploded && mode !== "sea"} disabled={mode === "sea"} onClick={() => setExploded(true)}>Exploded</Button>
+          </div>}
         </div>
 
         <aside className="space-y-3 border border-border bg-card/40 p-4 backdrop-blur-sm" data-testid="vessel-specs">
@@ -154,6 +161,21 @@ function ShipyardPage() {
           <p className="text-[11px] leading-snug text-muted-foreground">The hull lines are a generated offset table; Vessel.js integrates its volume, waterplane and centres at the design draft (seawater 1.025 t/m³). GM = KB + BM − KG; positive GM means the hull rights itself from small heels.</p>
         </aside>
       </div>
+
+      {hull.type === "usv" && <section className="space-y-3 border-y border-border py-4" aria-label="USV module specification">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg">Modular autonomous research concept</h2>
+          <span className="font-mono text-xs text-signal">3 SECTIONS · ELECTRIC PODS</span>
+        </div>
+        <dl className="grid gap-4 @min-[40rem]:grid-cols-3">
+          {usvSectionLengths(hull).reverse().map((s) => <div key={s.id} className="min-w-0 space-y-1">
+            <dt className="font-mono text-xs text-primary">{s.name}</dt>
+            <dd className="font-mono text-sm">{n(s.length, 2)} m · {n((s.to - s.from) * 100, 0)}% LOA</dd>
+            <dd className="text-sm text-muted-foreground">{s.equipment}</dd>
+          </div>)}
+        </dl>
+        <p className="text-xs text-muted-foreground">Concept section boundaries, not fabrication joints. Autonomy hardware is illustrative; no control software, payload mass model, structural validation, sealing tolerances or print-ready parts. Hydrostatics describe the assembled hull only.</p>
+      </section>}
 
       <PerformancePanel hull={hull} hs={hs} />
 

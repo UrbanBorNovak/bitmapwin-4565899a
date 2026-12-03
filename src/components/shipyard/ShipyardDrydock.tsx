@@ -1,5 +1,5 @@
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Grid, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
@@ -9,6 +9,8 @@ import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
 import { pt, sheer, type Frame } from "./ship-frame";
 import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
+import { USV_SECTIONS } from "@/lib/shipyard-usv";
+import { UsvKit, usvPalette } from "./UsvKit";
 
 type Mode = "blueprint" | "solid" | "sea";
 const U = 30; // studio units for every LOA: big and small ships fill the frame
@@ -22,7 +24,7 @@ function paint(h: Hull) {
   return { anti: new THREE.Color(anti), boot: new THREE.Color(boot), top: new THREE.Color(top) };
 }
 
-function hullGeometry(f: Frame, h: Hull) {
+function hullGeometry(f: Frame, h: Hull, from = 0, to = 1) {
   const c = paint(h);
   const boot = Math.max(0.35 * f.s, f.D * 0.035);
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
@@ -34,7 +36,7 @@ function hullGeometry(f: Frame, h: Hull) {
   };
   for (const side of [1, -1]) {
     const base = pos.length / 3;
-    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) push(pt(f, i / NU, j / NV, side));
+    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) push(pt(f, from + (to - from) * i / NU, j / NV, side));
     for (let i = 0; i < NU; i++)
       for (let j = 0; j < NV; j++) {
         const a = base + i * (NV + 1) + j, b = a + NV + 1;
@@ -43,9 +45,11 @@ function hullGeometry(f: Frame, h: Hull) {
       }
   }
   // Transom: close the stern between port and starboard.
-  const tb = pos.length / 3;
-  for (let j = 0; j <= NV; j++) { push(pt(f, 0, j / NV, 1)); push(pt(f, 0, j / NV, -1)); }
-  for (let j = 0; j < NV; j++) { const a = tb + j * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  if (from === 0) {
+    const tb = pos.length / 3;
+    for (let j = 0; j <= NV; j++) { push(pt(f, 0, j / NV, 1)); push(pt(f, 0, j / NV, -1)); }
+    for (let j = 0; j < NV; j++) { const a = tb + j * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -54,10 +58,11 @@ function hullGeometry(f: Frame, h: Hull) {
   return g;
 }
 
-function deckGeometry(f: Frame) {
+function deckGeometry(f: Frame, from = 0, to = 1) {
   const pos: number[] = [], idx: number[] = [];
   for (let i = 0; i <= NU; i++) {
-    const a = pt(f, i / NU, 1, 1), b = pt(f, i / NU, 1, -1);
+    const u = from + (to - from) * i / NU;
+    const a = pt(f, u, 1, 1), b = pt(f, u, 1, -1);
     pos.push(a[0], a[1] - 0.002, a[2] * 0.985, b[0], b[1] - 0.002, b[2] * 0.985);
     if (i < NU) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
   }
@@ -69,15 +74,18 @@ function deckGeometry(f: Frame) {
 }
 
 /** Lines plan: every station and waterline from the Vessel.js offset table, plus deck edge. */
-function linesGeometry(f: Frame, d: number) {
+function linesGeometry(f: Frame, d: number, from = 0, to = 1) {
   const seg: number[] = [], dwl: number[] = [];
   const line = (out: number[], pts: (readonly [number, number, number])[]) => {
-    for (let i = 0; i < pts.length - 1; i++) out.push(...pts[i]!, ...pts[i + 1]!);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (a && b) out.push(...a, ...b);
+    }
   };
   for (const side of [1, -1]) {
-    for (const u of STATIONS) line(seg, Array.from({ length: NV + 1 }, (_, j) => pt(f, u, j / NV, side)));
-    for (const zr of [...WATERLINES.filter((w) => w > 0), 1]) line(seg, Array.from({ length: NU + 1 }, (_, i) => pt(f, i / NU, zr, side)));
-    line(dwl, Array.from({ length: NU + 1 }, (_, i) => pt(f, i / NU, d, side)));
+    for (const u of STATIONS.filter((u) => u >= from && u <= to)) line(seg, Array.from({ length: NV + 1 }, (_, j) => pt(f, u, j / NV, side)));
+    for (const zr of [...WATERLINES.filter((w) => w > 0), 1]) line(seg, Array.from({ length: NU + 1 }, (_, i) => pt(f, from + (to - from) * i / NU, zr, side)));
+    line(dwl, Array.from({ length: NU + 1 }, (_, i) => pt(f, from + (to - from) * i / NU, d, side)));
   }
   const mk = (a: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3)); return g; };
   return { all: mk(seg), dwl: mk(dwl) };
@@ -323,15 +331,20 @@ function Ocean() {
 }
 const swell = (x: number, z: number, t: number) => 0.35 * Math.sin(x * 0.12 + t * 0.9) + 0.18 * Math.sin((x * 0.6 + z) * 0.2 - t * 1.3) + 0.08 * Math.sin(z * 0.5 + t * 2.1);
 
-function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
+function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: boolean }) {
   const h = normalizeHull(hull);
-  const key = [h.loa, h.beam, h.depth, h.draft, h.cb, h.keel].join("|");
-  const { f, g, deck, lines } = useMemo(() => {
+  const key = [h.loa, h.beam, h.depth, h.draft, h.cb, h.keel, h.type].join("|");
+  const c = useMemo(usvPalette, []);
+  const { f, g, deck, lines, sections } = useMemo(() => {
     const s = U / h.loa;
     const ln = hullLines(h);
     const f: Frame = { L: U, B: h.beam * s, D: h.depth * s, T: h.draft * s, s, hb: ln.halfBreadth };
-    return { f, g: hullGeometry(f, h), deck: deckGeometry(f), lines: linesGeometry(f, h.draft / h.depth) };
+    const sections = h.type === "usv" ? USV_SECTIONS.map((s) => ({ section: s, g: hullGeometry(f, h, s.from, s.to), deck: deckGeometry(f, s.from, s.to), lines: linesGeometry(f, h.draft / h.depth, s.from, s.to) })) : [];
+    return { f, g: hullGeometry(f, h), deck: deckGeometry(f), lines: linesGeometry(f, h.draft / h.depth), sections };
   }, [key, h.masts, h.loa]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => {
+    for (const geometry of [g, deck, lines.all, lines.dwl, ...sections.flatMap((s) => [s.g, s.deck, s.lines.all, s.lines.dwl])]) geometry.dispose();
+  }, [g, deck, lines, sections]);
   const per = useMemo(() => seaPeriods(h, hydrostatics(h)), [key, h.kgRatio]); // eslint-disable-line react-hooks/exhaustive-deps
   const bob = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -355,6 +368,16 @@ function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
   const deckColor = h.type === "naval" ? "#5d6670" : h.type === "pwc" ? "#1c1f24" : h.type === "cruise" || h.type === "yacht" || h.masts > 0 || h.loa < 40 ? "#a7845a" : "#4c5a52";
   return (
     <group ref={bob} position={[0, -f.T, 0]}>
+      {h.type === "usv" ? sections.map((s) => <group key={s.section.id} position={[exploded && mode !== "sea" ? s.section.offset * f.L * 0.12 : 0, 0, 0]}>
+        {bp ? <>
+          <lineSegments geometry={s.lines.all}><lineBasicMaterial color={c.sensor} /></lineSegments>
+          <lineSegments geometry={s.lines.dwl}><lineBasicMaterial color={c.joint} /></lineSegments>
+        </> : <>
+          <mesh geometry={s.g} castShadow><meshStandardMaterial color={c.shell} roughness={0.5} side={THREE.DoubleSide} /></mesh>
+          <mesh geometry={s.deck}><meshStandardMaterial color={c.deck} roughness={0.85} side={THREE.DoubleSide} /></mesh>
+        </>}
+        <UsvKit f={f} section={s.section} bp={bp} />
+      </group>) : <>
       {bp ? (
         <>
           <lineSegments geometry={lines.all}><lineBasicMaterial color="#4fd8ff" transparent opacity={0.6} /></lineSegments>
@@ -372,11 +395,30 @@ function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
       <Outfitting f={f} h={h} bp={bp} />
       <TypeKit f={f} h={h} bp={bp} />
       <ShipDetails f={f} h={h} bp={bp} dock={mode === "solid"} />
+      </>}
     </group>
   );
 }
 
-export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: Mode }) {
+/** Fit a conservative section envelope at any aspect ratio without resizing SafeCanvas. */
+function UsvFraming({ hull, separated }: { hull: Hull; separated: boolean }) {
+  const { camera, size } = useThree();
+  const original = useRef(camera.position.clone());
+  useEffect(() => () => { camera.position.copy(original.current); camera.lookAt(0, 3, 0); }, [camera]);
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || size.height <= 0 || size.width <= 0) return;
+    const s = U / hull.loa;
+    const radius = Math.hypot(U / 2 + (separated ? U * 0.12 : 0) + hull.depth * s * 0.4, hull.beam * s / 2) + 2;
+    const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, size.width / size.height));
+    const target = new THREE.Vector3(0, 3, 0);
+    const direction = camera.position.clone().sub(target).normalize();
+    camera.position.copy(target).addScaledVector(direction, radius / Math.sin(halfAngle) * 1.08);
+    camera.lookAt(target);
+  }, [camera, size.width, size.height, hull.loa, hull.beam, hull.depth, separated]);
+  return null;
+}
+
+export function ShipyardDrydock({ hull, mode, exploded = false }: { hull: Hull; mode: Mode; exploded?: boolean }) {
   const bp = mode === "blueprint";
   return (
     <SafeCanvas
@@ -387,7 +429,7 @@ export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: Mode }) {
       onCreated={({ gl }) => gl.domElement.parentElement?.parentElement?.setAttribute("data-scene-ready", "true")}
     >
       <color attach="background" args={[bp ? "#061423" : "#9db4c4"]} />
-      {!bp && <fog attach="fog" args={["#9db4c4", 60, 160]} />}
+      {!bp && <fog attach="fog" args={["#9db4c4", hull.type === "usv" ? 160 : 60, hull.type === "usv" ? 450 : 160]} />}
       <ambientLight intensity={bp ? 1 : 0.7} />
       {!bp && <hemisphereLight args={["#ffffff", "#3a5a6a", 0.9]} />}
       <directionalLight position={[25, 30, 12]} intensity={2.2} color="#fff4e2" />
@@ -410,8 +452,9 @@ export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: Mode }) {
           <meshStandardMaterial color="#1f5a6e" transparent opacity={0.42} roughness={0.08} metalness={0.2} depthWrite={false} />
         </mesh>
       )}
-      <Vessel hull={hull} mode={mode} />
-      <OrbitControls enablePan makeDefault maxPolarAngle={Math.PI * 0.62} minDistance={8} maxDistance={110} target={[0, 3, 0]} />
+      <Vessel hull={hull} mode={mode} exploded={exploded} />
+      <OrbitControls enablePan makeDefault maxPolarAngle={Math.PI * 0.62} minDistance={8} maxDistance={hull.type === "usv" ? 400 : 110} target={[0, 3, 0]} />
+      {hull.type === "usv" && <UsvFraming hull={hull} separated={exploded && mode !== "sea"} />}
     </SafeCanvas>
   );
 }

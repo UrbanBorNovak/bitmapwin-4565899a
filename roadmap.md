@@ -1,5 +1,10 @@
 # Roadmap
 
+## Shipyard modular USV
+- [x] Add a three-section research USV with navigation, mission and electric propulsion outfitting.
+- [x] Add assembled/exploded inspection and section dimensions without changing hydrostatics or claiming print readiness.
+- [x] Verify blueprint round-trip, section layout and desktop/mobile 3D views; 15 tests pass and download/import restores the USV role. Real autonomy and engineered print joints are outside this concept scope.
+
 ## Oasis chunked background loading
 - [x] Stream Forge surfaces in bounded spatial chunks with seam-safe neighbor checks, upload backpressure and stale-work cancellation.
 - [x] Stage nearby BITMAP details closest-first and prefetch the outer ring serially without request bursts.

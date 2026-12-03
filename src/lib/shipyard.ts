@@ -12,11 +12,12 @@ export const SEAWATER_DENSITY = 1.025; // t/m³
 export type KeelForm = "flat" | "vee" | "bulb";
 
 /** Vessel role: picks deck outfitting and livery only; hydrostatics never depend on it. */
-export type VesselType = "generic" | "naval" | "merchant" | "fishing" | "cruise" | "yacht" | "pwc" | "sail";
-export const VESSEL_TYPES: VesselType[] = ["generic", "naval", "merchant", "fishing", "cruise", "yacht", "pwc", "sail"];
+export type VesselType = "generic" | "naval" | "merchant" | "fishing" | "cruise" | "yacht" | "pwc" | "sail" | "usv";
+export const VESSEL_TYPES: VesselType[] = ["generic", "naval", "merchant", "fishing", "cruise", "yacht", "pwc", "sail", "usv"];
 export const TYPE_LABEL: Record<VesselType, string> = {
   generic: "General", naval: "Naval", merchant: "Merchant", fishing: "Fishing",
   cruise: "Cruise", yacht: "Yacht / speedboat", pwc: "Jet ski", sail: "Sail",
+  usv: "Autonomous research vessel",
 };
 
 export type Hull = {
@@ -102,6 +103,7 @@ export const ARCHETYPES: Hull[] = [
   A("Genesis Ocean Yacht", "yacht", 60, 11, 6, 3, 0.45, 0.55, 3, 0.5, 0, "vee"),
   A("Lightning Interceptor", "yacht", 12, 3, 1.6, 0.6, 0.4, 0.5, 1, 0.45, 0, "vee"),
   A("Apex HydroJet", "pwc", 3.3, 1.2, 0.75, 0.25, 0.42, 0.5, 0, 0.5, 0, "vee"),
+  A("Wayfinder Modular USV", "usv", 6, 1.8, 0.85, 0.4, 0.48, 0.42, 0, 0.8, 0, "vee"),
 ];
 
 /** Deterministic PRNG seeded from a block height number (not its hash). */
