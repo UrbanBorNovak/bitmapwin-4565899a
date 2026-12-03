@@ -31,4 +31,9 @@ describe("shipyard", () => {
     expect(back?.loa).toBeCloseTo(h.loa, 1);
     expect(parseBlueprint('{"p":"other"}')).toBeNull();
   });
+  it("vessel type survives export and import", () => {
+    const jet = ARCHETYPES.find((a) => a.type === "pwc")!;
+    expect(normalizeHull(jet).loa).toBeCloseTo(3.3, 5);
+    expect(parseBlueprint(JSON.stringify(blueprintJson(jet)))?.type).toBe("pwc");
+  });
 });

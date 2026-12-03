@@ -6,24 +6,19 @@ import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
 import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
+import { pt, sheer, type Frame } from "./ship-frame";
+import { TypeKit } from "./ShipTypeKit";
 
 type Mode = "blueprint" | "solid" | "sea";
 const U = 30; // studio units for every LOA: big and small ships fill the frame
 const NU = 96, NV = 40;
 
-type Frame = { L: number; B: number; D: number; T: number; s: number; hb: (u: number, zr: number) => number };
-
-/** Sheer: deck rises toward the bow and slightly at the stern. */
-const sheer = (u: number, D: number) => D * (0.14 * Math.pow(Math.max(0, 2 * u - 1), 2) + 0.04 * Math.pow(Math.max(0, 1 - 2 * u), 2));
-const pt = (f: Frame, u: number, zr: number, side: number) => {
-  const y = zr * f.D + sheer(u, f.D) * zr;
-  const rake = u > 0.85 ? Math.pow((u - 0.85) / 0.15, 2) * zr * f.D * 0.4 : 0; // raked stem
-  return [(u - 0.5) * f.L + rake, y, side * (f.B / 2) * f.hb(u, zr)] as const;
-};
-
 function paint(h: Hull) {
-  const top = h.masts > 0 ? "#5b3b22" : h.loa < 40 ? "#e9e6df" : h.cb > 0.7 ? "#1f3a4f" : "#2a2f36";
-  return { anti: new THREE.Color("#7c2622"), boot: new THREE.Color("#111214"), top: new THREE.Color(top) };
+  const byType: Partial<Record<string, string>> = { naval: "#6b7684", fishing: "#1f5e45", cruise: "#f4f4f1", yacht: "#f1f2ee", pwc: "#f4f4f1", merchant: "#1f3a4f", sail: "#5b3b22" };
+  const top = (h.type && byType[h.type]) || (h.masts > 0 ? "#5b3b22" : h.loa < 40 ? "#e9e6df" : h.cb > 0.7 ? "#1f3a4f" : "#2a2f36");
+  const anti = h.type === "pwc" ? "#0e1a24" : h.type === "naval" ? "#3a2a2a" : "#7c2622";
+  const boot = h.type === "pwc" || h.type === "yacht" ? "#f7931a" : h.type === "cruise" ? "#123a6b" : "#111214";
+  return { anti: new THREE.Color(anti), boot: new THREE.Color(boot), top: new THREE.Color(top) };
 }
 
 function hullGeometry(f: Frame, h: Hull) {
@@ -94,7 +89,7 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const x = (u0 - 0.5) * f.L;
   const halfW = (f.B / 2) * f.hb(u0, 1);
   const tierH = Math.max(2.6 * f.s, f.D * 0.16);
-  const len = f.L * (sail ? 0.1 : h.cb > 0.7 ? 0.09 : 0.15);
+  const len = f.L * (h.type === "cruise" ? 0.62 : h.type === "yacht" ? 0.34 : h.type === "naval" ? 0.2 : h.type === "fishing" ? 0.16 : sail ? 0.1 : h.cb > 0.7 ? 0.09 : 0.15);
   const white = bp ? undefined : "#e8e9e6";
   const mat = (c: string, rough = 0.55, metal = 0.1) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={rough} metalness={metal} />);
   const tiers = Array.from({ length: h.decks }, (_, i) => {
@@ -121,7 +116,7 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   return (
     <>
       {tiers}
-      {!sail && h.decks > 0 && (
+      {!sail && h.decks > 0 && h.type !== "yacht" && (
         <group position={[funnelX, deckY(u0), 0]}>
           <mesh position={[0, (h.decks + 1.2) * tierH * 0.5 + tierH * 0.6, 0]}>
             <cylinderGeometry args={[halfW * 0.22, halfW * 0.26, (h.decks + 1.2) * tierH, 20]} />{mat("#2a2c30", 0.6, 0.3)}
@@ -192,6 +187,7 @@ function Rig({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
 function Appendages({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const steel = bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color="#7c2622" roughness={0.7} />;
   const bronze = bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color="#b08a3e" metalness={0.9} roughness={0.25} />;
+  if (h.type === "pwc") return null;
   const rh = f.T * 0.75;
   return (
     <>
@@ -231,13 +227,14 @@ function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3)); return g;
   }, [f, railH]);
   const sail = h.masts > 0;
-  const boxy = !sail && h.cb > 0.68 && h.loa > 90;
+  const boxy = !sail && h.cb > 0.68 && h.loa > 90 && (h.type ?? "generic") !== "cruise" && h.type !== "naval";
   const anchorU = 0.93;
   const ap = pt(f, anchorU, Math.min(0.95, f.T / f.D + 0.25), 1);
   const aSize = Math.max(0.6 * f.s, f.D * 0.05);
-  const boats = !sail && h.decks > 0 && h.loa > 30;
+  const boats = !sail && h.decks > 0 && h.loa > 30 && h.type !== "yacht";
   const bridgeX = (h.bridgeAt - 0.5) * f.L;
   const halfW = (f.B / 2) * f.hb(h.bridgeAt, 1);
+  if (h.type === "pwc") return null;
   return (
     <>
       <lineSegments geometry={railLines}><lineBasicMaterial color={bp ? "#4fd8ff" : "#d9dcdf"} /></lineSegments>
@@ -352,7 +349,7 @@ function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
     g.rotation.z = Math.sin(t * 0.37) * 0.004;
   });
   const bp = mode === "blueprint";
-  const deckColor = h.masts > 0 || h.loa < 40 ? "#9a7a52" : "#4c5a52";
+  const deckColor = h.type === "naval" ? "#5d6670" : h.type === "pwc" ? "#1c1f24" : h.type === "cruise" || h.type === "yacht" || h.masts > 0 || h.loa < 40 ? "#a7845a" : "#4c5a52";
   return (
     <group ref={bob} position={[0, -f.T, 0]}>
       {bp ? (
@@ -370,6 +367,7 @@ function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
       <Rig f={f} h={h} bp={bp} />
       <Appendages f={f} h={h} bp={bp} />
       <Outfitting f={f} h={h} bp={bp} />
+      <TypeKit f={f} h={h} bp={bp} />
     </group>
   );
 }
@@ -379,16 +377,18 @@ export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: Mode }) {
   return (
     <SafeCanvas
       className="h-full w-full"
-      camera={{ position: [26, 12, 26], fov: 40 }}
+      camera={{ position: [30, 15, 30], fov: 40 }}
       dpr={[1, 1.75]}
       fallback={<p className="font-mono text-xs text-muted-foreground">3D drydock needs WebGL. The specs and blueprint still work.</p>}
       onCreated={({ gl }) => gl.domElement.parentElement?.parentElement?.setAttribute("data-scene-ready", "true")}
     >
       <color attach="background" args={[bp ? "#061423" : "#9db4c4"]} />
       {!bp && <fog attach="fog" args={["#9db4c4", 60, 160]} />}
-      <ambientLight intensity={bp ? 1 : 0.35} />
+      <ambientLight intensity={bp ? 1 : 0.7} />
+      {!bp && <hemisphereLight args={["#ffffff", "#3a5a6a", 0.9]} />}
       <directionalLight position={[25, 30, 12]} intensity={2.2} color="#fff4e2" />
-      <directionalLight position={[-20, 10, -15]} intensity={0.5} color="#9fd0ff" />
+      <directionalLight position={[-20, 10, -15]} intensity={1.1} color="#cfe6ff" />
+      <directionalLight position={[0, -12, 20]} intensity={0.6} color="#ffffff" />
       {!bp && (
         <Environment resolution={64}>
           <Lightformer intensity={2} position={[0, 8, 0]} scale={[20, 20, 1]} rotation-x={Math.PI / 2} />
@@ -403,11 +403,11 @@ export function ShipyardDrydock({ hull, mode }: { hull: Hull; mode: Mode }) {
       ) : (
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[400, 400]} />
-          <meshStandardMaterial color="#1f5a6e" transparent opacity={0.72} roughness={0.08} metalness={0.2} depthWrite={false} />
+          <meshStandardMaterial color="#1f5a6e" transparent opacity={0.42} roughness={0.08} metalness={0.2} depthWrite={false} />
         </mesh>
       )}
       <Vessel hull={hull} mode={mode} />
-      <OrbitControls enablePan makeDefault maxPolarAngle={Math.PI * 0.62} minDistance={10} maxDistance={90} />
+      <OrbitControls enablePan makeDefault maxPolarAngle={Math.PI * 0.62} minDistance={8} maxDistance={110} target={[0, 3, 0]} />
     </SafeCanvas>
   );
 }

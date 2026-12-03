@@ -4,7 +4,7 @@ import { Anchor, Copy, Download, Shuffle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { PerformancePanel } from "@/components/shipyard/PerformancePanel";
 import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
-import { ARCHETYPES, LIMITS, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
+import { ARCHETYPES, LIMITS, TYPE_LABEL, VESSEL_TYPES, type VesselType, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
 const ShipyardDrydock = lazy(() => import("@/components/shipyard/ShipyardDrydock"));
 
@@ -43,7 +43,18 @@ const SLIDERS: { key: NumKey; label: string; unit: string; step: number; d: numb
   { key: "masts", label: "Masts", unit: "", step: 1, d: 0 },
 ];
 
+const CATEGORIES: { id: string; label: string; types: VesselType[] }[] = [
+  { id: "all", label: "ALL", types: [] },
+  { id: "naval", label: "NAVAL", types: ["naval"] },
+  { id: "merchant", label: "MERCHANT", types: ["merchant"] },
+  { id: "fishing", label: "FISHING", types: ["fishing"] },
+  { id: "tourist", label: "TOURIST", types: ["cruise", "yacht"] },
+  { id: "small", label: "JET SKI & SMALL CRAFT", types: ["pwc"] },
+  { id: "sail", label: "SAIL", types: ["sail"] },
+];
+
 function ShipyardPage() {
+  const [cat, setCat] = useState("all");
   const [hull, setHull] = useState<Hull>(ARCHETYPES[2]!);
   const [mode, setMode] = useState<"blueprint" | "solid" | "sea">("solid");
   const [seedInput, setSeedInput] = useState("840000");
@@ -84,11 +95,23 @@ function ShipyardPage() {
 
       <section className="space-y-2">
         <p className="font-mono text-[10px] tracking-widest text-muted-foreground">HANGAR · ARCHETYPES</p>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Vessel categories">
+          {CATEGORIES.map((c) => (
+            <button key={c.id} type="button" onClick={() => setCat(c.id)} aria-pressed={cat === c.id}
+              className={`border px-2 py-1 font-mono text-[10px] tracking-widest ${cat === c.id ? "border-accent bg-accent text-accent-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>
+              {c.label}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-2">
-          {ARCHETYPES.map((a) => (
+          {ARCHETYPES.filter((a) => {
+            const c = CATEGORIES.find((x) => x.id === cat);
+            if (!c || c.types.length === 0) return true;
+            return c.types.includes(a.type ?? "generic") || (cat === "small" && a.loa < 15);
+          }).map((a) => (
             <button key={a.name} type="button" onClick={() => setHull(a)}
               className={`border px-3 py-1.5 font-mono text-xs ${hull.name === a.name ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-              {a.name}
+              {a.name} <span className="opacity-60">· {TYPE_LABEL[a.type ?? "generic"]}</span>
             </button>
           ))}
         </div>
@@ -147,6 +170,13 @@ function ShipyardPage() {
               <select value={hull.keel} onChange={(e) => set({ keel: e.target.value as KeelForm })}
                 className="block border border-border bg-background px-2 py-1.5 text-sm">
                 <option value="flat">Flat</option><option value="vee">Vee</option><option value="bulb">Bulbous bow</option>
+              </select>
+            </label>
+            <label className="col-span-2 space-y-1">
+              <span className="font-mono text-[10px] tracking-widest text-muted-foreground">VESSEL ROLE · DECK EQUIPMENT</span>
+              <select value={hull.type ?? "generic"} onChange={(e) => set({ type: e.target.value as VesselType })}
+                className="block w-full border border-border bg-background px-2 py-1.5 text-sm">
+                {VESSEL_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
               </select>
             </label>
           </div>
