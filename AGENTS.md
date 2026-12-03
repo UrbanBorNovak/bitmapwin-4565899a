@@ -61,4 +61,4 @@
 - Advent pixels (/xmas) inscribe the exact PNG bytes with only the BITMAPWIN master as Tag 3 parent (ShadowInscriber collectionParentOnly, platform co-signs and gets it back). Why: every door joins the collection without needing a BITMAP.
 - Tools directory JSON-LD derives its ItemList from the rendered TOOLS catalogue; canonical and og:url self-reference /tools. Why: crawlers see the same utilities as visitors without a second maintained catalogue.
 - Oasis character, calling and appearance preferences are device-local and wallet-scoped via oasis-profile-storage; completed profiles bypass setup, legacy preferences migrate once. Why: returning wallets resume without mixing characters or granting ownership.
-- Oasis draws ground/player before staged scenery; models load on demand and closed activities unmount. Why: entry beats background work.
+- Oasis prioritizes entry and streams detail in cancellable worker chunks. Why: geometry uploads and requests must not block movement.

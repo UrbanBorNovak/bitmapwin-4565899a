@@ -19,6 +19,7 @@ import { packParcels } from "@/components/TerritoryCanvas";
 import { groundY, subscribeTerrain, terrainVersion } from "@/lib/world-terrain";
 import { getValidParcelIndexes } from "@/lib/oasis-parcels.functions";
 import { SafeHtml } from "@/components/game/SafeHtml";
+import { nearbyHeights, scheduleNearby } from "@/lib/oasis-load-schedule";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -207,20 +208,6 @@ const ParcelSlab = memo(function ParcelSlab({ height }: { height: number }) {
   );
 });
 
-function neighbourhood(center: number, radius: number) {
-  const col = center % GRID;
-  const row = Math.floor(center / GRID);
-  const out: number[] = [];
-  for (let dr = -radius; dr <= radius; dr++) {
-    for (let dc = -radius; dc <= radius; dc++) {
-      const c = col + dc;
-      const r = row + dr;
-      if (c >= 0 && r >= 0 && c < GRID && r < GRID) out.push(r * GRID + c);
-    }
-  }
-  return out;
-}
-
 /** Mounts a 3×3 detailed horizon around the walker plus the selection; prefetches a 5×5 ring. */
 export function BlockParcels({
   pose,
@@ -232,6 +219,7 @@ export function BlockParcels({
   const [here, setHere] = useState<number | null>(null);
   const last = useRef(-1);
   const qc = useQueryClient();
+  const [admitted, setAdmitted] = useState<number[]>([]);
 
   useFrame(() => {
     const p = pose.current;
@@ -249,11 +237,18 @@ export function BlockParcels({
     }
   });
 
-  const visible = useMemo(() => (here === null ? [] : neighbourhood(here, 1)), [here]);
+  const wanted = useMemo(() => (here === null ? [] : nearbyHeights(here, 1)), [here]);
+  // Keep overlapping details while moving, but never draw work from an abandoned horizon.
+  const visible = admitted.filter(h => wanted.includes(h));
 
   useEffect(() => {
-    if (here === null) return;
-    for (const h of neighbourhood(here, 2)) void qc.prefetchQuery(blockSizeMapQuery(h));
+    if (here === null) { setAdmitted([]); return; }
+    const allowed = nearbyHeights(here, 1);
+    setAdmitted(previous => previous.filter(h => allowed.includes(h)));
+    return scheduleNearby(here,
+      h => setAdmitted(previous => previous.includes(h) ? previous : [...previous, h]),
+      h => qc.prefetchQuery(blockSizeMapQuery(h)),
+    );
   }, [here, qc]);
 
   return (

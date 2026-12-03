@@ -1,5 +1,10 @@
 # Roadmap
 
+## Oasis chunked background loading
+- [x] Stream Forge surfaces in bounded spatial chunks with seam-safe neighbor checks, upload backpressure and stale-work cancellation.
+- [x] Stage nearby BITMAP details closest-first and prefetch the outer ring serially without request bursts.
+- [x] Verify chunk parity, queue behavior and land bounds (31 tests); live 367,613 streams eight chunks/11,006 blocks without page errors, and a real worker test confirms paced messages and main-thread timer progress. Desktop/phone canvas checked; hardware smoothness remains unmeasured.
+
 ## Oasis Forge voxel performance
 - [x] Replace full-cube Forge rendering with exposed-face greedy meshes, keeping palette, XL scale and collision inputs intact.
 - [x] Move meshing to a bounded browser-worker pipeline with cancellation and a safe fallback.

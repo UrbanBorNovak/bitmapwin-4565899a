@@ -100,6 +100,12 @@ export const ForgeBuild3D = memo(function ForgeBuild3D({ height, position, cell,
           surfaceTriangles: result.quads * 2, meshes: result.meshes.length, milliseconds: performance.now() - started });
         window.__bwForgeMeshStats = () => [...diagnostics.values()];
       }
+    }, chunk => {
+      setSurface(previous => ({ source: blocks, result: {
+        meshes: [...(previous?.source === blocks ? previous.result?.meshes ?? [] : []), ...chunk.meshes],
+        blocks: (previous?.source === blocks ? previous.result?.blocks ?? 0 : 0) + chunk.blocks,
+        quads: (previous?.source === blocks ? previous.result?.quads ?? 0 : 0) + chunk.quads,
+      } }));
     });
     return () => { cancel(); diagnostics.delete(token); };
   }, [blocks, span, height]);
@@ -118,7 +124,7 @@ export const ForgeBuild3D = memo(function ForgeBuild3D({ height, position, cell,
   return (
     <group position={position}>
       {surface.result
-        ? <group scale={unit}>{surface.result.meshes.map(mesh => <SurfaceLayer key={mesh.material} mesh={mesh} />)}</group>
+        ? <group scale={unit}>{surface.result.meshes.map((mesh, i) => <SurfaceLayer key={`${i}:${mesh.material}`} mesh={mesh} />)}</group>
         : (Object.keys(groups) as Mat[]).map((k) => groups[k].length ? <VoxelLayer key={k} mat={k} blocks={groups[k]} unit={unit} span={span} /> : null)}
     </group>
   );

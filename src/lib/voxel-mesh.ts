@@ -21,16 +21,43 @@ function rectangles(data: Uint16Array, size: number) {
 }
 
 export function meshVoxels(blocks: readonly MeshBlock[], span: number, palette: MeshPalette): MeshResult {
+  const occupied = occupancy(blocks, span);
+  return meshOccupied(occupied, [...occupied.values()], span, palette, span, [0, 0, 0]);
+}
+
+function occupancy(blocks: readonly MeshBlock[], span: number) {
   if (span !== 64 && span !== 128) throw new Error("Unsupported voxel span");
   const occupied = new Map<string, MeshBlock>();
   for (const b of blocks) {
     if ([b.dx, b.dy, b.dz].every(n => Number.isInteger(n) && n >= 0 && n < span)) occupied.set(key(b.dx, b.dy, b.dz), b);
   }
+  return occupied;
+}
+
+/** One occupancy map preserves occlusion across chunk seams; only display faces are split. */
+export function* meshVoxelChunks(blocks: readonly MeshBlock[], span: number, palette: MeshPalette): Generator<MeshResult> {
+  const occupied = occupancy(blocks, span);
+  const size = 32;
+  const chunks = new Map<string, { origin: [number, number, number]; blocks: MeshBlock[] }>();
+  for (const b of occupied.values()) {
+    const origin: [number, number, number] = [Math.floor(b.dx / size) * size, Math.floor(b.dy / size) * size, Math.floor(b.dz / size) * size];
+    const id = origin.join(",");
+    let chunk = chunks.get(id);
+    if (!chunk) { chunk = { origin, blocks: [] }; chunks.set(id, chunk); }
+    chunk.blocks.push(b);
+  }
+  // Ground-level chunks arrive before upper detail, independent of inscription tuple order.
+  for (const chunk of [...chunks.values()].sort((a, b) => a.origin[1] - b.origin[1])) {
+    yield meshOccupied(occupied, chunk.blocks, span, palette, size, chunk.origin);
+  }
+}
+
+function meshOccupied(occupied: Map<string, MeshBlock>, blocks: MeshBlock[], span: number, palette: MeshPalette, size: number, origin: [number, number, number]): MeshResult {
   const kinds = [...new Set([...occupied.values()].map(b => b.k))];
   const ids = new Map(kinds.map((k, i) => [k, i + 1]));
   // Only allocate masks for planes with exposed faces, not a dense span³ volume.
   const planes = new Map<string, { axis: number; sign: number; depth: number; data: Uint16Array }>();
-  for (const b of occupied.values()) {
+  for (const b of blocks) {
     const xyz = [b.dx, b.dy, b.dz];
     for (let axis = 0; axis < 3; axis++) {
       const depth = xyz[axis];
@@ -47,10 +74,10 @@ export function meshVoxels(blocks: readonly MeshBlock[], span: number, palette: 
         const pkey = `${axis}:${sign}:${planeDepth}`;
         let plane = planes.get(pkey);
         if (!plane) {
-          plane = { axis, sign, depth: planeDepth, data: new Uint16Array(span * span) };
+          plane = { axis, sign, depth: planeDepth, data: new Uint16Array(size * size) };
           planes.set(pkey, plane);
         }
-        plane.data[(xyz[u] ?? 0) + (xyz[v] ?? 0) * span] = ids.get(b.k) ?? 0;
+        plane.data[((xyz[u] ?? 0) - (origin[u] ?? 0)) + ((xyz[v] ?? 0) - (origin[v] ?? 0)) * size] = ids.get(b.k) ?? 0;
       }
     }
   }
@@ -58,7 +85,7 @@ export function meshVoxels(blocks: readonly MeshBlock[], span: number, palette: 
   let quads = 0;
   for (const plane of planes.values()) {
     const u = (plane.axis + 1) % 3, v = (plane.axis + 2) % 3;
-    for (const rect of rectangles(plane.data, span)) {
+    for (const rect of rectangles(plane.data, size)) {
       const [u0, v0, u1, v1, id] = rect;
       if (u0 === undefined || v0 === undefined || u1 === undefined || v1 === undefined || id === undefined) continue;
       const kind = kinds[id - 1];
@@ -74,8 +101,8 @@ export function meshVoxels(blocks: readonly MeshBlock[], span: number, palette: 
       for (const [a, b] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) {
         const p = [0, 0, 0], normal = [0, 0, 0];
         p[plane.axis] = plane.depth;
-        p[u] = a ?? 0;
-        p[v] = b ?? 0;
+        p[u] = (a ?? 0) + (origin[u] ?? 0);
+        p[v] = (b ?? 0) + (origin[v] ?? 0);
         normal[plane.axis] = plane.sign;
         // Original Forge block centers are x/z = coord - span/2, y = coord + 0.5.
         group.positions.push((p[0] ?? 0) - span / 2 - 0.5, p[1] ?? 0, (p[2] ?? 0) - span / 2 - 0.5);
@@ -89,7 +116,7 @@ export function meshVoxels(blocks: readonly MeshBlock[], span: number, palette: 
     }
   }
   return {
-    blocks: occupied.size, quads,
+    blocks: blocks.length, quads,
     meshes: [...groups].map(([material, g]) => ({ material,
       positions: new Float32Array(g.positions), normals: new Float32Array(g.normals),
       colors: new Float32Array(g.colors), indices: new Uint32Array(g.indices),
