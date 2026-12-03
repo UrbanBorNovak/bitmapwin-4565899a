@@ -8,6 +8,7 @@ import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
 import { pt, sheer, type Frame } from "./ship-frame";
 import { TypeKit } from "./ShipTypeKit";
+import { ShipDetails } from "./ShipDetails";
 
 type Mode = "blueprint" | "solid" | "sea";
 const U = 30; // studio units for every LOA: big and small ships fill the frame
@@ -368,6 +369,7 @@ function Vessel({ hull, mode }: { hull: Hull; mode: Mode }) {
       <Appendages f={f} h={h} bp={bp} />
       <Outfitting f={f} h={h} bp={bp} />
       <TypeKit f={f} h={h} bp={bp} />
+      <ShipDetails f={f} h={h} bp={bp} dock={mode === "solid"} />
     </group>
   );
 }
