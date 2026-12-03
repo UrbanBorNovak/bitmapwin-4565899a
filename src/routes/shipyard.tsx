@@ -104,7 +104,7 @@ function ShipyardPage() {
           <div className="absolute left-3 top-3 flex gap-1">
             {(["solid", "sea", "blueprint"] as const).map((m) => (
               <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
-                className={`border bg-background/70 px-2 py-1 font-mono text-[10px] tracking-widest backdrop-blur-sm ${mode === m ? "border-accent text-accent" : "border-border text-muted-foreground"}`}>
+                className={`border px-2 py-1 font-mono text-[10px] tracking-widest backdrop-blur-sm ${mode === m ? "border-accent bg-accent text-accent-foreground" : "border-border bg-background/70 text-muted-foreground"}`}>
                 {m === "sea" ? "SEA TRIAL" : m.toUpperCase()}
               </button>
             ))}
