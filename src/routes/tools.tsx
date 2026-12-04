@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AgentKit } from "@/components/bot/AgentKit";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ExternalLink, Search, X, Boxes, Film, Pickaxe, ScanLine, ShoppingCart, Code2, LayoutGrid, type LucideIcon } from "lucide-react";
+import { ArrowRight, ExternalLink, Search, X, Boxes, Film, Pickaxe, ScanLine, ShoppingCart, Code2, LayoutGrid, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 
 type Cost = "free" | "onchain" | "setup";
 type Cat = "create" | "media" | "trade" | "data" | "mine" | "dev";
@@ -202,83 +202,131 @@ function ToolsPage() {
   const [cost, setCost] = useState<"all" | Cost>("all");
   const [cat, setCat] = useState<"all" | Cat>("all");
   const [q, setQ] = useState("");
+  const [railOpen, setRailOpen] = useState(true);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return TOOLS.filter((t) =>
       (cost === "all" || t.cost === cost) && (cat === "all" || t.cat === cat) &&
       (!s || [t.name, t.hook, t.badge, ...t.specs].join(" ").toLowerCase().includes(s)));
   }, [cost, cat, q]);
-  const chip = (on: boolean) =>
-    `h-auto min-h-9 whitespace-normal text-left ${on ? "border-signal bg-signal/10 text-signal" : "border-border text-muted-foreground hover:border-signal hover:text-signal"}`;
+  const filtered = cat !== "all" || cost !== "all" || !!q;
+  const railItem = (on: boolean) =>
+    `tk-rail-item ${on ? "tk-rail-on" : ""}`;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 pb-28 @container">
+    <main className="tk-hub @container mx-auto max-w-7xl px-4 py-8 pb-28">
       <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 font-mono text-xs text-muted-foreground">
         <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground"><Link to="/">BitmapWin</Link></Button>
         <span aria-hidden="true">/</span><span aria-current="page">BITMAP tools</span>
       </nav>
-      <p className="font-mono text-xs tracking-widest text-signal">TOOLS // DIRECTORY</p>
-      <h1 className="mt-2 font-display text-3xl font-bold md:text-4xl">BITMAP tools & Ordinals utilities</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Tools for Bitcoin BITMAP holders: explore verified block traits, inspect land and inscription data,
-        build voxel worlds, monitor mining workers and create experiences with the BITMAPWIN SDK.
-        Browse free previews alongside wallet-connected tools and on-chain actions with fees.
-      </p>
 
-      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Tool categories">
-        {CATS.map((c) => {
-          const Icon = c.icon;
-          const count = TOOLS.filter((t) => (c.id === "all" || t.cat === c.id) && (cost === "all" || t.cost === cost)).length;
-          return <Button variant="outline" size="sm" key={c.id} aria-pressed={cat === c.id} className={chip(cat === c.id)} onClick={() => setCat(c.id)}>
-            <Icon />{c.label}<span className="text-muted-foreground">{count}</span>
-          </Button>;
-        })}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Tool access">
-        {([ ["all", "Any access"], ["free", "Free to explore"], ["onchain", "On-chain / fees"], ["setup", "Wallet / setup"] ] as const).map(([id, label]) => (
-          <Button key={id} variant="outline" size="sm" aria-pressed={cost === id} className={chip(cost === id)} onClick={() => setCost(id)}>{label}</Button>
-        ))}
-      </div>
-      <div className="mt-4 flex items-center gap-3 border border-border bg-card px-3 focus-within:border-signal">
-      <Search className="size-4 shrink-0 text-signal" aria-hidden="true" />
-      <input aria-label="Search tools" type="search"
-        value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools… e.g. video, voxel, alerts"
-        className="min-w-0 flex-1 bg-transparent py-3 font-mono text-sm outline-none"
-      />
-      {q && <Button variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQ("")}><X /></Button>}
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p role="status" aria-live="polite" className="font-mono text-xs text-muted-foreground">{list.length.toLocaleString("en-US")} / {TOOLS.length.toLocaleString("en-US")} tools</p>
-        {(cat !== "all" || cost !== "all" || q) && <Button variant="ghost" size="sm" onClick={() => {setCat("all"); setCost("all"); setQ("");}}><X />Reset filters</Button>}
-      </div>
+      <header className="tk-card mb-6 p-5 md:p-7">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-mono text-xs tracking-widest text-signal">TOOLS // DIRECTORY</p>
+          <span className="tk-chip tk-chip-signal"><span className="size-2 rounded-full bg-signal" aria-hidden="true" />Runs in your browser</span>
+        </div>
+        <h1 className="mt-3 font-display text-3xl font-bold md:text-4xl">BITMAP tools & Ordinals utilities</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Tools for Bitcoin BITMAP holders: explore verified block traits, inspect land and inscription data,
+          build voxel worlds, monitor mining workers and create experiences with the BITMAPWIN SDK.
+          Browse free previews alongside wallet-connected tools and on-chain actions with fees.
+        </p>
+      </header>
 
-      <div className="mt-5 grid gap-4 @min-[36rem]:grid-cols-2 @min-[60rem]:grid-cols-3">
-        {list.map((t) => (
-          <article key={t.to + t.name} className="flex min-w-0 flex-col border border-border bg-card/60 p-5 backdrop-blur-sm transition-colors hover:border-signal/50">
-            <p className="mb-3 font-mono text-[10px] text-signal">{CATS.find((c) => c.id === t.cat)?.label.toUpperCase()}</p>
-            <div className="flex flex-col items-start gap-2">
-              <h2 className="font-display text-lg font-semibold">{t.name}</h2>
-              <span className={`max-w-full border px-2 py-1 font-mono text-[10px] ${t.cost === "free" ? "border-signal/50 text-signal" : t.cost === "onchain" ? "border-bitcoin/50 text-bitcoin" : "border-border text-muted-foreground"}`}>
-                {t.badge}
-              </span>
+      <div className={`grid gap-6 ${railOpen ? "@min-[52rem]:grid-cols-[15rem_minmax(0,1fr)]" : ""}`}>
+        {railOpen && (
+          <aside aria-label="Tool categories" className="tk-card h-fit p-3 @min-[52rem]:sticky @min-[52rem]:top-20">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <p className="font-mono text-[10px] tracking-widest text-muted-foreground">CATEGORIES</p>
+              <button type="button" className="tk-icon-btn" aria-label="Hide categories" onClick={() => setRailOpen(false)}><PanelLeftClose className="size-4" /></button>
             </div>
-            <p className="mt-3 text-sm leading-normal text-muted-foreground">{t.hook}</p>
-            <p className="mt-3 font-mono text-xs leading-relaxed text-foreground/80">{t.specs.join(" · ")}</p>
-            <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
-              {t.href ? (
-                <Button asChild variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left"><a href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.name} (external site)`}>Open {t.name}<ExternalLink className="shrink-0" /></a></Button>
-              ) : (
-                <Button asChild variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left"><Link to={t.to} aria-label={`Open ${t.name}`}>Open {t.name}<ArrowRight className="shrink-0" /></Link></Button>
-              )}
-              {t.next && (
-                <Button asChild variant="link" size="sm" className="h-auto max-w-full whitespace-normal p-0 text-left normal-case"><Link to={t.next.to}>
-                  then: {t.next.label} ↗
-                </Link></Button>
-              )}
+            <ul className="flex flex-col gap-1">
+              {CATS.map((c) => {
+                const Icon = c.icon;
+                const count = TOOLS.filter((t) => (c.id === "all" || t.cat === c.id) && (cost === "all" || t.cost === cost)).length;
+                return <li key={c.id}>
+                  <button type="button" aria-pressed={cat === c.id} className={railItem(cat === c.id)} onClick={() => setCat(c.id)}>
+                    <span className="tk-cat-icon" aria-hidden="true"><Icon className="size-3.5" /></span>
+                    <span className="min-w-0 flex-1 truncate text-left">{c.label}</span>
+                    <span className="font-mono text-[11px] font-bold opacity-70">{count}</span>
+                  </button>
+                </li>;
+              })}
+            </ul>
+            <p className="mt-5 mb-2 px-1 font-mono text-[10px] tracking-widest text-muted-foreground">ACCESS</p>
+            <div className="flex flex-col gap-1" role="group" aria-label="Tool access">
+              {([ ["all", "Any access"], ["free", "Free to explore"], ["onchain", "On-chain / fees"], ["setup", "Wallet / setup"] ] as const).map(([id, label]) => (
+                <button type="button" key={id} aria-pressed={cost === id} className={railItem(cost === id)} onClick={() => setCost(id)}>
+                  <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                </button>
+              ))}
             </div>
-          </article>
-        ))}
-        {list.length === 0 && <p className="col-span-full py-8 text-muted-foreground">No tools match these filters.</p>}
+          </aside>
+        )}
+
+        <section className="min-w-0 @container">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
+            {!railOpen ? (
+              <button type="button" className="tk-icon-btn tk-press h-11 w-11" aria-label="Show categories" onClick={() => setRailOpen(true)}><PanelLeftOpen className="size-4" /></button>
+            ) : <span />}
+            <label className="tk-field flex h-11 items-center gap-2 px-3">
+              <Search className="size-4 shrink-0 text-signal" aria-hidden="true" />
+              <input ref={searchRef} aria-label="Search tools" type="search"
+                value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools… e.g. video, voxel, alerts"
+                className="min-w-0 flex-1 bg-transparent font-mono text-sm outline-hidden"
+              />
+              {q ? <button type="button" className="tk-icon-btn" aria-label="Clear search" onClick={() => setQ("")}><X className="size-4" /></button>
+                : <span className="hidden shrink-0 items-center gap-1 @min-[30rem]:flex" aria-label="Press slash to search"><kbd className="tk-kbd">/</kbd></span>}
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p role="status" aria-live="polite" className="font-mono text-xs text-muted-foreground">{list.length.toLocaleString("en-US")} / {TOOLS.length.toLocaleString("en-US")} tools</p>
+            {filtered && <Button variant="ghost" size="sm" onClick={() => {setCat("all"); setCost("all"); setQ("");}}><X />Reset filters</Button>}
+          </div>
+
+          <div className="mt-4 grid gap-4 @min-[34rem]:grid-cols-2 @min-[58rem]:grid-cols-3">
+            {list.map((t) => {
+              const C = CATS.find((c) => c.id === t.cat);
+              const Icon = C?.icon ?? LayoutGrid;
+              return (
+              <article key={t.to + t.name} className="tk-card tk-press flex min-w-0 flex-col p-4">
+                <div className="flex items-center gap-2">
+                  <span className="tk-cat-icon" aria-hidden="true"><Icon className="size-3.5" /></span>
+                  <p className="min-w-0 truncate font-mono text-[10px] tracking-wider text-muted-foreground">{C?.label.toUpperCase()}</p>
+                </div>
+                <h2 className="mt-3 font-display text-lg font-semibold">{t.name}</h2>
+                <span className={`tk-chip mt-2 self-start ${t.cost === "free" ? "tk-chip-signal" : t.cost === "onchain" ? "tk-chip-bitcoin" : ""}`}>{t.badge}</span>
+                <p className="mt-3 text-sm leading-normal text-muted-foreground">{t.hook}</p>
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {t.specs.map((sp) => <li key={sp} className="tk-spec">{sp}</li>)}
+                </ul>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
+                  {t.href ? (
+                    <a className="tk-btn tk-press" href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.name} (external site)`}>Open<ExternalLink className="size-3.5 shrink-0" /></a>
+                  ) : (
+                    <Link className="tk-btn tk-press" to={t.to} aria-label={`Open ${t.name}`}>Open<ArrowRight className="size-3.5 shrink-0" /></Link>
+                  )}
+                  {t.next && (
+                    <Link to={t.next.to} className="font-mono text-xs text-signal hover:underline">then: {t.next.label} ↗</Link>
+                  )}
+                </div>
+              </article>
+            );})}
+            {list.length === 0 && <p className="col-span-full py-8 text-muted-foreground">No tools match these filters.</p>}
+          </div>
+        </section>
       </div>
       <div className="mt-8"><AgentKit /></div>
     </main>

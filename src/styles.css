@@ -2146,3 +2146,25 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
 .oasis-touch-world .mmo-chat-open, .oasis-touch-world .mmo-world-chat { bottom: calc(var(--oasis-touch-reserve) + 115px); max-height: calc(100% - var(--oasis-touch-reserve) - 300px); }
 .oasis-touch-world .mmo-objective-content { max-height: max(70px, calc(100cqh - var(--oasis-touch-reserve) - 310px)); }
 @media (prefers-reduced-motion: reduce) { .oasis-mmo *, .oasis-mmo *::before, .oasis-mmo *::after { transition-duration: 0ms !important; } }
+
+/* Tools hub: tactile cards (hard offset shadows, press physics) in the site palette */
+.tk-hub { --tk-ink: color-mix(in oklab, var(--foreground) 70%, transparent); --tk-shadow: color-mix(in oklab, var(--foreground) 55%, transparent); }
+.tk-card { background: var(--card); border: 2px solid var(--tk-ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--tk-shadow); }
+.tk-press { transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease; }
+.tk-press:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--tk-shadow); border-color: var(--signal); }
+.tk-press:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--tk-shadow); }
+.tk-field { background: var(--card); border: 2px solid var(--tk-ink); border-radius: 6px; box-shadow: 2px 2px 0 var(--tk-shadow); }
+.tk-field:focus-within { border-color: var(--signal); }
+.tk-kbd { min-width: 22px; border: 1.5px solid var(--tk-ink); border-radius: 3px; background: var(--background); padding: 0 4px; text-align: center; font-family: var(--font-mono, monospace); font-size: 10.5px; line-height: 16px; font-weight: 700; box-shadow: 1.5px 1.5px 0 var(--tk-shadow); }
+.tk-rail-item { display: flex; width: 100%; height: 36px; align-items: center; gap: 10px; border: 2px solid transparent; border-radius: 5px; padding: 0 8px; font-size: 13.5px; font-weight: 600; }
+.tk-rail-item:hover { border-color: var(--tk-ink); background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.tk-rail-on, .tk-rail-on:hover { border-color: var(--signal); background: color-mix(in oklab, var(--signal) 14%, transparent); color: var(--signal); }
+.tk-cat-icon { display: inline-flex; width: 22px; height: 22px; flex-shrink: 0; align-items: center; justify-content: center; border: 1.5px solid var(--tk-ink); border-radius: 4px; background: var(--background); color: var(--signal); }
+.tk-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border: 2px solid transparent; border-radius: 5px; }
+.tk-icon-btn:hover { border-color: var(--tk-ink); }
+.tk-chip { display: inline-flex; max-width: 100%; align-items: center; gap: 6px; border: 1.5px solid var(--tk-ink); border-radius: 4px; padding: 2px 8px; font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted-foreground); }
+.tk-chip-signal { border-color: var(--signal); color: var(--signal); }
+.tk-chip-bitcoin { border-color: var(--bitcoin); color: var(--bitcoin); }
+.tk-spec { border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; font-family: var(--font-mono, monospace); font-size: 10.5px; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
+.tk-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; border: 2px solid var(--tk-ink); border-radius: 5px; background: var(--bitcoin); color: var(--background); padding: 0 12px; font-size: 13px; font-weight: 700; box-shadow: 2px 2px 0 var(--tk-shadow); }
+@media (prefers-reduced-motion: reduce) { .tk-press, .tk-press:hover, .tk-press:active { transition: none; transform: none; } }
