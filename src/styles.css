@@ -2172,7 +2172,7 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
 /* Site-wide tactile layer (Jellykit-style): solid ink borders, hard offset shadows,
    press physics. Scoped to normal pages; the Oasis world and 3D canvases keep their own chrome. */
 .route-stage { --tk-ink: color-mix(in oklab, var(--foreground) 62%, transparent); --tk-shadow: color-mix(in oklab, var(--foreground) 45%, transparent); }
-.route-stage :where(.bg-card.border, .card-soft, article.border, section.border, [class*="glass"].border):not(:where(.oasis-mmo *, canvas, .tk-card)) {
+.route-stage :where(.bg-card.border, .card-soft, article.border, section.border, [class*="glass"].border, [class*="bg-card/"].border, [class*="bg-background/"].border.p-2):not(:where(.oasis-mmo *, canvas, .tk-card)) {
   border-width: 2px; border-color: var(--tk-ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--tk-shadow);
 }
 .route-stage :where(a.border, button.border, a[class*=" border "], button[class*=" border "]):not(:where(.oasis-mmo *, .tk-rail-item, .tk-icon-btn)) {
