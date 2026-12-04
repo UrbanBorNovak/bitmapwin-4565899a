@@ -1,33 +1,40 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { FLEET_SECTIONS, type EquipmentId, type SectionId } from "@/lib/shipyard-modules";
+import { FLEET_SECTIONS, equipmentMount, type EquipmentId, type SectionId } from "@/lib/shipyard-modules";
 import type { UsvConfig } from "@/lib/shipyard-usv-config";
 import { pt, sheer, type Frame } from "./ship-frame";
 import { usvPalette } from "./UsvKit";
 
+export function sectionJointGeometry(f: Frame, section: typeof FLEET_SECTIONS[number]) {
+  return [section.from, section.to].filter((u) => u > 0 && u < 1).map((u) => {
+    const points = [1, -1].flatMap((side) => Array.from({ length: 41 }, (_, j) => { const p = pt(f, u, (side === 1 ? j : 40 - j) / 40, side); return new THREE.Vector2(p[2], p[1]); }));
+    const outline = new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3((u - 0.5) * f.L, p.y, p.x)));
+    return { u, shape: new THREE.Shape(points), outline };
+  });
+}
+
 export function SectionJoint({ f, section, bp }: { f: Frame; section: typeof FLEET_SECTIONS[number]; bp: boolean }) {
   const c = useMemo(usvPalette, []);
-  const joints = useMemo(() => [section.from, section.to].filter((u) => u > 0 && u < 1).map((u) => {
-    const points = [1, -1].flatMap((side) => Array.from({ length: 41 }, (_, j) => { const p = pt(f, u, (side === 1 ? j : 40 - j) / 40, side); return new THREE.Vector2(p[2], p[1]); }));
-    return { u, shape: new THREE.Shape(points), outline: points.map((p) => new THREE.Vector3((u - 0.5) * f.L, p.y, p.x)) };
-  }), [f, section]);
+  const joints = useMemo(() => sectionJointGeometry(f, section), [f, section]);
+  useEffect(() => () => joints.forEach((j) => j.outline.dispose()), [joints]);
   return <>{joints.map(({ u, shape, outline }) => <group key={u}>
     {!bp && <mesh position={[(u - 0.5) * f.L, 0, 0]} rotation={[0, -Math.PI / 2, 0]}><shapeGeometry args={[shape]} /><meshStandardMaterial color={c.deck} side={THREE.DoubleSide} /></mesh>}
-    <lineLoop><bufferGeometry onUpdate={(g) => g.setFromPoints(outline)} /><lineBasicMaterial color={c.joint} /></lineLoop>
+    <lineLoop geometry={outline}><lineBasicMaterial color={c.joint} /></lineLoop>
   </group>)}</>;
 }
 
 /** Scaled equipment envelopes, not manufacturer models or fabrication geometry. */
-export function BayEquipment({ f, section, slot, id, bp }: { f: Frame; section: SectionId; slot: number; id: EquipmentId; bp: boolean }) {
+export function BayEquipment({ f, section, slot, id, bp, placement = "bay" }: { f: Frame; section: SectionId; slot: number; id: EquipmentId; bp: boolean; placement?: "bay" | "systems" }) {
   const c = useMemo(usvPalette, []);
   if (id === "none") return null;
-  const u = section === "bow" ? 0.83 : section === "stern" ? 0.14 : 0.5;
+  const mount = equipmentMount(section, slot, placement);
+  const u = mount.station;
   const w = f.B * f.hb(u, 1) * 0.3;
-  const l = f.L * (section === "mission" ? 0.13 : 0.07);
+  const l = f.L * mount.lengthFraction;
   const h = Math.max(0.15, Math.min(f.D * 0.3, w * 0.6));
   const mat = (color: THREE.Color) => bp ? <meshBasicMaterial color={c.sensor} wireframe /> : <meshStandardMaterial color={color} roughness={0.55} metalness={0.3} />;
   const box = (p: [number, number, number], size: [number, number, number], color = c.shell) => <mesh position={p} castShadow><boxGeometry args={size} />{mat(color)}</mesh>;
-  return <group name={`bay-${section}-${slot}-${id}`} position={[(u - 0.5) * f.L, f.D + sheer(u, f.D) + 0.03, (slot === 0 ? -1 : 1) * w * 0.7]}>
+  return <group name={`${placement === "systems" ? "systems" : "bay"}-${section}-${slot}-${id}`} position={[(u - 0.5) * f.L, f.D + sheer(u, f.D) + 0.03, mount.lateral * w]}>
     {box([0, h * 0.08, 0], [l, h * 0.16, w], c.metal)}
     {(id === "radar" || id === "sensors") && <>
       <mesh position={[0, h * 1.7, 0]}><cylinderGeometry args={[h * 0.06, h * 0.1, h * 3.2, 12]} />{mat(c.metal)}</mesh>

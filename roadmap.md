@@ -1,5 +1,9 @@
 # Roadmap
 
+## Shipyard fleet regression checks
+- [x] Exercise naval, merchant, fishing, jet-ski and USV designs with all five propulsion rigs, equipment removal/replacement, budget download/reload and CSV reconciliation; no page exceptions.
+- [x] Fix stale section outlines, automatic-package/bay overlap and missing partial printing costs in CSV; pass 76 tests, inspect desktop/mobile views and confirm a clean preview. Physical fabrication and operational autonomy remain unverified research concepts.
+
 ## Shipyard modular fleet
 - [x] Extend three-section hulls and exploded inspection to every archetype, retaining role detail with section-local attachment.
 - [x] Add replaceable equipment bays and fleet-wide propulsion, systems and budget inputs; preserve blueprint compatibility.

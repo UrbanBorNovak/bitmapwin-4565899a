@@ -21,6 +21,11 @@ export const EQUIPMENT = {
 export type EquipmentId = keyof typeof EQUIPMENT;
 export type ModuleBay = { roleOutfit: boolean; slots: [EquipmentId, EquipmentId] };
 export type FleetModules = Record<SectionId, ModuleBay>;
+/** System packages use their own station rather than occupying a user-selected bay. */
+export function equipmentMount(section: SectionId, slot: number, placement: "bay" | "systems" = "bay") {
+  const station = placement === "systems" ? (section === "bow" ? 0.94 : section === "mission" ? 0.64 : 0.24) : (section === "bow" ? 0.83 : section === "stern" ? 0.14 : 0.5);
+  return { station, lateral: placement === "systems" ? 0 : (slot === 0 ? -1 : 1) * 0.7, lengthFraction: section === "mission" ? 0.13 : 0.07 };
+}
 const record = (v: unknown): Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
 export function equipmentFits(id: EquipmentId, section: SectionId) {
   return (EQUIPMENT[id].sections as readonly string[]).includes(section);

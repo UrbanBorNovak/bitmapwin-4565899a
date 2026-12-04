@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { ARCHETYPES, blueprintJson, hydrostatics, parseBlueprint } from "./shipyard";
-import { FLEET_SECTIONS, moduleHardware, normalizeModules } from "./shipyard-modules";
+import { FLEET_SECTIONS, equipmentMount, moduleHardware, normalizeModules } from "./shipyard-modules";
 import { estimateUsv, systemsForHull } from "./shipyard-usv-config";
 
 describe("modular fleet", () => {
+  it("keeps automatic sensors and solar packages separate from both equipment bays", () => {
+    for (const section of ["bow", "mission"] as const) {
+      const systems = equipmentMount(section, 0, "systems");
+      for (const slot of [0, 1]) {
+        const bay = equipmentMount(section, slot);
+        expect(systems.station - systems.lengthFraction / 2).toBeGreaterThan(bay.station + bay.lengthFraction / 2);
+      }
+    }
+    expect(equipmentMount("bow", 0, "systems").station).toBe(0.94);
+    expect(equipmentMount("mission", 0, "systems").station).toBe(0.64);
+  });
   it.each(ARCHETYPES)("splits $name into exactly Bow, Midship and Stern spanning its full length", (hull) => {
     expect(FLEET_SECTIONS.map((s) => s.id)).toEqual(["stern", "mission", "bow"]);
     expect(FLEET_SECTIONS.map((s) => [s.from, s.to])).toEqual([[0, 0.28], [0.28, 0.72], [0.72, 1]]);

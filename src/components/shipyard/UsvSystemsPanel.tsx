@@ -2,6 +2,7 @@ import { Download, Cpu, Zap, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Hull, Hydrostatics } from "@/lib/shipyard";
 import { FLEET_SECTIONS } from "@/lib/shipyard-modules";
+import { vesselBomCsv } from "@/lib/shipyard-bom";
 import { AUTONOMY, PROPULSION, PRINT_MATERIALS, estimateUsv, normalizeUsvConfig, systemsForHull, usvHardware, type UsvConfig } from "@/lib/shipyard-usv-config";
 
 const fmt = (v: number, d = 1) => v.toLocaleString("en-US", { maximumFractionDigits: d });
@@ -19,11 +20,7 @@ export function UsvSystemsPanel({ hull, hs, onChange }: { hull: Hull; hs: Hydros
       onChange={(e) => set({ [key]: e.target.value === "" ? null : Number(e.target.value) })} />
   </label>;
   const download = () => {
-    const csv = ["Section,Part,Quantity,Unit USD,Total USD", ...rows.map((r) => `${r.section},${r.label},${r.qty},${r.unitUsd ?? ""},${r.totalUsd ?? ""}`),
-      ...FLEET_SECTIONS.map((s) => `${s.id},Printed shell planning estimate,1,,${estimate.materialUsd === null || estimate.machineUsd === null ? "" : (estimate.materialUsd + estimate.machineUsd) * (s.to - s.from)}`),
-      `,Known subtotal USD,,,${estimate.knownUsd}`, `,Unpriced lines,,,${estimate.missing}`,
-      ",Excludes labor shipping tax tooling coatings validation and integration,,,",
-    ].join("\r\n");
+    const csv = vesselBomCsv(c, hull, hs.wetted, hs.waterplaneArea);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "vessel-research-bom.csv"; a.click(); URL.revokeObjectURL(url);
   };

@@ -393,8 +393,8 @@ function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: bo
           </SectionOutfit>)}
         {modules[s.section.id].slots.map((id, slot) => <BayEquipment key={`${slot}-${id}`} f={f} section={s.section.id} slot={slot} id={id} bp={bp} />)}
         {s.section.id === "stern" && <FleetPropulsion f={f} bp={bp} config={systems} />}
-        {h.type !== "usv" && s.section.id === "bow" && systems.autonomy !== "waypoint" && <BayEquipment f={f} section="bow" slot={0} id="sensors" bp={bp} />}
-        {h.type !== "usv" && s.section.id === "mission" && systems.propulsion === "solar" && <BayEquipment f={f} section="mission" slot={0} id="solar" bp={bp} />}
+        {(h.type !== "usv" || !modules[s.section.id].roleOutfit) && s.section.id === "bow" && systems.autonomy !== "waypoint" && <BayEquipment f={f} section="bow" slot={0} id="sensors" bp={bp} placement="systems" />}
+        {(h.type !== "usv" || !modules[s.section.id].roleOutfit) && s.section.id === "mission" && systems.propulsion === "solar" && <BayEquipment f={f} section="mission" slot={0} id="solar" bp={bp} placement="systems" />}
       </group>)}
     </group>
   );
