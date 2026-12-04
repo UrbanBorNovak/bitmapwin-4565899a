@@ -9,6 +9,8 @@ import { FleetModulesPanel } from "@/components/shipyard/FleetModulesPanel";
 import { MissionPanel } from "@/components/shipyard/MissionPanel";
 import { UsvSystemsPanel } from "@/components/shipyard/UsvSystemsPanel";
 import { PrintExportPanel } from "@/components/shipyard/PrintExportPanel";
+import { BoatCheck, ShipyardSteps } from "@/components/shipyard/SimpleGuide";
+import { SLIDER_HELP } from "@/lib/shipyard-simple";
 import { ARCHETYPES, LIMITS, TYPE_LABEL, VESSEL_TYPES, type VesselType, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
 const ShipyardDrydock = lazy(() => import("@/components/shipyard/ShipyardDrydock"));
@@ -95,10 +97,12 @@ function ShipyardPage() {
         <p className="font-mono text-xs tracking-[0.3em] text-accent">ORDINAL SHIPYARD · BW-VESSEL-1</p>
         <h1 className="font-display text-3xl font-semibold md:text-4xl">Vessel Blueprint Studio</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Shape a hull, read its displacement and stability estimates, and export a blueprint. Figures are
+          Build your own boat: pick one, change its size and gear, check it floats, then download the building plans. Figures are
           preliminary-design approximations, not a certified stability calculation. Blueprints live in your browser until you export them.
         </p>
       </header>
+
+      <ShipyardSteps />
 
       <section className="space-y-2">
         <p className="font-mono text-[10px] tracking-widest text-muted-foreground">HANGAR · ARCHETYPES</p>
@@ -165,15 +169,7 @@ function ShipyardPage() {
         </aside>
       </div>
 
-      <FleetModulesPanel hull={hull} onChange={(modules) => set({ modules })} />
-      <UsvSystemsPanel hull={hull} hs={hs} onChange={(usv) => set({ usv })} />
-      <MissionPanel hull={hull} onChange={(mission) => set({ mission })} />
-
-      <PrintExportPanel hull={hull} />
-
-      <PerformancePanel hull={hull} hs={hs} />
-
-      <div className="grid gap-4 @min-[60rem]:grid-cols-2">
+      <div className="grid gap-4 @min-[60rem]:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="space-y-4 border border-border bg-card/40 p-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <label className="min-w-0 space-y-1">
@@ -202,6 +198,7 @@ function ShipyardPage() {
                 <span className="text-muted-foreground">{s.label}</span>
                 <span>{n(hull[s.key], s.d)}{s.unit && ` ${s.unit}`}</span>
               </span>
+              <span className="block text-[11px] text-muted-foreground">{SLIDER_HELP[s.key]}</span>
               <input type="range" aria-label={s.label} min={LIMITS[s.key][0]} max={LIMITS[s.key][1]} step={s.step} value={hull[s.key]}
                 onChange={(e) => set({ [s.key]: Number(e.target.value) } as Partial<Hull>)} className="w-full accent-primary" />
             </label>
@@ -218,7 +215,18 @@ function ShipyardPage() {
             <p className="text-[11px] text-muted-foreground">The same height always gives the same hull. It's derived from the height number only, not from block data.</p>
           </div>
         </section>
+        <BoatCheck hull={hull} hs={hs} />
+      </div>
 
+      <FleetModulesPanel hull={hull} onChange={(modules) => set({ modules })} />
+      <UsvSystemsPanel hull={hull} hs={hs} onChange={(usv) => set({ usv })} />
+      <MissionPanel hull={hull} onChange={(mission) => set({ mission })} />
+
+      <PrintExportPanel hull={hull} />
+
+      <PerformancePanel hull={hull} hs={hs} />
+
+      <div className="grid gap-4">
         <section className="space-y-3 border border-border bg-card/40 p-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <p className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-widest text-muted-foreground"><Anchor className="h-3.5 w-3.5 shrink-0" /> BLUEPRINT · BW-VESSEL-1</p>

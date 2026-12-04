@@ -76,6 +76,7 @@
     "embla-carousel-react": "^8.6.0",
     "hls.js": "^1.7.4",
     "input-otp": "^1.4.2",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.575.0",
     "micro-ordinals": "^0.4.0",
     "mp4-muxer": "^5.2.2",
