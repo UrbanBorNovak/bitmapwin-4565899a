@@ -1,3 +1,4 @@
+import { missionBudget, normalizeMission, type MissionConfig } from "./shipyard-mission";
 /**
  * Ordinal Shipyard — BW-VESSEL-1 vessel blueprints.
  * Pure maths (no React / three.js): hull parameters, hydrostatic estimates
@@ -37,6 +38,7 @@ export type Hull = {
   type?: VesselType;
   usv?: UsvConfig;
   modules?: FleetModules;
+  mission?: MissionConfig;
   seed: number | null; // block height the hull was derived from, if any
 };
 
@@ -163,6 +165,7 @@ export function blueprintJson(input: Hull) {
     },
     ...(h.type && h.type !== "generic" ? { type: h.type } : {}),
     modules: normalizeModules(h.modules),
+    ...(h.mission ? { mission: normalizeMission(h.mission), mission_budget: { ...missionBudget(normalizeMission(h.mission)), basis: "user-entered figures only; not datasheet-verified or operational" } } : {}),
     ...(h.type !== "usv" ? {
       systems: normalizeUsvConfig(h.usv ?? { propulsion: h.type === "pwc" ? "waterjets" : "shaft" }),
       systems_estimates: { ...estimateUsv(normalizeUsvConfig(h.usv ?? { propulsion: h.type === "pwc" ? "waterjets" : "shaft" }), h, hs.wetted, hs.waterplaneArea), basis: "research planning only; equipment mass does not update KG; not engineered print parts" },
@@ -198,6 +201,7 @@ export function parseBlueprint(text: string): Hull | null {
       decks: num(ss["decks"], 1), bridgeAt: num(ss["pos"], 0.3), masts: num(hull["masts"], 0), keel,
       type: VESSEL_TYPES.includes(j["type"] as VesselType) ? (j["type"] as VesselType) : "generic",
       ...(j["type"] === "usv" ? { usv: normalizeUsvConfig(j["usv"]) } : j["systems"] ? { usv: normalizeUsvConfig(j["systems"]) } : {}),
+      ...(j["mission"] ? { mission: normalizeMission(j["mission"]) } : {}),
       ...(j["modules"] ? { modules: normalizeModules(j["modules"]) } : {}),
       seed: typeof j["block_seed"] === "number" ? j["block_seed"] : null,
     });
