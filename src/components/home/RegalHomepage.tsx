@@ -1,9 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, Bitcoin, Boxes, Compass, Crown, Globe, Hammer, Search, Shield, RefreshCw, Pickaxe, Atom, ScanLine, Cable, Code2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bitcoin, Boxes, Compass, Globe, Hammer, Search, Shield, RefreshCw, Pickaxe, Atom, ScanLine, Cable, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import christmasCitadel from "@/assets/oasis-hero-christmas.jpg";
 import citadel from "@/assets/bitmap-citadel.jpg.asset.json";
 import oasis from "@/assets/oasis-hero.jpg";
 import guardians from "@/assets/mint-guardians.jpg";
@@ -50,41 +49,49 @@ export function RegalHomepage() {
 
   return (
     <div className="regal-home pb-16">
-      <section className="regal-hero" aria-labelledby="realm-title">
-        <img src={christmasCitadel} width={1920} height={1088} alt="Snow-covered voxel citadel decorated for Christmas under a starry northern-lights sky" fetchPriority="high" />
-        <div className="regal-hero-aurora" aria-hidden="true" />
-        <div className="regal-hero-snow" aria-hidden="true">
-          {Array.from({ length: 28 }, (_, i) => <span key={i} style={{ left: `${(i * 3.6 + 1) % 100}%`, width: 2 + ((i * 3) % 4), height: 2 + ((i * 3) % 4), animationDuration: `${9 + ((i * 7) % 11)}s`, animationDelay: `${-i * 0.73}s` }} />)}
-        </div>
-        <div className="regal-hero-copy">
-          <div className="regal-ornament"><Crown className="size-5" aria-hidden="true" /></div>
-          <p className="mt-4 text-xs font-mono uppercase text-regal-gold">Bitcoin-native worlds</p>
-          <h1 id="realm-title" className="regal-title mt-4">BitmapWin</h1>
-          <p className="regal-title mt-4 text-2xl text-regal-paper">The internet, but with land.</p>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-regal-paper">Enter worlds built on Bitcoin blockspace.<br />Own the land. Shape its future. Leave your mark.</p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Button asChild className="regal-button regal-button-glow"><Link to="/oasis"><Globe />Enter the Oasis<ArrowRight /></Link></Button>
-            <Button asChild variant="outline" className="regal-button regal-button-outline"><Link to="/marketplace">Discover land<ArrowUpRight /></Link></Button>
+      <section className="tk-hub border-b border-border bg-background" aria-labelledby="realm-title">
+        <div className="regal-content grid gap-8 py-10 @container lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-14">
+          <div className="min-w-0">
+            <div className="flex flex-wrap gap-2">
+              <span className="tk-chip tk-chip-signal">● RUNS IN YOUR BROWSER</span>
+              <span className="tk-chip tk-chip-bitcoin">{tip.data ? `BLOCK ${tip.data.height.toLocaleString("en-US")}` : "BLOCK …"}</span>
+            </div>
+            <p className="mt-6 font-mono text-xs uppercase tracking-wider text-muted-foreground">Bitcoin-native worlds</p>
+            <h1 id="realm-title" className="mt-2 font-display text-4xl font-bold leading-[1.05] text-foreground sm:text-5xl">
+              EVERYTHING YOU NEED.<br />RIGHT ON <span className="inline-block border-2 border-foreground bg-bitcoin px-2 text-background">BITCOIN</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">Own BITMAP land, step into the Oasis, build with the Land Forge and design vessels — ownership checked on Bitcoin.</p>
+            <form className="tk-card mt-6 p-3" onSubmit={submit}>
+              <div className="tk-field flex items-center">
+                <Search className="ml-3 size-4 shrink-0 text-signal" aria-hidden="true" />
+                <input aria-label="Search BITMAP, wallet or inscription" placeholder="Block, wallet address or inscription…" value={search} onChange={(e) => { setSearch(e.target.value); setInvalid(false); }} className="min-w-0 flex-1 !border-0 bg-transparent px-3 py-3 text-sm text-foreground !shadow-none outline-hidden placeholder:text-muted-foreground" />
+                <button type="submit" className="tk-btn tk-press m-1 shrink-0" aria-label="Search">Explore<ArrowRight className="size-4" /></button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">{["BLOCK #", "WALLET", "INSCRIPTION", ".BITMAP"].map((t) => <span key={t} className="tk-spec">{t}</span>)}</div>
+            </form>
+            {invalid && <p role="alert" className="mt-2 text-sm text-foreground">Enter a block number, Bitcoin address or inscription ID.</p>}
+            <div className="mt-6 grid grid-cols-3 gap-3">
+              {[{ v: tip.data ? tip.data.height.toLocaleString("en-US") : "…", l: "LATEST BLOCK" }, { v: String(pillars.length), l: "PILLARS" }, { v: String(featuredUtilities.length), l: "FEATURED TOOLS" }].map(({ v, l }) => (
+                <div key={l} className="tk-card min-w-0 p-3"><div className="truncate font-display text-xl font-bold text-foreground">{v}</div><div className="mt-1 font-mono text-[9px] tracking-wider text-muted-foreground">{l}</div></div>
+              ))}
+            </div>
           </div>
-          <form className="regal-search" onSubmit={submit}>
-            <Search className="ml-4 mt-3.5 size-4 shrink-0 text-regal-gold" aria-hidden="true" />
-            <input aria-label="Search BITMAP, wallet or inscription" placeholder="Block, wallet address or inscription…" value={search} onChange={(e) => { setSearch(e.target.value); setInvalid(false); }} className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-regal-paper outline-none placeholder:text-regal-muted" />
-            <Button type="submit" variant="ghost" size="icon" className="m-1 shrink-0 text-regal-gold hover:bg-regal-panel hover:text-regal-paper" aria-label="Search"><ArrowRight /></Button>
-          </form>
-          {invalid && <p role="alert" className="mt-2 text-sm text-regal-paper">Enter a block number, Bitcoin address or inscription ID.</p>}
-          <p className="mt-3 text-[10px] font-mono text-regal-muted">No wallet needed to explore · Ownership verified on Bitcoin</p>
+          <nav aria-label="Ecosystem pillars" className="grid min-w-0 content-start gap-3 sm:grid-cols-2">
+            {pillars.map(({ label, name, to, Icon }) => (
+              <Link key={label} to={to} className="tk-card tk-press group flex min-w-0 items-center gap-3 p-4">
+                <span className="tk-cat-icon !size-9"><Icon className="size-4" /></span>
+                <div className="min-w-0 flex-1"><span className="font-mono text-[10px] text-signal">{label}</span><p className="truncate font-display text-sm font-bold text-foreground">{name}</p></div>
+                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-bitcoin" />
+              </Link>
+            ))}
+            <Link to="/oasis" className="tk-card tk-press flex min-w-0 items-center gap-3 border-bitcoin p-4 sm:col-span-1">
+              <span className="tk-cat-icon !size-9 !text-bitcoin"><Globe className="size-4" /></span>
+              <div className="min-w-0 flex-1"><span className="font-mono text-[10px] text-bitcoin">START HERE</span><p className="truncate font-display text-sm font-bold text-foreground">Enter the Oasis</p></div>
+              <ArrowRight className="size-4 shrink-0 text-bitcoin" />
+            </Link>
+          </nav>
         </div>
-        <span className="absolute bottom-3 right-4 text-[9px] font-mono uppercase text-regal-muted">World concept illustration</span>
       </section>
-
-      <nav aria-label="Ecosystem pillars" className="border-y border-regal-line bg-regal-panel">
-        <div className="regal-content regal-pillar-grid">
-          {pillars.map(({ label, name, to, Icon }) => <Link key={label} to={to} className="group flex min-w-0 items-center justify-center gap-3 border-regal-line px-3 py-5 hover:bg-regal-gold/5">
-            <Icon className="size-5 shrink-0 text-regal-gold" strokeWidth={1.4} />
-            <div className="min-w-0"><span className="text-[10px] font-mono text-regal-gold">{label}</span><p className="regal-title mt-1 text-sm group-hover:text-regal-gold">{name}</p></div>
-          </Link>)}
-        </div>
-      </nav>
 
       <section className="border-b border-regal-line py-10" aria-labelledby="utilities-title">
         <div className="regal-content @container">

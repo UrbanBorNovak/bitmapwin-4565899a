@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Globe, Map as MapIcon, Hammer, Shield, IdCard, MoreHorizontal, X, type LucideIcon } from "lucide-react";
+import { Globe, Map as MapIcon, Hammer, Shield, IdCard, MoreHorizontal, X, Wrench, Sailboat, Pickaxe, Atom, Snowflake, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type Item = { to: string; label: string; icon: LucideIcon; match: string[] };
@@ -11,6 +11,11 @@ const CORE: Item[] = [
   { to: "/forge", label: "FORGE", icon: Hammer, match: ["/forge", "/studio", "/build", "/builds"] },
   { to: "/guardians", label: "GUARDIANS", icon: Shield, match: ["/guardians", "/mint", "/breed", "/command", "/codex", "/collections/guardians"] },
   { to: "/passport", label: "PASSPORT", icon: IdCard, match: ["/passport", "/my-land", "/inventory", "/wallet"] },
+];
+
+const SHORTCUTS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: "/tools", label: "All tools", icon: Wrench }, { to: "/shipyard", label: "Shipyard", icon: Sailboat },
+  { to: "/mining", label: "Mining", icon: Pickaxe }, { to: "/matter", label: "Matter", icon: Atom }, { to: "/xmas", label: "Advent", icon: Snowflake },
 ];
 
 // Four user-intent groups; experimental and technical pages live under LABS.
@@ -56,42 +61,48 @@ export function LeftRail() {
 
   return (
     <>
-      <nav aria-label="Main navigation" className="fixed inset-y-0 left-0 z-[60] hidden w-20 flex-col border-r border-border bg-background lg:flex">
-        <Link to="/" aria-label="Home" className="grid h-14 place-items-center border-b border-border font-display text-xs font-bold text-bitcoin">
-          BW
+      <nav aria-label="Main navigation" className="tk-hub fixed inset-y-0 left-0 z-[60] hidden w-56 flex-col border-r-2 border-border bg-background lg:flex">
+        <Link to="/" aria-label="Home" className="flex h-14 items-center gap-2 border-b-2 border-border px-4">
+          <span className="tk-cat-icon !size-7 font-display text-[11px] font-bold !text-bitcoin">BW</span>
+          <span className="font-display text-sm font-bold text-foreground">BitmapWin</span>
         </Link>
-        <ul className="flex flex-1 flex-col gap-1 p-2">
-          {CORE.map(({ to, label, icon: I, match }) => {
-            const on = isOn(path, match);
-            return (
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="px-2 pb-1 font-mono text-[10px] tracking-wider text-muted-foreground">PILLARS</div>
+          <ul className="grid gap-1">
+            {CORE.map(({ to, label, icon: I, match }) => {
+              const on = isOn(path, match);
+              return (
+                <li key={to}>
+                  <Link to={to} aria-current={on ? "page" : undefined} className={`tk-rail-item ${on ? "tk-rail-on" : "text-foreground/80"}`}>
+                    <span className="tk-cat-icon"><I className="size-3.5" strokeWidth={1.8} /></span>
+                    <span className="font-mono text-[11px] tracking-wider">{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 px-2 pb-1 font-mono text-[10px] tracking-wider text-muted-foreground">SHORTCUTS</div>
+          <ul className="grid gap-1">
+            {SHORTCUTS.map(({ to, label, icon: I }) => (
               <li key={to}>
-                <Link
-                  to={to}
-                  aria-current={on ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 rounded-md border px-1 py-2.5 transition-colors ${on ? "border-bitcoin/50 bg-surface text-bitcoin" : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"}`}
-                >
-                  <I className="size-5" strokeWidth={1.6} />
-                  <span className="font-mono text-[0.55rem] tracking-wider">{label}</span>
+                <Link to={to} aria-current={isOn(path, [to]) ? "page" : undefined} className={`tk-rail-item ${isOn(path, [to]) ? "tk-rail-on" : "text-foreground/80"}`}>
+                  <span className="tk-cat-icon"><I className="size-3.5" strokeWidth={1.8} /></span>
+                  <span className="truncate text-[13px]">{label}</span>
                 </Link>
               </li>
-            );
-          })}
-        </ul>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className={`m-2 flex flex-col items-center gap-1 rounded-md border px-1 py-2.5 ${open ? "border-signal/50 text-signal" : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"}`}
-        >
-          {open ? <X className="size-5" /> : <MoreHorizontal className="size-5" />}
-          <span className="font-mono text-[0.55rem] tracking-wider">MORE</span>
+            ))}
+          </ul>
+        </div>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`tk-rail-item m-3 !w-auto ${open ? "tk-rail-on" : "text-muted-foreground"}`}>
+          <span className="tk-cat-icon">{open ? <X className="size-3.5" /> : <MoreHorizontal className="size-3.5" />}</span>
+          <span className="font-mono text-[11px] tracking-wider">MORE</span>
         </button>
       </nav>
 
       {open && (
         <>
           <div className="fixed inset-0 z-[58] hidden bg-background/60 backdrop-blur-sm lg:block" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside className="fixed inset-y-0 left-20 z-[59] hidden w-80 overflow-y-auto border-r border-border bg-background p-5 lg:block">
+          <aside className="fixed inset-y-0 left-56 z-[59] hidden w-80 overflow-y-auto border-r border-border bg-background p-5 lg:block">
             <div className="label text-bitcoin">MORE</div>
             <p className="mt-1 text-xs text-muted-foreground">Everything else on BitmapWin.</p>
             {MORE.map((g) => (

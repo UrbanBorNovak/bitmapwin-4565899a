@@ -241,7 +241,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
       <LeftRail />
-      <div className="relative flex min-h-screen flex-col bg-background lg:pl-20">
+      <div className="relative flex min-h-screen flex-col bg-background lg:pl-56">
         <SalesBackdrop />
         <div className="relative z-40">
           <SiteTickerTape />
