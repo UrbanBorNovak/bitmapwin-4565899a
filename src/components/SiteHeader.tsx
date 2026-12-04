@@ -249,11 +249,11 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="site-header sticky top-0 z-50 border-b border-border">
+    <header className="site-header sticky top-0 z-50">
       {/* Header and brand are containers: with the page-size zoom on <html>, viewport
           breakpoints overstate the room, so text steps down by the space really left. */}
-      <div className="@container/hdr mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 md:px-5">
-        <Link to="/" aria-label="BITMAP UNHINGED home" className="site-brand @container flex min-w-0 items-center gap-2 leading-none">
+      <div className="@container/hdr mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 md:gap-4 md:px-6 md:py-3">
+        <Link to="/" aria-label="BITMAP UNHINGED home" className="site-brand @container flex min-w-0 items-center gap-2.5 leading-none">
           <MonolithCell className="size-7 shrink-0" />
           <div className="hidden min-w-0 @[6.5rem]:block">
           <div className="display flex items-end gap-1 text-sm sm:text-base">
@@ -289,7 +289,7 @@ export function SiteHeader() {
                   cancelScheduledClose();
                   setOpenGroup(group.id);
                 }}
-              className={`nav-trigger label flex h-9 items-center gap-1 whitespace-nowrap px-2 py-2 xl:px-3 ${
+              className={`nav-trigger label flex h-9 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 xl:px-3.5 ${
                   openGroup === group.id ? "is-active border border-border text-foreground" : ""
                 } ${here && openGroup !== group.id ? "is-here" : ""}`}
               >
@@ -345,14 +345,14 @@ export function SiteHeader() {
             </div>
             );
           })}
-          <Link to="/oasis" className="label ml-2 flex h-9 items-center gap-1 whitespace-nowrap border border-bitcoin bg-bitcoin px-3 py-2 text-primary-foreground hover:border-foreground hover:bg-foreground">
+          <Link to="/oasis" className="nav-cta label ml-1.5 flex h-9 items-center gap-1.5 whitespace-nowrap border border-bitcoin bg-bitcoin px-3.5 py-2 text-primary-foreground hover:border-foreground hover:bg-foreground">
             <Globe className="size-3.5" strokeWidth={1.75} /> ENTER OASIS
           </Link>
         </nav>
 
 
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
           <BtcTicker className="hidden @[42rem]/hdr:flex" />
           <LanguageSwitcher />
           <ThemeToggle />
@@ -378,13 +378,13 @@ export function SiteHeader() {
       </div>
 
       {searchOpen && (
-        <form onSubmit={submit} className="border-t border-border px-3 py-2 md:px-5">
+        <form onSubmit={submit} className="border-t-2 border-border px-3 py-3 md:px-6">
           <input
             autoFocus
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Search a block number, e.g. 840000"
-            className="w-full bg-background font-mono text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            className="hdr-search-input w-full font-mono text-sm text-foreground placeholder:text-muted-foreground"
           />
         </form>
       )}
@@ -397,7 +397,7 @@ export function SiteHeader() {
             setMobileOpen((v) => !v);
             setMobileSection(currentGroup?.id ?? null);
           }}
-          className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2"
+          className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3"
         >
           <span className="flex min-w-0 items-center gap-2">
             {mobileOpen ? <X className="size-4 text-bitcoin" /> : <MenuIcon className="size-4" />}
@@ -410,7 +410,7 @@ export function SiteHeader() {
           )}
         </button>
         {mobileOpen && (
-          <div className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-8rem)] overflow-y-auto pb-24 shadow-lg border-t border-border bg-background">
+          <div className="hdr-mobile-panel absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-8rem)] overflow-y-auto bg-background pb-24">
             {NAV_GROUPS.map((group) => {
               const expanded = mobileSection === group.id;
               const hasCurrent = groupItems(group).some((i) => itemIsActive(i.to));

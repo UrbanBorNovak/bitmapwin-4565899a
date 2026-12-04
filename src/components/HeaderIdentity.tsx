@@ -67,7 +67,7 @@ export function HeaderIdentity() {
         <InscriptionAvatar
           inscriptionId={avatar}
           label={name}
-          className="size-7 shrink-0 border border-border [image-rendering:pixelated]"
+          className="size-7 shrink-0 border border-border [image-rendering:pixelated] hdr-plain"
           fallbackClassName="text-[11px]"
         />
         <span className="hidden max-w-[10rem] truncate font-mono text-[11px] uppercase text-foreground sm:block" data-no-translate>

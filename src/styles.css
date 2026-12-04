@@ -952,10 +952,14 @@
   animation: route-enter var(--motion-route) var(--ease-terminal) both;
 }
 
-/* ORD MARKET SYSTEM — shared 2D chrome stays dense, black and rule-driven. */
+/* TOP BAR — tactile shell: a 2px ink rim with a hard offset shadow under it. */
 .site-header {
+  --tk-ink: color-mix(in oklab, var(--foreground) 62%, transparent);
+  --tk-shadow: color-mix(in oklab, var(--foreground) 45%, transparent);
   background: color-mix(in oklab, var(--color-background) 97%, transparent);
   backdrop-filter: blur(10px);
+  border-bottom: 2px solid var(--tk-ink);
+  box-shadow: 0 3px 0 var(--tk-shadow);
 }
 
 .site-footer {
@@ -1124,26 +1128,106 @@
   color: var(--color-foreground);
 }
 
-.nav-trigger.is-active,
-.nav-link.is-active {
-  box-shadow: inset 0 -1px 0 var(--color-bitcoin);
+/* TOP BAR TILES — every header control is a 2px-bordered tile with a hard offset
+   shadow: it lifts on hover and presses flat on click, like the rest of the site. */
+.site-header :where(.border):not(img, canvas, .nav-menu-item, .nav-cta, .hdr-plain),
+.site-header .icon-control,
+.site-header .nav-trigger {
+  border: 2px solid var(--tk-ink);
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 var(--tk-shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
-/* The group that holds the page you are on stays lit even when its menu is closed. */
-.nav-trigger.is-here {
-  color: var(--color-bitcoin);
-  box-shadow: inset 0 -2px 0 var(--color-bitcoin);
+/* Menu labels stay quiet until their group is opened or holds the current page. */
+.site-header .nav-trigger {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.site-header :where(.border):not(img, canvas, .nav-menu-item, .nav-cta, .hdr-plain):hover,
+.site-header .icon-control:hover,
+.site-header .icon-control[aria-expanded="true"],
+.site-header .nav-trigger:hover,
+.site-header .nav-trigger.is-active {
+  border-color: var(--color-bitcoin);
+}
+
+.site-header :where(.border):not(img, canvas, .nav-menu-item, .nav-cta, .hdr-plain, :disabled):hover,
+.site-header .icon-control:hover,
+.site-header .nav-trigger:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--tk-shadow);
+}
+
+.site-header :where(.border):not(img, canvas, .nav-menu-item, .nav-cta, .hdr-plain, :disabled):active,
+.site-header .icon-control:active,
+.site-header .nav-trigger:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--tk-shadow);
+}
+
+/* The primary actions keep Bitcoin orange instead of the neutral ink rim. */
+.site-header .nav-cta {
+  border: 2px solid var(--color-bitcoin);
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--color-bitcoin) 55%, transparent);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.site-header .nav-cta:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 color-mix(in oklab, var(--color-foreground) 45%, transparent);
+}
+
+.site-header .nav-cta:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--tk-shadow);
+}
+
+.site-header .btn-term {
+  border-width: 2px;
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--color-bitcoin) 55%, transparent);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.site-header .btn-term:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 color-mix(in oklab, var(--color-foreground) 45%, transparent);
+}
+
+.site-header .btn-term:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--tk-shadow);
 }
 
 .icon-control:hover,
 .icon-control[aria-expanded="true"] {
-  border-color: var(--color-bitcoin);
+  background: color-mix(in oklab, var(--color-bitcoin) 10%, transparent);
   color: var(--color-foreground);
-  background: color-mix(in oklab, var(--color-bitcoin) 8%, transparent);
+}
+
+/* Open and current states read in Bitcoin orange rather than an inset rule. */
+.site-header .nav-trigger.is-active {
+  background: var(--color-card);
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--color-bitcoin) 50%, transparent);
+}
+
+/* The group that holds the page you are on stays lit even when its menu is closed. */
+.site-header .nav-trigger.is-here {
+  color: var(--color-bitcoin);
+  border-color: color-mix(in oklab, var(--color-bitcoin) 45%, transparent);
 }
 
 .nav-menu {
   animation: menu-enter var(--motion-base) var(--ease-terminal) both;
+}
+
+.site-header .nav-menu {
+  border: 2px solid var(--tk-ink);
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--tk-shadow);
 }
 
 .nav-menu-item:hover {
@@ -1151,8 +1235,36 @@
   box-shadow: inset 2px 0 0 var(--color-bitcoin);
 }
 
+/* Search row and the phone menu speak the same tile language. */
+.site-header .hdr-search-input {
+  border: 2px solid var(--tk-ink);
+  border-radius: 5px;
+  background: var(--color-card);
+  box-shadow: 2px 2px 0 var(--tk-shadow);
+  padding: 0.6rem 0.8rem;
+}
+
+.site-header .hdr-search-input:focus {
+  border-color: var(--signal);
+  outline: none;
+}
+
+.site-header .hdr-mobile-panel {
+  border: 2px solid var(--tk-ink);
+  box-shadow: 0 5px 0 var(--tk-shadow);
+}
+
 .footer-link:hover {
   padding-left: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header :where(.border, .icon-control, .nav-trigger, .nav-cta, .btn-term),
+  .site-header :where(.border, .icon-control, .nav-trigger, .nav-cta, .btn-term):hover,
+  .site-header :where(.border, .icon-control, .nav-trigger, .nav-cta, .btn-term):active {
+    transition: none;
+    transform: none;
+  }
 }
 
 .route-stage :where(.border.border-border, .border.border-border-strong) {
