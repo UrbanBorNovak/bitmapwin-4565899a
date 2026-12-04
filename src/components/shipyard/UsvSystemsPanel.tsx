@@ -1,17 +1,17 @@
 import { Download, Cpu, Zap, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Hull, Hydrostatics } from "@/lib/shipyard";
-import { USV_SECTIONS } from "@/lib/shipyard-usv";
-import { AUTONOMY, PROPULSION, PRINT_MATERIALS, estimateUsv, normalizeUsvConfig, usvHardware, type UsvConfig } from "@/lib/shipyard-usv-config";
+import { FLEET_SECTIONS } from "@/lib/shipyard-modules";
+import { AUTONOMY, PROPULSION, PRINT_MATERIALS, estimateUsv, normalizeUsvConfig, systemsForHull, usvHardware, type UsvConfig } from "@/lib/shipyard-usv-config";
 
 const fmt = (v: number, d = 1) => v.toLocaleString("en-US", { maximumFractionDigits: d });
 const money = (v: number | null) => v === null ? "Unpriced" : `$${fmt(v, 2)}`;
 const field = "w-full min-w-0 border border-border bg-background px-2 py-2 font-mono text-xs";
 
 export function UsvSystemsPanel({ hull, hs, onChange }: { hull: Hull; hs: Hydrostatics; onChange: (c: UsvConfig) => void }) {
-  const c = normalizeUsvConfig(hull.usv);
+  const c = systemsForHull(hull);
   const estimate = estimateUsv(c, hull, hs.wetted, hs.waterplaneArea);
-  const rows = usvHardware(c);
+  const rows = usvHardware(c, hull.modules);
   const set = (patch: Partial<UsvConfig>) => onChange(normalizeUsvConfig({ ...c, ...patch }));
   const number = (key: keyof UsvConfig, label: string, min: number, max: number, step = 1) => <label className="min-w-0 space-y-1">
     <span className="block text-xs text-muted-foreground">{label}</span>
@@ -20,14 +20,14 @@ export function UsvSystemsPanel({ hull, hs, onChange }: { hull: Hull; hs: Hydros
   </label>;
   const download = () => {
     const csv = ["Section,Part,Quantity,Unit USD,Total USD", ...rows.map((r) => `${r.section},${r.label},${r.qty},${r.unitUsd ?? ""},${r.totalUsd ?? ""}`),
-      ...USV_SECTIONS.map((s) => `${s.id},Printed shell planning estimate,1,,${estimate.materialUsd === null || estimate.machineUsd === null ? "" : (estimate.materialUsd + estimate.machineUsd) * (s.to - s.from)}`),
+      ...FLEET_SECTIONS.map((s) => `${s.id},Printed shell planning estimate,1,,${estimate.materialUsd === null || estimate.machineUsd === null ? "" : (estimate.materialUsd + estimate.machineUsd) * (s.to - s.from)}`),
       `,Known subtotal USD,,,${estimate.knownUsd}`, `,Unpriced lines,,,${estimate.missing}`,
       ",Excludes labor shipping tax tooling coatings validation and integration,,,",
     ].join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a"); a.href = url; a.download = "usv-research-bom.csv"; a.click(); URL.revokeObjectURL(url);
+    const a = document.createElement("a"); a.href = url; a.download = "vessel-research-bom.csv"; a.click(); URL.revokeObjectURL(url);
   };
-  return <section className="space-y-5 border-y border-border py-5 @container" aria-label="USV systems and budget">
+  return <section className="space-y-5 border-y border-border py-5 @container" aria-label="Vessel systems and budget">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="font-display text-xl">Systems & fabrication budget</h2>
       <Button variant="outline" size="sm" onClick={download}><Download className="size-4" /> Export BOM</Button>
@@ -80,7 +80,7 @@ export function UsvSystemsPanel({ hull, hs, onChange }: { hull: Hull; hs: Hydros
       </div>
     </div>
     <div className="grid gap-4 border-y border-border py-4 @min-[40rem]:grid-cols-3">
-      {USV_SECTIONS.map((s) => { const fraction = s.to - s.from;
+      {FLEET_SECTIONS.map((s) => { const fraction = s.to - s.from;
         const priced = estimate.materialUsd !== null && estimate.machineUsd !== null;
         return <div key={s.id} className="space-y-1">
           <h3 className="font-mono text-xs text-primary">{s.name}</h3>
@@ -91,7 +91,7 @@ export function UsvSystemsPanel({ hull, hs, onChange }: { hull: Hull; hs: Hydros
     </div>
     <div className="space-y-2">
       <h3 className="font-mono text-sm">Hardware bill of materials · USD</h3>
-      <p className="text-xs text-muted-foreground">Prices start unknown; entered unit prices are your budget assumptions, not supplier quotes. Recheck battery and motor prices when ratings change.</p>
+      <p className="text-xs text-muted-foreground">Prices start unknown; entered unit prices are your budget assumptions, not supplier quotes. Recheck battery and motor prices when ratings change. Selected bay equipment is included; retained archetype outfitting is not costed.</p>
       <div className="divide-y divide-border">
         {rows.map((r) => <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-2 py-2 @min-[40rem]:grid-cols-[minmax(0,1fr)_5rem_8rem_7rem]">
           <div className="min-w-0"><p className="text-sm">{r.label}</p><span className="font-mono text-[10px] text-muted-foreground">{r.section.toUpperCase()} · QTY {r.qty}</span></div>
@@ -109,6 +109,6 @@ export function UsvSystemsPanel({ hull, hs, onChange }: { hull: Hull; hs: Hydros
         <p className="text-xs text-muted-foreground">{estimate.missing} unpriced lines · {fmt(estimate.massKg)} kg total print material</p>
       </div>
     </div>
-    <p className="text-xs text-muted-foreground">Excludes labor, shipping, tax, tooling, coatings, payload, assembly, testing and regulatory approval. Full-scale planning estimate—not print-ready STL / 3MF parts or an engineered watertight structure.</p>
+    <p className="text-xs text-muted-foreground">Excludes retained archetype outfitting, labor, shipping, tax, tooling, coatings, unlisted payload, assembly, testing and regulatory approval. Full-scale printing is a hypothetical material estimate, not a fabrication recommendation for large vessels. No print-ready STL / 3MF parts or engineered watertight structure.</p>
   </section>;
 }

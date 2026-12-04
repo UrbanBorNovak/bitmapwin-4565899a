@@ -11,7 +11,10 @@ import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
 import { USV_SECTIONS } from "@/lib/shipyard-usv";
 import { UsvKit, usvPalette } from "./UsvKit";
-import { normalizeUsvConfig } from "@/lib/shipyard-usv-config";
+import { systemsForHull } from "@/lib/shipyard-usv-config";
+import { FLEET_SECTIONS, normalizeModules } from "@/lib/shipyard-modules";
+import { BayEquipment, FleetPropulsion, SectionJoint } from "./ModularKit";
+import { SectionOutfit } from "./SectionOutfit";
 
 type Mode = "blueprint" | "solid" | "sea";
 const U = 30; // studio units for every LOA: big and small ships fill the frame
@@ -336,16 +339,18 @@ function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: bo
   const h = normalizeHull(hull);
   const key = [h.loa, h.beam, h.depth, h.draft, h.cb, h.keel, h.type].join("|");
   const c = useMemo(usvPalette, []);
-  const { f, g, deck, lines, sections } = useMemo(() => {
+  const modules = normalizeModules(h.modules);
+  const systems = systemsForHull(h);
+  const { f, sections } = useMemo(() => {
     const s = U / h.loa;
     const ln = hullLines(h);
     const f: Frame = { L: U, B: h.beam * s, D: h.depth * s, T: h.draft * s, s, hb: ln.halfBreadth };
-    const sections = h.type === "usv" ? USV_SECTIONS.map((s) => ({ section: s, g: hullGeometry(f, h, s.from, s.to), deck: deckGeometry(f, s.from, s.to), lines: linesGeometry(f, h.draft / h.depth, s.from, s.to) })) : [];
-    return { f, g: hullGeometry(f, h), deck: deckGeometry(f), lines: linesGeometry(f, h.draft / h.depth), sections };
+    const sections = FLEET_SECTIONS.map((s) => ({ section: s, g: hullGeometry(f, h, s.from, s.to), deck: deckGeometry(f, s.from, s.to), lines: linesGeometry(f, h.draft / h.depth, s.from, s.to) }));
+    return { f, sections };
   }, [key, h.masts, h.loa]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => {
-    for (const geometry of [g, deck, lines.all, lines.dwl, ...sections.flatMap((s) => [s.g, s.deck, s.lines.all, s.lines.dwl])]) geometry.dispose();
-  }, [g, deck, lines, sections]);
+    for (const geometry of sections.flatMap((s) => [s.g, s.deck, s.lines.all, s.lines.dwl])) geometry.dispose();
+  }, [sections]);
   const per = useMemo(() => seaPeriods(h, hydrostatics(h)), [key, h.kgRatio]); // eslint-disable-line react-hooks/exhaustive-deps
   const bob = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -369,34 +374,28 @@ function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: bo
   const deckColor = h.type === "naval" ? "#5d6670" : h.type === "pwc" ? "#1c1f24" : h.type === "cruise" || h.type === "yacht" || h.masts > 0 || h.loa < 40 ? "#a7845a" : "#4c5a52";
   return (
     <group ref={bob} position={[0, -f.T, 0]}>
-      {h.type === "usv" ? sections.map((s) => <group key={s.section.id} position={[exploded && mode !== "sea" ? s.section.offset * f.L * 0.12 : 0, 0, 0]}>
+      {sections.map((s) => <group key={s.section.id} name={`section-${s.section.id}`} position={[exploded && mode !== "sea" ? s.section.offset * f.L * 0.12 : 0, 0, 0]}>
         {bp ? <>
           <lineSegments geometry={s.lines.all}><lineBasicMaterial color={c.sensor} /></lineSegments>
           <lineSegments geometry={s.lines.dwl}><lineBasicMaterial color={c.joint} /></lineSegments>
         </> : <>
-          <mesh geometry={s.g} castShadow><meshStandardMaterial color={c.shell} roughness={0.5} side={THREE.DoubleSide} /></mesh>
-          <mesh geometry={s.deck}><meshStandardMaterial color={c.deck} roughness={0.85} side={THREE.DoubleSide} /></mesh>
+          <mesh geometry={s.g} castShadow><meshStandardMaterial vertexColors={h.type !== "usv"} {...(h.type === "usv" ? { color: c.shell } : {})} roughness={0.5} side={THREE.DoubleSide} /></mesh>
+          <mesh geometry={s.deck}><meshStandardMaterial color={h.type === "usv" ? c.deck : deckColor} roughness={0.85} side={THREE.DoubleSide} /></mesh>
         </>}
-        <UsvKit f={f} section={s.section} bp={bp} config={normalizeUsvConfig(h.usv)} />
-      </group>) : <>
-      {bp ? (
-        <>
-          <lineSegments geometry={lines.all}><lineBasicMaterial color="#4fd8ff" transparent opacity={0.6} /></lineSegments>
-          <lineSegments geometry={lines.dwl}><lineBasicMaterial color="#f7931a" /></lineSegments>
-        </>
-      ) : (
-        <>
-          <mesh geometry={g} castShadow><meshStandardMaterial vertexColors metalness={0.25} roughness={0.5} side={THREE.DoubleSide} /></mesh>
-          <mesh geometry={deck}><meshStandardMaterial color={deckColor} roughness={0.85} side={THREE.DoubleSide} /></mesh>
-        </>
-      )}
-      <Superstructure f={f} h={h} bp={bp} />
-      <Rig f={f} h={h} bp={bp} />
-      <Appendages f={f} h={h} bp={bp} />
-      <Outfitting f={f} h={h} bp={bp} />
-      <TypeKit f={f} h={h} bp={bp} />
-      <ShipDetails f={f} h={h} bp={bp} dock={mode === "solid"} />
-      </>}
+        {exploded && mode !== "sea" && <SectionJoint f={f} section={s.section} bp={bp} />}
+        {modules[s.section.id].roleOutfit && (h.type === "usv" ? <UsvKit f={f} section={USV_SECTIONS.find((u) => u.id === s.section.id) ?? USV_SECTIONS[0]} bp={bp} config={systems} jointsVisible={false} propulsionVisible={false} /> :
+          <SectionOutfit low={(s.section.from - 0.5) * f.L - (s.section.from === 0 ? f.L * 0.1 : 0)} high={(s.section.to - 0.5) * f.L + (s.section.to === 1 ? f.L * 0.1 : 0)}>
+            <Superstructure f={f} h={h} bp={bp} />
+            <Rig f={f} h={h} bp={bp} />
+            <Outfitting f={f} h={h} bp={bp} />
+            <TypeKit f={f} h={h} bp={bp} omitPropulsion />
+            <ShipDetails f={f} h={h} bp={bp} dock={mode === "solid"} />
+          </SectionOutfit>)}
+        {modules[s.section.id].slots.map((id, slot) => <BayEquipment key={`${slot}-${id}`} f={f} section={s.section.id} slot={slot} id={id} bp={bp} />)}
+        {s.section.id === "stern" && <FleetPropulsion f={f} bp={bp} config={systems} />}
+        {h.type !== "usv" && s.section.id === "bow" && systems.autonomy !== "waypoint" && <BayEquipment f={f} section="bow" slot={0} id="sensors" bp={bp} />}
+        {h.type !== "usv" && s.section.id === "mission" && systems.propulsion === "solar" && <BayEquipment f={f} section="mission" slot={0} id="solar" bp={bp} />}
+      </group>)}
     </group>
   );
 }
@@ -409,13 +408,14 @@ function UsvFraming({ hull, separated }: { hull: Hull; separated: boolean }) {
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera) || size.height <= 0 || size.width <= 0) return;
     const s = U / hull.loa;
-    const radius = Math.hypot(U / 2 + (separated ? U * 0.12 : 0) + hull.depth * s * 0.4, hull.beam * s / 2) + 2;
+    const upper = hull.masts > 0 ? hull.beam * s * 3.2 + hull.depth * s : hull.type === "usv" ? hull.depth * s + s * 1.1 : hull.depth * s + (hull.decks > 0 ? hull.decks + 4 : 0) * Math.max(2.6 * s, hull.depth * s * 0.16);
+    const radius = Math.hypot(U / 2 + (separated ? U * 0.12 : 0) + hull.depth * s * 0.4, hull.beam * s * 1.5 / 2, Math.max(3, upper - 3)) + 2;
     const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, size.width / size.height));
     const target = new THREE.Vector3(0, 3, 0);
     const direction = camera.position.clone().sub(target).normalize();
     camera.position.copy(target).addScaledVector(direction, radius / Math.sin(halfAngle) * 1.08);
     camera.lookAt(target);
-  }, [camera, size.width, size.height, hull.loa, hull.beam, hull.depth, separated]);
+  }, [camera, size.width, size.height, hull.loa, hull.beam, hull.depth, hull.masts, hull.decks, separated]);
   return null;
 }
 
@@ -430,7 +430,7 @@ export function ShipyardDrydock({ hull, mode, exploded = false }: { hull: Hull; 
       onCreated={({ gl }) => gl.domElement.parentElement?.parentElement?.setAttribute("data-scene-ready", "true")}
     >
       <color attach="background" args={[bp ? "#061423" : "#9db4c4"]} />
-      {!bp && <fog attach="fog" args={["#9db4c4", hull.type === "usv" ? 160 : 60, hull.type === "usv" ? 450 : 160]} />}
+      {!bp && <fog attach="fog" args={["#9db4c4", 160, 450]} />}
       <ambientLight intensity={bp ? 1 : 0.7} />
       {!bp && <hemisphereLight args={["#ffffff", "#3a5a6a", 0.9]} />}
       <directionalLight position={[25, 30, 12]} intensity={2.2} color="#fff4e2" />
@@ -454,8 +454,8 @@ export function ShipyardDrydock({ hull, mode, exploded = false }: { hull: Hull; 
         </mesh>
       )}
       <Vessel hull={hull} mode={mode} exploded={exploded} />
-      <OrbitControls enablePan makeDefault maxPolarAngle={Math.PI * 0.62} minDistance={8} maxDistance={hull.type === "usv" ? 400 : 110} target={[0, 3, 0]} />
-      {hull.type === "usv" && <UsvFraming hull={hull} separated={exploded && mode !== "sea"} />}
+      <OrbitControls enablePan makeDefault maxPolarAngle={Math.PI * 0.62} minDistance={8} maxDistance={400} target={[0, 3, 0]} />
+      <UsvFraming hull={hull} separated={exploded && mode !== "sea"} />
     </SafeCanvas>
   );
 }

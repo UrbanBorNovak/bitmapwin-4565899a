@@ -6,6 +6,7 @@
  * class-society stability calculation.
  */
 import { hullLines } from "@/lib/shipyard-lines";
+import { normalizeModules, type FleetModules } from "./shipyard-modules";
 import { estimateUsv, normalizeUsvConfig, type UsvConfig } from "./shipyard-usv-config";
 
 export const SEAWATER_DENSITY = 1.025; // t/m³
@@ -35,6 +36,7 @@ export type Hull = {
   keel: KeelForm;
   type?: VesselType;
   usv?: UsvConfig;
+  modules?: FleetModules;
   seed: number | null; // block height the hull was derived from, if any
 };
 
@@ -60,6 +62,7 @@ export function normalizeHull(h: Hull): Hull {
     bridgeAt: clamp(h.bridgeAt, ...LIMITS.bridgeAt),
     masts: Math.round(clamp(h.masts, ...LIMITS.masts)),
     ...(h.usv ? { usv: normalizeUsvConfig(h.usv) } : {}),
+    ...(h.modules ? { modules: normalizeModules(h.modules) } : {}),
   };
 }
 
@@ -159,6 +162,11 @@ export function blueprintJson(input: Hull) {
       superstructure: { decks: h.decks, pos: r2(h.bridgeAt) }, masts: h.masts,
     },
     ...(h.type && h.type !== "generic" ? { type: h.type } : {}),
+    modules: normalizeModules(h.modules),
+    ...(h.type !== "usv" ? {
+      systems: normalizeUsvConfig(h.usv ?? { propulsion: h.type === "pwc" ? "waterjets" : "shaft" }),
+      systems_estimates: { ...estimateUsv(normalizeUsvConfig(h.usv ?? { propulsion: h.type === "pwc" ? "waterjets" : "shaft" }), h, hs.wetted, hs.waterplaneArea), basis: "research planning only; equipment mass does not update KG; not engineered print parts" },
+    } : {}),
     ...(h.type === "usv" ? {
       usv: normalizeUsvConfig(h.usv),
       usv_estimates: { ...estimateUsv(normalizeUsvConfig(h.usv), h, hs.wetted, hs.waterplaneArea), basis: "research planning only; USD inputs are user assumptions; not print-ready or operational autonomy" },
@@ -189,7 +197,8 @@ export function parseBlueprint(text: string): Hull | null {
       draft: num(hull["draft"], 3), cb: num(hull["cb"], 0.6), kgRatio: num(hull["kg_ratio"], 0.6),
       decks: num(ss["decks"], 1), bridgeAt: num(ss["pos"], 0.3), masts: num(hull["masts"], 0), keel,
       type: VESSEL_TYPES.includes(j["type"] as VesselType) ? (j["type"] as VesselType) : "generic",
-      ...(j["type"] === "usv" ? { usv: normalizeUsvConfig(j["usv"]) } : {}),
+      ...(j["type"] === "usv" ? { usv: normalizeUsvConfig(j["usv"]) } : j["systems"] ? { usv: normalizeUsvConfig(j["systems"]) } : {}),
+      ...(j["modules"] ? { modules: normalizeModules(j["modules"]) } : {}),
       seed: typeof j["block_seed"] === "number" ? j["block_seed"] : null,
     });
   } catch {

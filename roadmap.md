@@ -1,5 +1,10 @@
 # Roadmap
 
+## Shipyard modular fleet
+- [x] Extend three-section hulls and exploded inspection to every archetype, retaining role detail with section-local attachment.
+- [x] Add replaceable equipment bays and fleet-wide propulsion, systems and budget inputs; preserve blueprint compatibility.
+- [x] Pass 56 Shipyard tests; verify selected equipment prices, CSV/JSON downloads, imported settings, Sea Trial assembly and desktop/mobile 3D views. Engineered print joints and operational autonomy remain outside this concept scope.
+
 ## Shipyard USV systems and costing
 - [x] Add four configurable propulsion rigs, three autonomy research packages and matching 3D outfitting; no operational controller or compliance claims.
 - [x] Add editable hardware prices, section printing estimates and complete/incomplete budget totals; preserve all settings in blueprint export/import and download a CSV BOM.

@@ -3,7 +3,7 @@ import type { Hull } from "@/lib/shipyard";
 import { pt, sheer, type Frame } from "./ship-frame";
 
 /** Role-specific deck outfitting drawn on top of the shared hull (naval, merchant, fishing, cruise, yacht, jet ski). */
-type P = { f: Frame; h: Hull; bp: boolean };
+type P = { f: Frame; h: Hull; bp: boolean; omitPropulsion?: boolean };
 const WIRE = <meshBasicMaterial color="#4fd8ff" wireframe />;
 const mk = (bp: boolean) => (c: string, rough = 0.5, metal = 0.3, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   bp ? WIRE : <meshStandardMaterial color={c} roughness={rough} metalness={metal} {...extra} />;
@@ -249,7 +249,7 @@ function Yacht({ f, h, bp }: P) {
 }
 
 /** Personal watercraft: saddle, handlebar pod, footwells, jet nozzle. */
-function JetSki({ f, bp }: P) {
+function JetSki({ f, bp, omitPropulsion }: P) {
   const m = mk(bp);
   const y = (u: number) => deckY(f, u);
   return (
@@ -260,7 +260,7 @@ function JetSki({ f, bp }: P) {
       {[1, -1].map((s) => <mesh key={s} position={[X(f, 0.6), y(0.6) + f.D * 0.6, s * f.B * 0.43]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[f.B * 0.04, f.B * 0.04, f.B * 0.14, 8]} />{m("#111", 0.9, 0)}</mesh>)}
       <mesh position={[X(f, 0.63), y(0.63) + f.D * 0.5, 0]}><boxGeometry args={[f.L * 0.05, f.D * 0.08, f.B * 0.25]} />{bp ? WIRE : <meshStandardMaterial color="#4fd8ff" emissive="#4fd8ff" emissiveIntensity={0.6} />}</mesh>
       {[1, -1].map((s) => <mesh key={s} position={[X(f, 0.35), y(0.35) + 0.02, s * f.B * 0.36]}><boxGeometry args={[f.L * 0.32, 0.03, f.B * 0.16]} />{m("#2a2f36", 0.9, 0)}</mesh>)}
-      <mesh position={[X(f, 0) - f.L * 0.02, f.T * 0.9, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[f.D * 0.12, f.D * 0.16, f.L * 0.06, 14]} />{m("#3a3f46", 0.3, 0.8)}</mesh>
+      {!omitPropulsion && <mesh position={[X(f, 0) - f.L * 0.02, f.T * 0.9, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[f.D * 0.12, f.D * 0.16, f.L * 0.06, 14]} />{m("#3a3f46", 0.3, 0.8)}</mesh>}
       {[1, -1].map((s) => { const p = pt(f, 0.55, 0.55, s); return <mesh key={s} position={[p[0], p[1], p[2] + s * 0.01]} rotation={[0, s > 0 ? 0 : Math.PI, 0]}><planeGeometry args={[f.L * 0.4, f.D * 0.12]} />{bp ? WIRE : <meshBasicMaterial color="#4fd8ff" side={THREE.DoubleSide} />}</mesh>; })}
     </>
   );

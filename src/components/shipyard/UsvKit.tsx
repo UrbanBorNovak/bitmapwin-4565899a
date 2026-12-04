@@ -11,7 +11,7 @@ export function usvPalette() {
 }
 
 /** Concept interfaces and equipment only: no tolerances, fastener sizing or autonomous control. */
-export function UsvKit({ f, section, bp, config }: { f: Frame; section: UsvSection; bp: boolean; config: UsvConfig }) {
+export function UsvKit({ f, section, bp, config, jointsVisible = true, propulsionVisible = true }: { f: Frame; section: UsvSection; bp: boolean; config: UsvConfig; jointsVisible?: boolean; propulsionVisible?: boolean }) {
   const c = useMemo(usvPalette, []);
   const x = (u: number) => (u - 0.5) * f.L;
   const y = (u: number) => f.D + sheer(u, f.D);
@@ -25,7 +25,7 @@ export function UsvKit({ f, section, bp, config }: { f: Frame; section: UsvSecti
     return { u, shape: new THREE.Shape(points), outline: points.map((p) => new THREE.Vector3(x(u), p.y, p.x)) };
   }), [f, section]);
   return <>
-    {joints.map(({ u, shape, outline }) => <group key={u}>
+    {jointsVisible && joints.map(({ u, shape, outline }) => <group key={u}>
       <mesh position={[x(u), 0, 0]} rotation={[0, -Math.PI / 2, 0]}><shapeGeometry args={[shape]} />{mat(c.deck)}</mesh>
       <lineLoop><bufferGeometry attach="geometry" onUpdate={(g) => g.setFromPoints(outline)} /><lineBasicMaterial color={c.joint} /></lineLoop>
       {[-1, 1].flatMap((side) => [0.3, 0.65, 0.9].map((z) => {
@@ -60,7 +60,7 @@ export function UsvKit({ f, section, bp, config }: { f: Frame; section: UsvSecti
     {section.id === "stern" && <>
       {box([x(0.14), y(0.14) + f.s * 0.04, 0], [f.L * 0.16, f.s * 0.08, f.B * 0.55], c.deck)}
       {box([x(0.18), y(0.18) + f.s * 0.1, f.B * 0.22], [f.s * 0.08, f.s * 0.09, f.s * 0.08], c.joint)}
-      {config.propulsion === "waterjets" ? [-1, 1].map((side) => <group key={side} position={[x(0), f.T * 0.7, side * f.B * 0.19]}>
+      {propulsionVisible && (config.propulsion === "waterjets" ? [-1, 1].map((side) => <group key={side} position={[x(0), f.T * 0.7, side * f.B * 0.19]}>
         <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[f.s * 0.16, f.s * 0.12, f.s * 0.5, 24, 1, true]} />{mat(c.metal)}</mesh>
         <mesh position={[-f.s * 0.26, 0, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[f.s * 0.14, f.s * 0.025, 8, 24]} />{mat(c.joint)}</mesh>
         {box([f.s * 0.25, -f.T * 0.4, 0], [f.s * 0.6, f.s * 0.05, f.s * 0.25], c.solar)}
@@ -72,7 +72,7 @@ export function UsvKit({ f, section, bp, config }: { f: Frame; section: UsvSecti
           {config.propulsion === "nozzles" && <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[f.s * 0.21, f.s * 0.21, f.s * 0.27, 24, 1, true]} />{mat(c.shell)}</mesh>}
           {[0, 1, 2].map((i) => <mesh key={i} rotation={[i * Math.PI * 2 / 3, 0, 0]} position={[0, 0, 0]}><boxGeometry args={[f.s * 0.02, f.s * 0.3, f.s * 0.04]} />{mat(c.metal)}</mesh>)}
         </group>
-      </group>)}
+      </group>))}
     </>}
   </>;
 }
