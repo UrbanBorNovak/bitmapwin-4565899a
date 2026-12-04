@@ -17,7 +17,7 @@ import { BayEquipment, FleetPropulsion, SectionJoint } from "./ModularKit";
 import { SectionOutfit } from "./SectionOutfit";
 
 type Mode = "blueprint" | "solid" | "sea";
-const U = 30; // studio units for every LOA: big and small ships fill the frame
+export const U = 30; // studio units for every LOA: big and small ships fill the frame
 const NU = 96, NV = 40;
 
 function paint(h: Hull) {
@@ -335,7 +335,7 @@ function Ocean() {
 }
 const swell = (x: number, z: number, t: number) => 0.35 * Math.sin(x * 0.12 + t * 0.9) + 0.18 * Math.sin((x * 0.6 + z) * 0.2 - t * 1.3) + 0.08 * Math.sin(z * 0.5 + t * 2.1);
 
-function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: boolean }) {
+export function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; exploded: boolean }) {
   const h = normalizeHull(hull);
   const key = [h.loa, h.beam, h.depth, h.draft, h.cb, h.keel, h.type].join("|");
   const c = useMemo(usvPalette, []);

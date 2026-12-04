@@ -341,6 +341,8 @@ import { myWalletLinksQuery } from "@/lib/wallet-links";
 import { PARTY_CHAT_MAX_LENGTH, PARTY_MAX_MEMBERS, useMapParty } from "@/lib/map-party";
 import { Primitive } from "./game/Primitive";
 import { RideModel } from "@/components/game/RideModel";
+import { ShipyardRideModel } from "@/components/game/ShipyardRideModel";
+import { SHIPYARD_RIDE_ID, loadTestVessel, shipyardRide, takePendingLaunch } from "@/lib/shipyard-sail";
 import { Minimap } from "@/components/game/Minimap";
 import { DriveBlur } from "@/components/game/DriveBlur";
 import { DamageVeil } from "@/components/game/DamageVeil";
@@ -381,6 +383,7 @@ import {
   rideGun,
   stopDriving,
   selectRide,
+  setCustomRide,
   subscribeVehicle,
   toggleDriving,
   vehicle,
@@ -3310,7 +3313,11 @@ const WorldScene = memo(function WorldScene({
       <SelfBeacon pose={pose} bitcoin={colors.bitcoin} wide={cameraMode === "map"} />
       {cameraMode !== "map" && (driving || vehicle.placed) && !rideIsWorn(ride.id) ? (
         <Suspense fallback={null}>
-          <RideModel key={ride.id} unit={AVATAR_U} pose={pose} driving={driving} ride={ride} />
+          {ride.procedural === "shipyard" ? (
+            <ShipyardTestVessel ride={ride} pose={pose} driving={driving} />
+          ) : (
+            <RideModel key={ride.id} unit={AVATAR_U} pose={pose} driving={driving} ride={ride} />
+          )}
         </Suspense>
       ) : null}
 
@@ -3378,6 +3385,11 @@ const WorldScene = memo(function WorldScene({
     </>
   );
 });
+
+function ShipyardTestVessel({ ride, pose, driving }: { ride: RideSpec; pose: React.RefObject<SelfPose>; driving: boolean }) {
+  const hull = useMemo(() => loadTestVessel(), [ride]);
+  return hull ? <ShipyardRideModel unit={AVATAR_U} pose={pose} driving={driving} ride={ride} hull={hull} /> : null;
+}
 
 function BitmapWorld3DInner({
   tipHeight,
@@ -3843,6 +3855,40 @@ function BitmapWorld3DInner({
   const [chatMode, setChatMode] = useState<"world" | "party">("world");
 
   const pose = useRef<SelfPose>(createPlayerState(0, CELL, 0));
+  // Shipyard "Test sail": register the saved vessel, and on a fresh launch seat
+  // the player in it on the nearest sea.
+  useEffect(() => {
+    const hull = loadTestVessel();
+    if (!hull) return;
+    setCustomRide(shipyardRide(hull));
+    if (localStorage.getItem("bw-shipyard-testsail-launch") !== "1") return;
+    let frame = 0;
+    const seat = () => {
+      const player = pose.current;
+      if (!player) { frame = requestAnimationFrame(seat); return; }
+      // Consumed only when seating happens, so a remounted effect still launches.
+      if (!takePendingLaunch()) return;
+      const { sea } = nearestSea(player.x, player.z);
+      player.x = sea.x;
+      player.z = sea.z;
+      if (isDriving()) toggleDriving(player.x, player.z, player.yaw);
+      selectRide(SHIPYARD_RIDE_ID);
+      toggleDriving(player.x, player.z, player.yaw);
+    };
+    // Seat only once the scene has placed the player, so spawn doesn't move us back ashore.
+    let timer = 0;
+    let done = false;
+    const ready = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(fallback);
+      timer = window.setTimeout(seat, 600);
+    };
+    // The ready event may already have fired; fall back to a short delay.
+    const fallback = window.setTimeout(ready, 5000);
+    window.addEventListener(OASIS_SCENE_READY_EVENT, ready, { once: true });
+    return () => { window.removeEventListener(OASIS_SCENE_READY_EVENT, ready); window.clearTimeout(timer); window.clearTimeout(fallback); cancelAnimationFrame(frame); };
+  }, []);
   /** the 3D view itself — shaken when you take a hit */
   const viewShake = useRef<HTMLDivElement>(null);
   /** where the last respawn put you — shown briefly in the HUD */

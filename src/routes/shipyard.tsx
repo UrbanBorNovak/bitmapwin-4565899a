@@ -1,6 +1,7 @@
-import { createFileRoute, ClientOnly } from "@tanstack/react-router";
+import { createFileRoute, ClientOnly, useNavigate } from "@tanstack/react-router";
+import { queueTestSail } from "@/lib/shipyard-sail";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Anchor, Copy, Download, Shuffle, Upload } from "lucide-react";
+import { Anchor, Copy, Sailboat, Download, Shuffle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { PerformancePanel } from "@/components/shipyard/PerformancePanel";
 import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
@@ -66,6 +67,8 @@ function ShipyardPage() {
   const [hull, setHull] = useState<Hull>(() => ARCHETYPES.find((h) => h.name === "Satoshi Galleon") ?? hullFromHeight(840000));
   const [mode, setMode] = useState<"blueprint" | "solid" | "sea">("solid");
   const [exploded, setExploded] = useState(false);
+  const navigate = useNavigate();
+  const testSail = () => { queueTestSail(hull); navigate({ to: "/oasis" }); };
   const [seedInput, setSeedInput] = useState("840000");
   const [importText, setImportText] = useState("");
   const hs = useMemo(() => hydrostatics(hull), [hull]);
@@ -146,6 +149,7 @@ function ShipyardPage() {
           <div className="absolute bottom-3 right-3 flex gap-1" role="group" aria-label="Module inspection">
             <Button size="sm" variant={exploded && mode !== "sea" ? "outline" : "default"} aria-pressed={!exploded || mode === "sea"} onClick={() => setExploded(false)}>Assembled</Button>
             <Button size="sm" variant={exploded && mode !== "sea" ? "default" : "outline"} aria-pressed={exploded && mode !== "sea"} disabled={mode === "sea"} onClick={() => setExploded(true)}>Exploded</Button>
+            <Button size="sm" variant="outline" onClick={testSail}><Sailboat className="size-4" /> Test sail in Oasis</Button>
           </div>
         </div>
 

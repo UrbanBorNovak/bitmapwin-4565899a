@@ -60,6 +60,8 @@ export type RideSpec = {
   armor: number;
   /** fraction of hull damage that reaches the occupant */
   occupantExposure: number;
+  /** drawn from local design data instead of an inscription (Shipyard test sail) */
+  procedural?: "shipyard";
 };
 
 /** on-chain GLB inscription of the Tesla Cybertruck model */
@@ -412,6 +414,14 @@ export function selectRide(id: string) {
   if (vehicle.rideId === id) return;
   vehicle.rideId = id;
   vehicle.rush = 0;
+  emit();
+}
+
+/** Adds or replaces a device-local ride (Shipyard test vessel) in the ride list. */
+export function setCustomRide(spec: RideSpec) {
+  const at = RIDES.findIndex((ride) => ride.id === spec.id);
+  if (at >= 0) RIDES[at] = spec;
+  else RIDES.push(spec);
   emit();
 }
 

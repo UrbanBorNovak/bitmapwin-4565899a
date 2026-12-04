@@ -303,7 +303,7 @@ export function ModernInventory({ who, character }: { who: string; character: Ch
             <Shapes className="size-3.5" /> RIDES — ON-CHAIN
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {RIDES.map((ride) => (
+            {RIDES.filter((ride) => !ride.procedural).map((ride) => (
               <a
                 key={ride.id}
                 href={ordContentUrl(ride.inscription)}
