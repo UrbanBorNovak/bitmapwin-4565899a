@@ -1,5 +1,9 @@
 # Roadmap
 
+## Oasis MMO interface
+- [ ] Unify character status, target, action bar, chat and objective rail; clear competing floating overlays without changing rewards or ownership.
+- [ ] Verify desktop, enlarged-page and phone layouts and existing controls in the live world.
+
 ## Shipyard watertight prototype exports
 - [x] Generate closed hull and three section STL solids from physical hull offsets, with scale, bounds and topology checks across all 14 archetypes.
 - [x] Add printer-envelope controls; verify real USV/carrier downloads with independent connected-solid validation and desktop/mobile layout. Excludes hollow shells, engineered joints and equipment fabrication; physical printing remains untested.

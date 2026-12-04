@@ -2048,3 +2048,101 @@
 .regal-search { border-radius: 2px; background: linear-gradient(180deg, color-mix(in oklab, var(--regal-paper) 7%, transparent), color-mix(in oklab, var(--regal-ink) 82%, transparent)); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--regal-paper) 18%, transparent), 0 18px 40px -18px var(--regal-ink); }
 .regal-search:focus-within { box-shadow: inset 0 1px 0 color-mix(in oklab, var(--regal-paper) 18%, transparent), 0 0 24px -6px var(--regal-gold); }
 @media (prefers-reduced-motion: reduce) { .regal-hero-snow { display: none; } .regal-hero-aurora, .regal-button-glow { animation: none; } }
+
+/* Oasis MMO chrome: scoped so the world stays legible in either site theme. */
+:root {
+  --mmo-panel: oklch(0.15 0.008 215);
+  --mmo-raised: oklch(0.21 0.01 215);
+  --mmo-ink: oklch(0.94 0.006 215);
+  --mmo-muted: oklch(0.7 0.012 215);
+  --mmo-line: oklch(0.37 0.024 215);
+  --mmo-shadow: 0 4px 18px color-mix(in oklab, var(--mmo-panel) 55%, transparent);
+}
+.oasis-mmo {
+  --background: var(--mmo-panel); --card: var(--mmo-panel);
+  --foreground: var(--mmo-ink); --muted-foreground: var(--mmo-muted);
+  --border: var(--mmo-line); --surface: var(--mmo-raised);
+  --accent: var(--mmo-raised); --accent-foreground: var(--mmo-ink);
+  --signal: oklch(0.82 0.12 205);
+  --secondary: var(--mmo-raised); --secondary-foreground: var(--mmo-ink);
+  color: var(--foreground);
+}
+.oasis-mmo .oasis-storybook { container: mmo-world / size; min-height: 520px; }
+.mmo-window {
+  border: 1px solid var(--mmo-line); border-radius: 3px;
+  background: color-mix(in oklab, var(--mmo-panel) 94%, transparent);
+  color: var(--mmo-ink); box-shadow: var(--mmo-shadow), inset 0 1px 0 color-mix(in oklab, var(--mmo-ink) 9%, transparent);
+  backdrop-filter: blur(8px); letter-spacing: 0;
+}
+.oasis-mmo .hud-panel { opacity: 1; background: color-mix(in oklab, var(--mmo-panel) 94%, transparent); border: 1px solid var(--mmo-line); box-shadow: var(--mmo-shadow); }
+.oasis-mmo .hud-panel::before, .oasis-mmo .hud-panel::after { display: none; }
+.oasis-mmo .hud-vignette { opacity: .35; }
+.oasis-mmo .mmo-character { width: 252px; border-top: 2px solid var(--bitcoin); }
+.mmo-brand { display: flex; justify-content: space-between; font: 600 10px var(--font-display); margin-bottom: 4px; }
+.mmo-vitals { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--mmo-line); font: 9px var(--font-mono); }
+.mmo-vitals > div:first-child { font-size: 8px; }
+.mmo-vitals .h-2\.5 { height: 7px; }
+.mmo-objectives { position: absolute; right: 12px; top: 112px; z-index: 45; width: 220px; overflow: hidden; }
+.mmo-section-heading { height: 32px; border-bottom: 1px solid var(--mmo-line); padding: 0 10px; color: var(--signal); font: 600 11px var(--font-display); }
+.mmo-objective-content { max-height: max(90px, calc(100cqh - 260px)); overflow-y: auto; }
+.mmo-objective-item { padding: 12px; font: 10px/1.7 var(--font-mono); }
+.mmo-objective-item + .mmo-objective-item { border-top: 1px solid var(--mmo-line); }
+.mmo-objective-item .hud-telemetry-title { display: block; margin-bottom: 4px; }
+.mmo-land { max-width: 252px; }
+.mmo-actionbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: calc(100% - 24px); }
+.mmo-skills { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px; padding: 5px; width: max-content; max-width: 100%; }
+.mmo-skills .mmo-skill { width: 40px; height: 44px; flex-shrink: 0; border-radius: 2px; background: var(--mmo-raised); }
+.mmo-skills .mmo-skill > span:last-child { font-size: 7px; bottom: 2px; }
+.mmo-shortcuts { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 3px 6px; max-width: 100%; }
+.mmo-shortcuts button, .mmo-shortcuts a { width: 32px !important; height: 30px !important; min-width: 0; padding: 5px; border-radius: 2px; }
+.mmo-shortcuts svg { width: 15px; height: 15px; }
+.mmo-chat-dock { bottom: 12px; left: 12px; max-width: min(330px, calc(100% - 24px)); }
+.mmo-chat-dock button { height: 30px; padding: 4px 8px; font-size: 9px; letter-spacing: 0; }
+.mmo-chat-open { bottom: 124px; width: 330px; max-height: calc(100% - 310px); }
+.oasis-mmo .mmo-world-chat { max-height: calc(100% - 310px); overflow: auto; }
+.oasis-mmo .mmo-world-chat:has(~ .mmo-chat-open), .oasis-mmo:has(.mmo-world-chat) .mmo-chat-open { display: none; }
+.oasis-mmo .mmo-voxel { bottom: 122px; }
+.oasis-mmo .mmo-voxel > button { height: 25px; font-size: 9px; }
+.oasis-mmo .mmo-voxel:has(> button:first-child) { left: auto; right: 12px; bottom: 12px; transform: none; }
+.oasis-mmo .mmo-quest-launch:has(.mmo-journal) { z-index: 98; }
+.oasis-mmo:has(.mmo-journal) .mmo-objectives { visibility: hidden; }
+.oasis-mmo [aria-label="Land builder"] { top: 180px; max-width: calc(100% - 560px); flex-wrap: wrap; }
+.oasis-mmo .oasis-page-tools { gap: 4px; padding: 4px 0; }
+.oasis-mmo .oasis-page-tools .hud-panel { height: 32px; }
+.bit-transit-oasis { display: none; }
+.mmo-lottery { display: none; }
+body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
+.oasis-cinematic .mmo-window, .oasis-cinematic .mmo-voxel, .oasis-cinematic .mmo-quest-launch { opacity: 0; pointer-events: none; }
+@container mmo-world (max-width: 1000px) {
+  .mmo-chat-dock:not(.mmo-chat-open) { bottom: 124px; }
+  .mmo-ride-status { max-width: 230px !important; }
+}
+@container mmo-world (max-width: 700px) {
+  .oasis-mmo .mmo-character { width: 210px; }
+  .mmo-land { display: none; }
+  .mmo-objectives { width: 185px; }
+  .mmo-target { top: 174px; width: 220px; }
+  .mmo-chat-open, .oasis-mmo .mmo-world-chat { max-height: calc(100% - 340px); }
+  .oasis-mmo [aria-label="Land builder"] { top: 220px; max-width: calc(100% - 24px); }
+}
+@container mmo-world (max-width: 520px) {
+  .oasis-mmo .mmo-character { width: 190px; padding: 8px; }
+  .mmo-character .hud-live { font-size: 8px; }
+  .mmo-character .mmo-vitals { font-size: 8px; }
+  .mmo-objectives { top: 174px; width: 160px; }
+  .mmo-objective-item { font-size: 9px; padding: 8px; }
+  .mmo-target { top: 174px; left: 12px; transform: none; width: 180px; }
+  .mmo-skills { gap: 3px; flex-wrap: wrap; width: 100%; }
+  .mmo-skills .mmo-skill { width: 31px; height: 42px; }
+  .mmo-shortcuts { flex-wrap: wrap; }
+  .mmo-shortcuts button, .mmo-shortcuts a { width: 28px !important; }
+  .mmo-chat-dock:not(.mmo-chat-open) { bottom: 132px; }
+  .mmo-actionbar { width: calc(100% - 24px); }
+  .mmo-voxel:has(> button:first-child) { bottom: 132px !important; }
+  .oasis-mmo .mmo-world-chat, .mmo-chat-open { left: 12px; right: 12px; bottom: 148px; width: auto; max-width: none; }
+}
+.oasis-touch-world .mmo-actionbar { bottom: var(--oasis-touch-reserve); }
+.oasis-touch-world .mmo-chat-dock:not(.mmo-chat-open), .oasis-touch-world .mmo-voxel:has(> button:first-child) { bottom: calc(var(--oasis-touch-reserve) + 115px) !important; }
+.oasis-touch-world .mmo-chat-open, .oasis-touch-world .mmo-world-chat { bottom: calc(var(--oasis-touch-reserve) + 115px); max-height: calc(100% - var(--oasis-touch-reserve) - 300px); }
+.oasis-touch-world .mmo-objective-content { max-height: max(70px, calc(100cqh - var(--oasis-touch-reserve) - 310px)); }
+@media (prefers-reduced-motion: reduce) { .oasis-mmo *, .oasis-mmo *::before, .oasis-mmo *::after { transition-duration: 0ms !important; } }

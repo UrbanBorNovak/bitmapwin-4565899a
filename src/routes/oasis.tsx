@@ -166,7 +166,7 @@ function OasisPage() {
         ref={shellRef}
         data-tour="map-world"
         style={modStyle(mod)}
-        className={`oasis-modded oasis-retro relative min-w-0 ${fullscreen ? "oasis-fs" : ""} ${fallbackFs ? "oasis-fs-fallback" : ""} ${cinematic ? "oasis-cinematic" : ""}`}
+        className={`oasis-modded oasis-mmo relative min-w-0 ${fullscreen ? "oasis-fs" : ""} ${fallbackFs ? "oasis-fs-fallback" : ""} ${cinematic ? "oasis-cinematic" : ""}`}
       >
         {entry?.scope !== scope ? <OasisBootScreen /> : !entered ? (
           <OasisEntry key={scope} onEnter={() => setEntry({ scope, entered: true })} />

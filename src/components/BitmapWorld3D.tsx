@@ -36,6 +36,8 @@ import {
 } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { ClassSkillBar } from "@/components/game/ClassSkillBar";
+import { OasisObjectiveDock } from "@/components/game/OasisObjectiveDock";
 import { MmoPlayerHud, MmoTargeting3D, MmoTargetHud } from "@/components/game/MmoTargeting";
 import { mmoPlayer } from "@/lib/mmo-combat";
 import { mmoTarget, pickAt, setTarget as setMmoTarget } from "@/lib/mmo-target";
@@ -205,7 +207,6 @@ import { WorldDepthLayers } from "@/components/game/WorldDepthLayers";
 import { WorldAtmosphere } from "@/components/game/WorldAtmosphere";
 import { WeatherLighting, WorldWeather } from "@/components/game/WorldWeather";
 import { LandPerksHud } from "@/components/game/LandPerksHud";
-import { HuntPanel } from "@/components/codex/HuntPanel";
 import { OasisDiscovery } from "@/components/game/OasisDiscovery";
 import { GuardianEncounterHud } from "@/components/game/GuardianEncounterHud";
 import { strideJump, strideSpeed, mountSpeed, mountJump } from "@/lib/guardian-encounter";
@@ -4536,13 +4537,13 @@ function BitmapWorld3DInner({
         {/* A soft frame around the screen: darkened corners and a thin lit edge,
             so the readouts sit inside a cockpit instead of floating loose. */}
         {exploring ? <div className="hud-vignette" aria-hidden="true" /> : null}
-        {exploring ? <OasisChatDock cursors={cursors} compact={touchDevice} /> : null}
+        {exploring ? <OasisChatDock cursors={cursors} compact={touchDevice} auxiliary /> : null}
         {/* Controls sit on the world itself, not stacked above it. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-40 p-2">
           {exploring ? (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-1 py-1 font-mono">
-              <div className="oasis-identity pointer-events-auto min-w-0 w-fit max-w-full border-l-2 border-signal bg-background/65 px-3 py-2 backdrop-blur-md">
-                <div className="display text-base text-foreground md:text-lg">THE OASIS <span className="text-signal">// LIVE</span></div>
+              <div className="oasis-identity mmo-character mmo-window pointer-events-auto min-w-0 w-fit max-w-full px-3 py-2">
+                <div className="mmo-brand">THE OASIS <span className="text-signal">· LIVE</span></div>
                 <div className="hud-live text-[9px]" data-no-translate>
                   {readout.height.toLocaleString("en-US")}.BITMAP
                   {bits.today > 0 ? ` · ${bits.today} BIT TODAY` : ""}
@@ -4570,7 +4571,8 @@ function BitmapWorld3DInner({
                     {MEMBER_TITLE}
                   </div>
                 ) : null}
-                {!touchDevice || utilityOpen ? <OasisOnlinePanel online={cursors.length + 1} /> : null}
+                <MmoPlayerHud inline />
+                {utilityOpen ? <OasisOnlinePanel online={cursors.length + 1} /> : null}
 
 
               </div>
@@ -5062,7 +5064,7 @@ function BitmapWorld3DInner({
         ) : null}
 
         <OasisLoading />
-        {cameraMode !== "map" ? <><MmoTargetHud /><MmoPlayerHud /></> : null}
+        {cameraMode !== "map" ? <MmoTargetHud /> : null}
         {contextLost ? <button type="button" className="hud-panel absolute inset-x-4 top-1/2 z-[80] mx-auto w-fit -translate-y-1/2 border-bitcoin px-4 py-3 font-mono text-xs text-bitcoin" onClick={() => window.location.reload()}>GRAPHICS CONTEXT LOST — TAP TO RELOAD</button> : null}
 
         {/* THE OASIS SCORE — synthesised locally, so it costs nothing to stream. */}
@@ -5210,9 +5212,9 @@ function BitmapWorld3DInner({
 
         {/* THE LAND YOU STAND ON — landscape and the perks it is granting. */}
         {exploring && (!touchDevice || utilityOpen) && !inventoryOpen && !buildOpen && !mapOpen ? <LandPerksHud /> : null}
-        {exploring && (!touchDevice || utilityOpen) && !inventoryOpen && !buildOpen && !mapOpen ? <HuntPanel compact /> : null}
+        {exploring && !inventoryOpen && !buildOpen && !mapOpen && !utilityOpen ? <OasisObjectiveDock /> : null}
         {exploring && !inventoryOpen && !buildOpen && !mapOpen ? <GuardianEncounterHud /> : null}
-        {exploring ? <OasisDiscovery pose={pose} unit={AVATAR_U} showTracker={!inventoryOpen && !buildOpen && !mapOpen} /> : null}
+        {exploring ? <OasisDiscovery pose={pose} unit={AVATAR_U} showTracker={false} /> : null}
         {exploring && !inventoryOpen && !buildOpen && !mapOpen ? <AirdropHud pose={pose} unit={AVATAR_U} block={tipHeight} /> : null}
 
         {/* THE SHADOW VAULT — the sealed chamber behind an obsidian archway. */}
@@ -5244,7 +5246,7 @@ function BitmapWorld3DInner({
         ) : null}
         </div>
 
-        {exploring && !touchDevice ? (
+        {exploring && !touchDevice && (utilityOpen || buildOpen) ? (
           <LandBuilderBar
             height={readout.height}
             getPose={() => ({ x: pose.current.x, z: pose.current.z, yaw: pose.current.yaw })}
@@ -5412,7 +5414,7 @@ function BitmapWorld3DInner({
         {/* Health stays out of sight until damage or death makes it important. */}
         {(!exploring || hp < MAX_HP || driving || respawnNote || attackTarget) ? <div
           data-no-translate
-          className="hud-panel pointer-events-none absolute left-3 top-[9.5rem] z-30 flex max-w-[min(340px,calc(100%-1.5rem))] flex-col gap-1 px-2 py-1.5 font-mono text-[10px] md:top-auto md:bottom-[4.5rem]"
+          className="mmo-ride-status mmo-window pointer-events-none absolute left-3 top-72 z-30 flex max-w-[min(340px,calc(100%-1.5rem))] flex-col gap-1 px-2 py-1.5 font-mono text-[10px]"
         >
           <span className="flex items-center gap-2">
             <span>HP</span>
@@ -5696,7 +5698,7 @@ function BitmapWorld3DInner({
         ) : null}
 
         {/* Talk while you explore — ephemeral world chat with speech bubbles over avatars. */}
-        {chatOpen ? <div className="absolute inset-x-3 bottom-16 z-40 mx-auto flex w-[min(520px,calc(100%-1.5rem))] flex-col gap-1 border border-bitcoin bg-background/95 p-2 shadow-[6px_6px_0_var(--bitcoin)]">
+        {chatOpen ? <div className="mmo-world-chat mmo-window absolute bottom-32 left-3 z-[97] flex w-[min(360px,calc(100%-1.5rem))] flex-col gap-1 p-2">
           <div className="flex items-center justify-between gap-2">
             <span className="label text-bitcoin">OASIS CHAT</span>
             <Button type="button" variant="ghost" size="icon" aria-label="Close chat" onClick={() => setChatOpen(false)}>
@@ -5767,7 +5769,10 @@ function BitmapWorld3DInner({
         </div> : null}
 
         {exploring && !inventoryOpen && !buildOpen && !mapOpen && !chatOpen ? (
-          <div className="oasis-nav-dock pointer-events-none absolute inset-x-0 bottom-[14rem] z-50 flex items-center justify-between gap-1 px-3 md:bottom-4 md:px-8">
+          <ClassSkillBar docked>
+            <HudIconButton large label="Inventory (I)" icon={<Package />} onClick={() => setInventoryOpen(true)} />
+            <HudIconButton large label={driving ? "Leave vessel" : "Board ride"} icon={<Car />} onClick={toggleTruck} />
+            <HudIconButton large label="Build" icon={<Hammer />} onClick={() => setBuildOpen(true)} />
             <HudIconButton large label="Map (M)" icon={<MapIcon />} onClick={() => setMapOpen(true)} />
             <HudIconButton
               large
@@ -5791,8 +5796,8 @@ function BitmapWorld3DInner({
               onClick={toggleMusic}
             />
             <HudIconLink label="Ranks — progression, PvP and clans" icon={<Trophy />} href="/ranks" external /></div>
-            <QualityHud touch={touchDevice} />
-          </div>
+            {utilityOpen ? <QualityHud touch={touchDevice} /> : null}
+          </ClassSkillBar>
         ) : null}
 
         <GraphicsDebug />

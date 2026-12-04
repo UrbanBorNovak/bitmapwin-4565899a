@@ -3,6 +3,8 @@
  * the wrist-com, a free-question line, and the quest log with BIT claims.
  */
 import { useEffect, useState, type MutableRefObject } from "react";
+import { Button } from "@/components/ui/button";
+import { ScrollText, Volume2, VolumeX, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { TracyCom } from "@/components/game/TracyCom";
 import { SealedRelicsPanel } from "@/components/shadow/SealedRelicsPanel";
@@ -95,6 +97,7 @@ export function OasisQuests({ pose, hidden }: { pose: MutableRefObject<Pose>; hi
       const k = e.key.toLowerCase();
       if (k === "q" && !talking && nearId) { const npc = npcById(nearId); if (npc) setTalking({ npc, n: Date.now() }); }
       if (k === "b") setLogOpen((o) => !o);
+      if (k === "escape") setLogOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -170,13 +173,14 @@ export function OasisQuests({ pose, hidden }: { pose: MutableRefObject<Pose>; hi
 
       {note ? <div className="glass-panel pointer-events-none absolute left-1/2 top-24 z-[88] -translate-x-1/2 rounded-full border border-primary/50 px-4 py-1.5 font-mono text-[11px] tracking-widest text-primary">{note}</div> : null}
 
-      <div className="pointer-events-auto absolute left-3 top-1/2 z-[84] -translate-y-1/2 font-mono">
-        <div className="flex gap-1">
-          <button type="button" onClick={() => setLogOpen((o) => !o)} className="glass-panel rounded-full border border-border px-3 py-1 text-[11px] tracking-widest text-signal">[B] QUESTS</button>
-          <button type="button" aria-label={muted ? "Unmute voices" : "Mute voices"} onClick={() => { voice.setMuted(!muted); setMuted(!muted); }} className="glass-panel rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground">{muted ? "VOICE OFF" : "VOICE ON"}</button>
+      <div className="mmo-quest-launch pointer-events-auto absolute right-3 top-16 z-[84] font-mono">
+        <div className="mmo-window flex items-center gap-1 p-1">
+          <Button variant="ghost" size="sm" aria-expanded={logOpen} onClick={() => setLogOpen((o) => !o)} className="h-7 gap-2 text-[10px] text-signal"><ScrollText className="size-3.5" /> Journal <span className="text-muted-foreground">B</span></Button>
+          <Button variant="ghost" size="icon" title={muted ? "Unmute voices" : "Mute voices"} aria-label={muted ? "Unmute voices" : "Mute voices"} onClick={() => { voice.setMuted(!muted); setMuted(!muted); }} className="size-7 text-muted-foreground">{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}</Button>
         </div>
         {logOpen ? (
-          <div data-testid="quest-log" className="glass-panel mt-2 max-h-[min(60vh,560px)] w-[min(300px,80vw)] space-y-3 overflow-y-auto overscroll-contain rounded-[14px] border border-border p-3">
+          <div role="region" aria-label="Quest journal" data-testid="quest-log" className="mmo-journal mmo-window mt-2 max-h-[min(60vh,560px)] w-[min(300px,80vw)] space-y-3 overflow-y-auto overscroll-contain p-3">
+            <div className="flex items-center justify-between"><span className="text-signal">QUEST JOURNAL</span><Button variant="ghost" size="icon" className="size-6" aria-label="Close quest journal" onClick={() => setLogOpen(false)}><X className="size-3.5" /></Button></div>
             <div>
               <div className="text-[11px] tracking-widest text-signal">WRIST INVENTORY</div>
               {held.length ? (

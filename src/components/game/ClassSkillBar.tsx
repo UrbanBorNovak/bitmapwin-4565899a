@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { castSkill, classById, useOasisClass } from "@/lib/oasis-classes";
 import { touchPad } from "@/lib/touch-input";
 import { mmoPlayer } from "@/lib/mmo-combat";
@@ -11,7 +12,7 @@ import { alive, mmoTarget } from "@/lib/mmo-target";
  */
 type Slot = { key: string; code: string; icon: string; name: string; cd: number; run: () => void; skill?: number };
 
-export function ClassSkillBar() {
+export function ClassSkillBar({ docked = false, children }: { docked?: boolean; children?: ReactNode }) {
   const cls = classById(useOasisClass() ?? "miner");
   const [ready, setReady] = useState<Record<string, number>>({});
   const readyRef = useRef(ready);
@@ -46,7 +47,7 @@ export function ClassSkillBar() {
       },
     })),
     { key: "F5", code: "F5", icon: "⤒", name: "Jump", cd: 0.4, run: () => (touchPad.jump = true) },
-    { key: "F9", code: "F9", icon: "⇥", name: "Blink", cd: 5, run: () => window.dispatchEvent(new Event("oasis:blink")) },
+    ...(!docked ? [{ key: "F9", code: "F9", icon: "⇥", name: "Blink", cd: 5, run: () => window.dispatchEvent(new Event("oasis:blink")) }] : []),
     {
       key: "F6", code: "F6", icon: "⚡", name: "Duel", cd: 1,
       run: () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG", key: "g" })),
@@ -92,15 +93,16 @@ export function ClassSkillBar() {
 
   const now = performance.now();
   return (
-    <div data-no-translate data-embed-pad className="pointer-events-none absolute bottom-3 right-3 z-[95] flex sm:right-auto sm:left-1/2 sm:-translate-x-1/2 max-w-[calc(100%-9.5rem)] sm:max-w-none flex-col items-center gap-1">
+    <div data-no-translate data-embed-pad aria-label="Action shortcuts" className={docked ? "mmo-actionbar pointer-events-none" : "pointer-events-none absolute bottom-3 right-3 z-[95] flex sm:right-auto sm:left-1/2 sm:-translate-x-1/2 max-w-[calc(100%-9.5rem)] sm:max-w-none flex-col items-center gap-1"}>
       {note && <p className="hud-panel px-2 py-0.5 font-mono text-[10px] text-bitcoin">{note}</p>}
-      <div className="hud-panel pointer-events-auto flex flex-wrap justify-end gap-[3px] border-bitcoin/40 p-[3px]">
+      <div className={docked ? "mmo-skills mmo-window pointer-events-auto" : "hud-panel pointer-events-auto flex flex-wrap justify-end gap-[3px] border-bitcoin/40 p-[3px]"}>
         {slots.map((s) => {
           const total = s.cd * 1000;
           const left = Math.max(0, (ready[s.code] ?? 0) - now);
           const pct = total > 0 ? (left / total) * 100 : 0;
           return (
-            <button
+            <Button
+              variant="ghost"
               key={s.code}
               type="button"
               title={`${s.name} (${s.key})`}
@@ -109,7 +111,7 @@ export function ClassSkillBar() {
                 e.preventDefault();
                 fire(s);
               }}
-              className={`relative grid size-9 touch-none select-none place-items-center overflow-hidden border bg-background/70 font-mono sm:size-10 ${
+              className={`mmo-skill relative grid size-9 touch-none select-none place-items-center overflow-hidden border bg-background/70 p-0 font-mono sm:size-10 ${
                 s.skill !== undefined ? "border-bitcoin/60" : "border-border"
               } ${flash === s.code ? "ring-2 ring-signal" : ""} ${(s.code === "F1" && mmoPlayer.autoAttack) || (s.code === "KeyZ" && mmoPlayer.sitting) || (s.code === "KeyX" && mmoPlayer.soulshot) ? "border-primary text-primary" : ""}`}
             >
@@ -129,10 +131,11 @@ export function ClassSkillBar() {
               <span className="absolute inset-x-0 bottom-0 truncate px-0.5 text-center text-[6px] uppercase text-muted-foreground">
                 {s.name}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>
+      {children ? <div className="mmo-shortcuts mmo-window pointer-events-auto">{children}</div> : null}
     </div>
   );
 }

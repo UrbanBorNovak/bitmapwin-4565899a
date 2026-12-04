@@ -14,7 +14,7 @@ export function LandPerksHud() {
   return (
     <div
       data-no-translate
-      className="hud-panel pointer-events-none absolute left-3 bottom-24 z-30 w-[min(15rem,calc(100%-1.5rem))] space-y-1 px-2.5 py-2 font-mono text-[10px]"
+      className="mmo-land mmo-window absolute left-3 top-48 z-30 w-60 space-y-1 px-3 py-2 font-mono text-[10px]"
       aria-label="Land and perks"
     >
       <span className="hud-telemetry-title">{landscape.name}</span>
@@ -22,7 +22,9 @@ export function LandPerksHud() {
         {place.localName} · {place.name}
       </p>
       <p className="tabular-nums text-bitcoin">{height.toLocaleString("en-US")}.BITMAP</p>
-      <ul className="space-y-0.5 pt-1">
+      <details className="pt-1">
+        <summary className="cursor-pointer text-signal">Land effects · {landscape.perks.length}</summary>
+      <ul className="space-y-1 pt-2">
         {landscape.perks.map((perk) => (
           <li key={perk.key}>
             <span className="hud-live">{perk.name}</span>
@@ -30,6 +32,7 @@ export function LandPerksHud() {
           </li>
         ))}
       </ul>
+      </details>
     </div>
   );
 }

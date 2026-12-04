@@ -62,3 +62,5 @@
 - Tools directory JSON-LD derives its ItemList from the rendered TOOLS catalogue; canonical and og:url self-reference /tools. Why: crawlers see the same utilities as visitors without a second maintained catalogue.
 - Oasis character, calling and appearance preferences are device-local and wallet-scoped via oasis-profile-storage; completed profiles bypass setup, legacy preferences migrate once. Why: returning wallets resume without mixing characters or granting ownership.
 - Oasis prioritizes entry and streams detail in cancellable worker chunks. Why: geometry uploads and requests must not block movement.
+
+- Oasis MMO HUD uses scoped mmo tokens and container-sized edge zones; ClassSkillBar mounts once in the world, trackers inline in one objective rail, and global transit/lottery chrome yields to in-world navigation (found keys remain visible). Why: page zoom and independent absolute widgets must never collide with vitals, action shortcuts or touch pads.

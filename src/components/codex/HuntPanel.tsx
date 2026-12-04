@@ -7,7 +7,7 @@ import { useWalletSession } from "@/lib/wallet-session";
 import type { CritterKind } from "@/lib/bestiary";
 
 /** Daily hunt: target, progress, bounty claim. `compact` is the Oasis HUD form. */
-export function HuntPanel({ compact = false }: { compact?: boolean }) {
+export function HuntPanel({ compact = false, inline = false }: { compact?: boolean; inline?: boolean }) {
   const hunt = useHuntQuest();
   const wallet = useWalletSession();
   const claim = useServerFn(claimHuntBountyFn);
@@ -48,7 +48,7 @@ export function HuntPanel({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div data-no-translate className="hud-panel absolute right-3 bottom-24 z-30 w-[min(13rem,calc(100%-1.5rem))] px-2.5 py-2 font-mono text-[10px]" aria-label="Daily hunt">
+      <div data-no-translate className={inline ? "mmo-objective-item" : "hud-panel absolute right-3 bottom-24 z-30 w-[min(13rem,calc(100%-1.5rem))] px-2.5 py-2 font-mono text-[10px]"} aria-label="Daily hunt">
         <span className="hud-telemetry-title">DAILY HUNT</span>
         <p className="text-foreground">{quest.name} · {kills}/{quest.goal}</p>
         {bar}

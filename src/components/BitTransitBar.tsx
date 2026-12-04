@@ -50,7 +50,7 @@ export function BitTransitBar() {
 
   return (
     <nav aria-label="Bit-Transit"
-      className={`fixed left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-stretch rounded border border-border bg-background/80 p-1 font-mono shadow-lg backdrop-blur-md ${oasis ? "top-16" : "bottom-4"}`}>
+      className={`bit-transit ${oasis ? "bit-transit-oasis" : ""} fixed left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-stretch rounded border border-border bg-background/80 p-1 font-mono shadow-lg backdrop-blur-md ${oasis ? "top-16" : "bottom-4"}`}>
       {TRANSIT_STOPS.map((s, i) => {
         const active = path === s.to || path.startsWith(s.to + "/");
         return (

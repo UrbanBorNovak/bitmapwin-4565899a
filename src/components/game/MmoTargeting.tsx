@@ -158,12 +158,12 @@ function Bar({ label, value, max, cls }: { label: string; value: number; max: nu
 }
 
 /** Top-left status window: level, CP / HP / MP and stance. */
-export function MmoPlayerHud() {
+export function MmoPlayerHud({ inline = false }: { inline?: boolean }) {
   useTicker(200);
   const v = mmoPlayer.vitals;
   const combat = mmoPlayer.autoAttack || performance.now() < mmoPlayer.inCombatUntil;
   return (
-    <div className="hud-panel pointer-events-none absolute left-[calc(50%-23rem)] top-16 z-[60] w-56 px-2.5 py-2 font-mono text-[10px]">
+    <div aria-label="Character vitals" className={inline ? "mmo-vitals" : "hud-panel pointer-events-none absolute left-3 top-32 z-[60] w-56 px-2.5 py-2 font-mono text-[10px]"}>
       <div className="mb-1 flex justify-between">
         <span className="text-foreground">LV {v.level}</span>
         <span className={combat ? "text-destructive" : mmoPlayer.sitting ? "text-signal" : "text-muted-foreground"}>
@@ -190,7 +190,7 @@ export function MmoTargetHud() {
   if (!alive(b)) return null;
   const pct = Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100));
   return (
-    <div className="hud-panel pointer-events-auto absolute left-1/2 top-16 z-[60] w-64 -translate-x-1/2 px-3 py-2 font-mono text-[11px]">
+    <div aria-label="Selected target" className="mmo-target mmo-window pointer-events-auto absolute left-1/2 top-3 z-[60] w-64 -translate-x-1/2 px-3 py-2 font-mono text-[11px]">
       <div className="flex items-center justify-between gap-2">
         <span className={b.hostile ? "text-destructive" : "text-signal"}>
           {b.hostile ? "HOSTILE" : "PASSIVE"} · <span className="text-foreground">{b.label.toUpperCase()}</span>
