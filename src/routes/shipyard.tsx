@@ -7,6 +7,7 @@ import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
 import { Button } from "@/components/ui/button";
 import { FleetModulesPanel } from "@/components/shipyard/FleetModulesPanel";
 import { UsvSystemsPanel } from "@/components/shipyard/UsvSystemsPanel";
+import { PrintExportPanel } from "@/components/shipyard/PrintExportPanel";
 import { ARCHETYPES, LIMITS, TYPE_LABEL, VESSEL_TYPES, type VesselType, blueprintJson, hullFromHeight, hydrostatics, normalizeHull, parseBlueprint, type Hull, type KeelForm } from "@/lib/shipyard";
 
 const ShipyardDrydock = lazy(() => import("@/components/shipyard/ShipyardDrydock"));
@@ -165,6 +166,8 @@ function ShipyardPage() {
 
       <FleetModulesPanel hull={hull} onChange={(modules) => set({ modules })} />
       <UsvSystemsPanel hull={hull} hs={hs} onChange={(usv) => set({ usv })} />
+
+      <PrintExportPanel hull={hull} />
 
       <PerformancePanel hull={hull} hs={hs} />
 

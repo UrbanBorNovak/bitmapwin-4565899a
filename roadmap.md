@@ -1,5 +1,9 @@
 # Roadmap
 
+## Shipyard watertight prototype exports
+- [x] Generate closed hull and three section STL solids from physical hull offsets, with scale, bounds and topology checks across all 14 archetypes.
+- [x] Add printer-envelope controls; verify real USV/carrier downloads with independent connected-solid validation and desktop/mobile layout. Excludes hollow shells, engineered joints and equipment fabrication; physical printing remains untested.
+
 ## Shipyard fleet regression checks
 - [x] Exercise naval, merchant, fishing, jet-ski and USV designs with all five propulsion rigs, equipment removal/replacement, budget download/reload and CSV reconciliation; no page exceptions.
 - [x] Fix stale section outlines, automatic-package/bay overlap and missing partial printing costs in CSV; pass 76 tests, inspect desktop/mobile views and confirm a clean preview. Physical fabrication and operational autonomy remain unverified research concepts.
