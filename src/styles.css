@@ -2168,3 +2168,21 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
 .tk-spec { border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; font-family: var(--font-mono, monospace); font-size: 10.5px; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
 .tk-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; border: 2px solid var(--tk-ink); border-radius: 5px; background: var(--bitcoin); color: var(--background); padding: 0 12px; font-size: 13px; font-weight: 700; box-shadow: 2px 2px 0 var(--tk-shadow); }
 @media (prefers-reduced-motion: reduce) { .tk-press, .tk-press:hover, .tk-press:active { transition: none; transform: none; } }
+
+/* Site-wide tactile layer (Jellykit-style): solid ink borders, hard offset shadows,
+   press physics. Scoped to normal pages; the Oasis world and 3D canvases keep their own chrome. */
+.route-stage { --tk-ink: color-mix(in oklab, var(--foreground) 62%, transparent); --tk-shadow: color-mix(in oklab, var(--foreground) 45%, transparent); }
+.route-stage :where(.bg-card.border, .card-soft, article.border, section.border, [class*="glass"].border):not(:where(.oasis-mmo *, canvas, .tk-card)) {
+  border-width: 2px; border-color: var(--tk-ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--tk-shadow);
+}
+.route-stage :where(a.border, button.border, a[class*=" border "], button[class*=" border "]):not(:where(.oasis-mmo *, .tk-rail-item, .tk-icon-btn)) {
+  border-width: 2px; border-radius: 5px; box-shadow: 2px 2px 0 var(--tk-shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+.route-stage :where(a.border, button.border):not(:where(.oasis-mmo *, :disabled)):hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--tk-shadow); }
+.route-stage :where(a.border, button.border):not(:where(.oasis-mmo *, :disabled)):active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--tk-shadow); }
+.route-stage :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(:where(.oasis-mmo *)) {
+  border-width: 2px; border-color: var(--tk-ink); border-radius: 5px; box-shadow: 2px 2px 0 var(--tk-shadow);
+}
+.route-stage :where(input, textarea, select):focus-visible { border-color: var(--signal); outline: none; }
+@media (prefers-reduced-motion: reduce) { .route-stage :where(a.border, button.border) { transition: none; transform: none !important; } }
