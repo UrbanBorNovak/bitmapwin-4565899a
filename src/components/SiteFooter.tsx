@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
+import { LABS } from "@/lib/site-directory";
 
 // Five columns mirroring the homepage pillars and header menus.
 const GROUPS: { label: string; items: { to: string; label: string }[] }[] = [
@@ -23,6 +24,7 @@ const GROUPS: { label: string; items: { to: string; label: string }[] }[] = [
     { to: "/land-101", label: "Land 101" }, { to: "/guardians-guide", label: "Guardians guide" },
     { to: "/play-guide", label: "Player guide" }, { to: "/docs", label: "Docs & SDK" },
     { to: "/dev-tools", label: "Developer tools" } ] },
+  { label: "LABS", items: LABS.slice(0, 5) },
 ];
 
 const EXTRA = [
@@ -44,7 +46,7 @@ export function SiteFooter() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Bitcoin-native worlds. Ownership checked on Bitcoin, experiences in BitmapWin.</p>
             <span className="tk-chip tk-chip-signal mt-4 inline-flex">● REAL BLOCKS · LIVE ORDINALS</span>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-3 @min-[40rem]:grid-cols-3 @min-[60rem]:grid-cols-5">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-3 @min-[40rem]:grid-cols-3 @min-[60rem]:grid-cols-6">
             {GROUPS.map((g) => (
               <div key={g.label} className="tk-card min-w-0 border-2 border-border p-4">
                 <div className="font-mono text-[10px] tracking-wider text-signal">{g.label}</div>

@@ -64,3 +64,4 @@
 - Oasis prioritizes entry and streams detail in cancellable worker chunks. Why: geometry uploads and requests must not block movement.
 
 - Oasis MMO HUD uses scoped mmo tokens and container-sized edge zones; ClassSkillBar mounts once in the world, trackers inline in one objective rail, and global transit/lottery chrome yields to in-world navigation (found keys remain visible). Why: page zoom and independent absolute widgets must never collide with vitals, action shortcuts or touch pads.
+- Secondary navigation (MORE drawer, homepage directory, footer LABS column) reads one list in src/lib/site-directory.ts. Why: every Labs/experiment page appears in all structures without drifting lists.

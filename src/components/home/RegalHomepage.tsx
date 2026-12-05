@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Boxes, Compass, Globe, Hammer, Search, Shield
 import { Button } from "@/components/ui/button";
 import { parseOmnibar } from "@/components/home/OmnibarTerminal";
 import { chainTipQuery } from "@/lib/block-props";
+import { LABS, MORE_GROUPS } from "@/lib/site-directory";
 
 const pillars = [
   { label: "WORLD", name: "The Oasis", to: "/oasis", Icon: Globe },
@@ -27,6 +28,7 @@ export function RegalHomepage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [tab, setTab] = useState("labs");
   const tip = useQuery(chainTipQuery());
 
   function submit(e: React.FormEvent) {
@@ -85,6 +87,36 @@ export function RegalHomepage() {
         </div>
       </section>
 
+      <section className="tk-hub @container bg-background" aria-labelledby="directory-title">
+        <div className="regal-content py-10">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] tracking-wider text-signal">DIRECTORY</p>
+              <h2 id="directory-title" className="mt-1 font-display text-2xl font-bold text-foreground">Everything on BitmapWin</h2>
+            </div>
+            <Link to="/tools" className="tk-btn tk-press">All tools<ArrowRight className="size-4" /></Link>
+          </div>
+          <div role="tablist" aria-label="Directory sections" className="mt-5 flex flex-wrap gap-2">
+            {[{ id: "labs", title: "LABS & EXPERIMENTS" }, ...MORE_GROUPS].map((g) => (
+              <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} onClick={() => setTab(g.id)}
+                className={`tk-press border-2 px-3 py-2 font-mono text-[11px] tracking-wider ${tab === g.id ? "border-bitcoin bg-bitcoin text-background" : "border-border text-foreground/80 hover:text-foreground"}`}>
+                {g.title}
+              </button>
+            ))}
+          </div>
+          <ul role="tabpanel" className="mt-4 grid gap-2 @min-[34rem]:grid-cols-2 @min-[56rem]:grid-cols-3 @min-[80rem]:grid-cols-4">
+            {(tab === "labs" ? LABS : MORE_GROUPS.find((g) => g.id === tab)?.items ?? []).map((i) => (
+              <li key={i.to} className="min-w-0">
+                <Link to={i.to} className="tk-card tk-press group flex min-w-0 items-center gap-2 p-3">
+                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">{i.label}</span>
+                  {"tag" in i && i.tag && <span className="tk-spec shrink-0">{i.tag}</span>}
+                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-bitcoin" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }

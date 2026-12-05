@@ -2,10 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgentKit } from "@/components/bot/AgentKit";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ExternalLink, Search, X, Boxes, Film, Pickaxe, ScanLine, ShoppingCart, Code2, LayoutGrid, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
+import { ArrowRight, ExternalLink, Search, X, Boxes, Film, Pickaxe, ScanLine, ShoppingCart, Code2, LayoutGrid, PanelLeftClose, PanelLeftOpen, FlaskConical, type LucideIcon } from "lucide-react";
 
 type Cost = "free" | "onchain" | "setup";
-type Cat = "create" | "media" | "trade" | "data" | "mine" | "dev";
+type Cat = "create" | "media" | "trade" | "data" | "mine" | "dev" | "labs";
 type Tool = {
   to: string;
   name: string;
@@ -61,12 +61,18 @@ const TOOLS: Tool[] = [
   { to: "/sdk-playground", name: "SDK Playground", cost: "free", badge: "FREE · RUN CODE", cat: "dev",
     hook: "Write and run Extender code in a live preview before publishing it.",
     specs: ["browser code editor", "BITMAP context", "preview without inscribing"] },
-  { to: "/labs/l2-bridge", name: "L2 Client Bridge", cost: "setup", badge: "LOCAL FILES · SETUP", cat: "dev",
+  { to: "/labs/l2-bridge", name: "L2 Client Bridge", cost: "setup", badge: "LOCAL FILES · SETUP", cat: "labs",
     hook: "Preview your own Lineage II files and connect to your local server bridges.",
     specs: ["assets stay in your browser", "local server required for login", "wallet-signed registration requires a configured bridge"] },
-  { to: "/shord", name: "SHORD Shielded Vault", cost: "setup", badge: "EXPERIMENTAL · PRIVACY", cat: "dev",
+  { to: "/shord", name: "SHORD Shielded Vault", cost: "setup", badge: "EXPERIMENTAL · PRIVACY", cat: "labs",
     hook: "Inspect device-key shielded notes and the experimental SHORD tooling.",
     specs: ["device-held keys", "own-pool trust model", "not an external-pool compatibility claim"] },
+  { to: "/soft-stake", name: "Soft-stake Pilot", cost: "setup", badge: "TESTNET · PILOT", cat: "labs",
+    hook: "Try hold-time staking weights boosted only by proofs the server reads from Bitcoin.",
+    specs: ["testnet only", "×1 / ×2 / ×3 boost tiers", "no mainnet rewards"] },
+  { to: "/bounties", name: "Builder Bounties", cost: "setup", badge: "TESTNET · STACKS", cat: "labs",
+    hook: "Post and claim builder bounties through wallet-signed testnet transactions.",
+    specs: ["testnet contracts", "live transaction status", "no mainnet funds"] },
   { to: "/toon", name: "Toon Studio", cost: "free", badge: "FREE · EXPORT FOR X", cat: "media",
     hook: "Turn your Guardians and voxel builds into animated cartoon episodes with dialogue, sound and camera cuts.",
     specs: ["3D scenes on real BITMAPs", "speaker close-ups & transitions", "1280×720 video export", "saved series & casts"],
@@ -132,6 +138,7 @@ const CATS: { id: "all" | Cat; label: string; icon: LucideIcon }[] = [
   { id: "trade", label: "Commerce & Alerts", icon: ShoppingCart },
   { id: "dev", label: "Dev & Protocols", icon: Code2 },
   { id: "media", label: "Media & Rigs", icon: Film },
+  { id: "labs", label: "Labs & Experiments", icon: FlaskConical },
 ];
 
 export const Route = createFileRoute("/tools")({
