@@ -157,7 +157,6 @@ import { STONES, cycleStone, useFittedStone } from "@/lib/world-runestones";
 
 
 import { Punks } from "@/components/game/Punks";
-import { OasisBots } from "@/components/game/OasisBots";
 import { BOT_POPULATION } from "@/lib/world-bots";
 import { DjEvent, useDjEvent } from "@/components/game/DjEvent";
 import { TrapField } from "@/components/game/TrapField";
@@ -3181,7 +3180,6 @@ const WorldScene = memo(function WorldScene({
 
 
           <Punks unit={AVATAR_U} pose={pose} onBite={onBite} />
-          <OasisBots unit={AVATAR_U} pose={pose} onBite={onBite} />
           <TrapField
             unit={AVATAR_U}
             pose={pose}

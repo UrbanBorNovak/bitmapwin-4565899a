@@ -5,7 +5,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
-import { CREW_PIXEL_AVATAR, QUEST_NPCS, itemSpot, npcSpot, pendingItems, useQuestState, type QuestItem, type QuestNpc } from "@/lib/biternam-quests";
+import { CREW_PIXEL_AVATAR, QUESTS, QUEST_NPCS, itemSpot, npcSpot, pendingItems, useQuestState, type QuestItem, type QuestNpc } from "@/lib/biternam-quests";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { groundY } from "@/lib/world-terrain";
 import { INTERIOR_DOORS, doorSpot } from "@/lib/biternam-doors";
@@ -145,11 +145,15 @@ function Item({ item, unit }: { item: QuestItem; unit: number }) {
   );
 }
 
+/** Only characters some quest step needs stand in the world; flavour-only cast stays hidden to save frames. */
+const QUEST_CAST = new Set(QUESTS.flatMap((q) => q.steps.map((s) => s.target)));
+const ACTIVE_NPCS = QUEST_NPCS.filter((n) => QUEST_CAST.has(n.id));
+
 export function QuestNpcs({ unit }: { unit: number }) {
   const { nearId, progress } = useQuestState();
   return (
     <>
-      {QUEST_NPCS.map((n) => <Npc key={n.id} npc={n} unit={unit} active={nearId === n.id} />)}
+      {ACTIVE_NPCS.map((n) => <Npc key={n.id} npc={n} unit={unit} active={nearId === n.id} />)}
       {Object.keys(INTERIOR_DOORS).map((id) => <Door key={id} id={id} unit={unit} />)}
       {pendingItems(progress).map((it) => <Item key={it.id} item={it} unit={unit} />)}
     </>

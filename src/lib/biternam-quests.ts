@@ -743,7 +743,9 @@ export function npcSpot(npc: QuestNpc) {
 export function nearestNpc(x: number, z: number): QuestNpc | null {
   let best: QuestNpc | null = null;
   let bd = NPC_REACH * WORLD_CELL;
+  const cast = new Set(QUESTS.flatMap((q) => q.steps.map((s) => s.target)));
   for (const n of QUEST_NPCS) {
+    if (!cast.has(n.id)) continue;
     const p = npcSpot(n);
     const d = Math.hypot(p.x - x, p.z - z);
     if (d <= bd) { bd = d; best = n; }
