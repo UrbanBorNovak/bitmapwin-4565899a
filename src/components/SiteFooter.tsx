@@ -50,10 +50,10 @@ export function SiteFooter() {
             {GROUPS.map((g) => (
               <div key={g.label} className="tk-card min-w-0 border-2 border-border p-4">
                 <div className="font-mono text-[10px] tracking-wider text-signal">{g.label}</div>
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-2">
                   {g.items.map((item) => (
                     <li key={item.to}>
-                      <Link to={item.to} className="block text-sm leading-snug text-muted-foreground hover:text-foreground">{item.label}</Link>
+                      <Link to={item.to} className="flex min-h-10 items-center py-1 text-sm leading-snug text-muted-foreground hover:text-foreground">{item.label}</Link>
                     </li>
                   ))}
                 </ul>
@@ -62,9 +62,9 @@ export function SiteFooter() {
           </nav>
         </div>
         <div className="mt-8 flex flex-col gap-4 border-t-2 border-border pt-5 @min-[50rem]:flex-row @min-[50rem]:items-center @min-[50rem]:justify-between">
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-            {EXTRA.map((l) => <Link key={l.to} to={l.to} className="text-muted-foreground hover:text-bitcoin">{l.label}</Link>)}
-            <a href="https://github.com/UrbanBorNovak/bitmapwin-bot-starter" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-bitcoin">Bot starter kit<ArrowUpRight className="size-3" /></a>
+          <div className="flex flex-wrap gap-x-1 text-sm">
+            {EXTRA.map((l) => <Link key={l.to} to={l.to} className="inline-flex min-h-10 items-center px-2 text-muted-foreground hover:text-bitcoin">{l.label}</Link>)}
+            <a href="https://github.com/UrbanBorNovak/bitmapwin-bot-starter" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 px-2 text-muted-foreground hover:text-bitcoin">Bot starter kit<ArrowUpRight className="size-3" /></a>
           </div>
           <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
             LiveOCI indexing &amp; on-chain Bitmon by <a href="https://x.com/boppleton" target="_blank" rel="noreferrer" className="text-bitcoin hover:text-foreground">@boppleton</a>

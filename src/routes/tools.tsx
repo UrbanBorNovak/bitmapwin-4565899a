@@ -230,7 +230,7 @@ function ToolsPage() {
   }, [cost, cat, q]);
   const filtered = cat !== "all" || cost !== "all" || !!q;
   const railItem = (on: boolean) =>
-    `tk-rail-item ${on ? "tk-rail-on" : ""}`;
+    `tk-rail-item min-h-11 ${on ? "tk-rail-on" : ""}`;
 
   return (
     <main className="tk-hub @container mx-auto max-w-7xl px-4 py-8 pb-28">
@@ -273,7 +273,7 @@ function ToolsPage() {
               })}
             </ul>
             <p className="mt-5 mb-2 px-1 font-mono text-[10px] tracking-widest text-muted-foreground">ACCESS</p>
-            <div className="flex flex-col gap-1" role="group" aria-label="Tool access">
+            <div className="grid grid-cols-2 gap-1 @min-[52rem]:flex @min-[52rem]:flex-col" role="group" aria-label="Tool access">
               {([ ["all", "Any access"], ["free", "Free to explore"], ["onchain", "On-chain / fees"], ["setup", "Wallet / setup"] ] as const).map(([id, label]) => (
                 <button type="button" key={id} aria-pressed={cost === id} className={railItem(cost === id)} onClick={() => setCost(id)}>
                   <span className="min-w-0 flex-1 truncate text-left">{label}</span>

@@ -14,6 +14,7 @@ import { BtcTicker } from "@/components/BtcTicker";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { startGuidedTour } from "@/components/GuidedTour";
+import { LABS, MORE_GROUPS } from "@/lib/site-directory";
 
 type NavItem = { to: string; label: string; note?: string; match?: string[] };
 type NavSection = { title: string; items: NavItem[] };
@@ -471,6 +472,31 @@ export function SiteHeader() {
                         );
                       })}
                     </div>
+                  )}
+                </section>
+              );
+            })}
+            {[{ id: "labs", title: "LABS & EXPERIMENTS", items: LABS }, ...MORE_GROUPS.map((g) => ({ ...g, id: `more-${g.id}` }))].map((g) => {
+              const expanded = mobileSection === g.id;
+              return (
+                <section key={g.id} className="border-b border-border">
+                  <button type="button" aria-expanded={expanded} onClick={() => setMobileSection((v) => (v === g.id ? null : g.id))}
+                    className={`flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left ${expanded ? "bg-surface" : ""}`}>
+                    <span className={`label min-w-0 flex-1 ${g.id === "labs" ? "text-signal" : "text-foreground"}`}>{g.title}</span>
+                    <span className="label text-[0.55rem] text-muted-foreground">{g.items.length}</span>
+                    <ChevronDown className={`size-4 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} />
+                  </button>
+                  {expanded && (
+                    <ul className="pb-2">
+                      {g.items.map((i) => (
+                        <li key={i.to}>
+                          <Link to={i.to} onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center gap-3 px-5 py-2 text-sm text-foreground hover:bg-surface">
+                            <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                            {"tag" in i && i.tag && <span className="tk-spec shrink-0">{i.tag}</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </section>
               );
