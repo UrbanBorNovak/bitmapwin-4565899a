@@ -93,3 +93,4 @@
 - Ordinal Shipyard (src/lib/shipyard.ts, /shipyard): BW-VESSEL-1 hulls/hydrostatics are pure client maths labelled as estimates; seeding uses the height number only; blueprints are JSON export, no server state. Why: reproducible designs, honest claims.
 - Shipyard hydrostatics: Vessel.js (vendor/vessel.js, MIT, unmodified) integrates the shipyard-lines.ts offset table fitted to the requested Cb; the drydock renders the same halfBreadth(). Why: shown numbers match the drawn hull.
 - Oasis exploration BIT milestones pay only against server-recorded finds (explore_finds, deny-all, written by recordExploreFindFn with shape check and walking-pace limit). Why: device-local progress can't mint BIT.
+- Secondary navigation (MORE drawer, homepage directory, footer LABS column) reads one list in src/lib/site-directory.ts. Why: every Labs/experiment page appears in all structures without drifting lists.
