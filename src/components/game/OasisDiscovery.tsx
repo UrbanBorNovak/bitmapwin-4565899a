@@ -3,10 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { atlasPlace } from "@/lib/atlas-places";
 import { blockToAtlas } from "@/lib/atlas-geometry";
-import { claimExploreMilestoneFn } from "@/lib/coins.functions";
+import { claimExploreMilestoneFn, recordExploreFindFn } from "@/lib/coins.functions";
 import { SHRINE_LAYOUT_NAMES, shrineSitesNear } from "@/components/game/ClayShrines";
 import {
+  markFindSynced,
   markMilestoneClaimed,
+  pendingFinds,
   onDiscovery,
   recordDistrict,
   recordRuin,
@@ -29,6 +31,31 @@ const RARITY_CLASS: Record<string, string> = {
 /** Watches where you walk, pays instant finds, and shows the exploration tracker. */
 export function OasisDiscovery({ pose, unit, showTracker }: { pose: MutableRefObject<Pose>; unit: number; showTracker: boolean }) {
   const [toasts, setToasts] = useState<DiscoveryEvent[]>([]);
+  const recordFind = useServerFn(recordExploreFindFn);
+
+  // Report finds to the server one at a time; milestone BIT counts only server-confirmed finds.
+  useEffect(() => {
+    let stopped = false;
+    let busy = false;
+    const id = window.setInterval(async () => {
+      if (busy || stopped) return;
+      const next = pendingFinds()[0];
+      if (!next) return;
+      busy = true;
+      try {
+        const r = await recordFind({ data: next });
+        if (r.ok || !r.retry) markFindSynced(next.kind, next.key);
+      } catch {
+        /* signed out or offline — retry later */
+      } finally {
+        busy = false;
+      }
+    }, 11_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(id);
+    };
+  }, [recordFind]);
 
   useEffect(() => {
     const id = window.setInterval(() => {

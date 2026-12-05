@@ -100,6 +100,30 @@ export const craftCardFn = createServerFn({ method: "POST" })
   });
 
 /** DAILY HUNT — pay the bounty once per day to a verified wallet. */
+/** OASIS EXPLORATION — record one district/ruin find for the signed-in account, at walking pace. */
+export const recordExploreFindFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ kind: z.enum(["districts", "ruins"]), key: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { isValidFind, FIND_RATE_LIMIT, FIND_WINDOW_MS } = await import("@/lib/explore-finds");
+    if (!isValidFind(data.kind, data.key)) return { ok: false as const, retry: false };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - FIND_WINDOW_MS).toISOString();
+    const { count } = await supabaseAdmin
+      .from("explore_finds")
+      .select("item_key", { count: "exact", head: true })
+      .eq("user_id", context.userId)
+      .gte("found_at", since);
+    if ((count ?? 0) >= FIND_RATE_LIMIT) return { ok: false as const, retry: true };
+    const { error } = await supabaseAdmin
+      .from("explore_finds")
+      .upsert({ user_id: context.userId, kind: data.kind, item_key: data.key }, { onConflict: "user_id,kind,item_key", ignoreDuplicates: true });
+    if (error) return { ok: false as const, retry: true };
+    return { ok: true as const, retry: false };
+  });
+
 /** OASIS EXPLORATION — each fixed milestone pays BIT once per account. */
 export const claimExploreMilestoneFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -113,6 +137,14 @@ export const claimExploreMilestoneFn = createServerFn({ method: "POST" })
     if (!milestone) return { ok: false as const, already: false, error: "UNKNOWN MILESTONE" };
     await assertControls(context.supabase, context.userId, data.address);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { count: found } = await supabaseAdmin
+      .from("explore_finds")
+      .select("item_key", { count: "exact", head: true })
+      .eq("user_id", context.userId)
+      .eq("kind", milestone.kind);
+    if ((found ?? 0) < milestone.goal) {
+      return { ok: false as const, already: false, error: `FINDS STILL SYNCING · ${found ?? 0}/${milestone.goal} CONFIRMED` };
+    }
     const ref = `explore:${milestone.id}:${context.userId}`;
     const { count } = await supabaseAdmin
       .from("coin_ledger")

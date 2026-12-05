@@ -2074,6 +2074,28 @@ export type Database = {
         }
         Relationships: []
       }
+      explore_finds: {
+        Row: {
+          found_at: string
+          item_key: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          found_at?: string
+          item_key: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          found_at?: string
+          item_key?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       extender_dependencies: {
         Row: {
           created_at: string

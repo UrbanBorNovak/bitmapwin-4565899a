@@ -28,7 +28,7 @@ export type DiscoveryEvent =
   | { id: number; kind: "ruin"; name: string; rarity: RuinRarity; xp: number }
   | { id: number; kind: "milestone"; name: string; bit: number };
 
-type Stored = { districts: string[]; ruins: Record<string, number>; xp: number; claimed: string[]; seen?: string[] };
+type Stored = { districts: string[]; ruins: Record<string, number>; xp: number; claimed: string[]; seen?: string[]; synced?: string[] };
 const KEY = "bitmapwin:oasis-discovery";
 const blank = (): Stored => ({ districts: [], ruins: {}, xp: 0, claimed: [] });
 
@@ -104,6 +104,23 @@ export function recordRuin(key: string, variant: number, name: string) {
 export function markMilestoneClaimed(id: string) {
   const s = read();
   if (!s.claimed.includes(id)) commit({ ...s, claimed: [...s.claimed, id] });
+}
+
+/** Finds the server has not confirmed yet, as "kind|key". */
+export function pendingFinds(): { kind: "districts" | "ruins"; key: string }[] {
+  const s = read();
+  const done = new Set(s.synced ?? []);
+  const all = [
+    ...s.districts.map((key) => ({ kind: "districts" as const, key })),
+    ...Object.keys(s.ruins).map((key) => ({ kind: "ruins" as const, key })),
+  ];
+  return all.filter((f) => !done.has(`${f.kind}|${f.key}`));
+}
+
+export function markFindSynced(kind: "districts" | "ruins", key: string) {
+  const s = read();
+  const id = `${kind}|${key}`;
+  if (!(s.synced ?? []).includes(id)) commit({ ...s, synced: [...(s.synced ?? []), id] });
 }
 
 export function onDiscovery(listener: (e: DiscoveryEvent) => void) {
