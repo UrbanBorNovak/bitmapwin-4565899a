@@ -386,6 +386,13 @@
       "when": 1796432791980,
       "tag": "0054_explore_finds",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796527437163,
+      "tag": "0055_expand_supported_punk_traits",
+      "breakpoints": true
     }
   ]
 }

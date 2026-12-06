@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasTrait, heightTraitQuery } from "./traits";
+import { hasTrait, heightTraitQuery, officialTrait, traitsOf } from "./traits";
 
 describe("pure height traits", () => {
   it("subsidy era boundaries", () => {
@@ -30,5 +30,20 @@ describe("pure height traits", () => {
     const sq = heightTraitQuery("perfect-cube", 1_000_000) as { heights: number[] };
     expect(sq.heights).toContain(729_000);
     expect(sq.heights.length).toBe(100);
+  });
+});
+
+describe("supported exact-count punk traits", () => {
+  it.each([10, 13, 17, 21, 26, 43])("enables %itx without inferring it from height", (count) => {
+    const id = `${count}tx-perfect-punk`;
+    expect(officialTrait(id)?.supported).toBe(true);
+    expect(heightTraitQuery(id, 839_999)).toBeNull();
+    expect(traitsOf(count).some((trait) => trait.id === id)).toBe(false);
+  });
+  it("keeps unproven shape traits unsupported", () => {
+    for (const id of ["pristine-punk", "standard-punk", "wide-neck-punk", "grid-punk", "community-punk"]) {
+      expect(officialTrait(id)?.supported).toBe(false);
+    }
+    expect(officialTrait("11tx-perfect-punk")).toBeNull();
   });
 });

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Additional supported punk traits
+- [x] Enable 10tx, 13tx, 17tx, 21tx, 26tx and 43tx using stored exact transaction counts, preserving all other trait rules.
+- [x] Pass 18 regression tests; verify exact valid records for all six counts plus existing 5tx/7tx, browse all six public pages and check pagination without page errors.
+
 ## Extender preview syntax recovery
 - [x] Strip accidental TypeScript syntax with a real parser while preserving valid JavaScript and sandbox execution.
 - [x] Harden generation instructions and clean only the four affected published manifests.
