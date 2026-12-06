@@ -3,6 +3,10 @@ import { Globe, Map as MapIcon, Hammer, Shield, IdCard, MoreHorizontal, X, Wrenc
 import { useEffect, useState } from "react";
 import { LABS, MORE_GROUPS } from "@/lib/site-directory";
 
+import { Button } from "@/components/ui/button";
+import { MaturityBadge, MaturityFilters } from "@/components/navigation/Maturity";
+import { matchesMaturity, maturityCounts, type MaturityFilter } from "@/lib/site-maturity";
+
 type Item = { to: string; label: string; icon: LucideIcon; match: string[] };
 
 // The five core pillars: every other page lives in MORE.
@@ -26,6 +30,9 @@ const isOn = (path: string, m: string[]) => m.some((p) => path === p || path.sta
 export function LeftRail() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
+  const [maturity, setMaturity] = useState<MaturityFilter>("all");
+  const moreGroups = MORE.map((group) => ({ ...group, items: group.items.filter((item) => matchesMaturity(item.to, maturity)) })).filter((group) => group.items.length > 0);
+  const labItems = LABS.filter((item) => matchesMaturity(item.to, maturity));
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -49,7 +56,7 @@ export function LeftRail() {
                 <li key={to}>
                   <Link to={to} aria-current={on ? "page" : undefined} className={`tk-rail-item ${on ? "tk-rail-on" : "text-foreground/80"}`}>
                     <span className="tk-cat-icon"><I className="size-3.5" strokeWidth={1.8} /></span>
-                    <span className="font-mono text-[11px] tracking-wider">{label}</span>
+                    <span className="min-w-0 flex-1 font-mono text-[11px] tracking-wider">{label}</span><MaturityBadge to={to} />
                   </Link>
                 </li>
               );
@@ -61,51 +68,52 @@ export function LeftRail() {
               <li key={to}>
                 <Link to={to} aria-current={isOn(path, [to]) ? "page" : undefined} className={`tk-rail-item ${isOn(path, [to]) ? "tk-rail-on" : "text-foreground/80"}`}>
                   <span className="tk-cat-icon"><I className="size-3.5" strokeWidth={1.8} /></span>
-                  <span className="truncate text-[13px]">{label}</span>
+                  <span className="min-w-0 flex-1 text-[13px]">{label}</span><MaturityBadge to={to} />
                 </Link>
               </li>
             ))}
           </ul>
         </div>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`tk-rail-item m-3 !w-auto ${open ? "tk-rail-on" : "text-muted-foreground"}`}>
+        <Button variant="terminalGhost" type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`tk-rail-item m-3 !w-auto ${open ? "tk-rail-on" : "text-muted-foreground"}`}>
           <span className="tk-cat-icon">{open ? <X className="size-3.5" /> : <MoreHorizontal className="size-3.5" />}</span>
           <span className="font-mono text-[11px] tracking-wider">MORE</span>
-        </button>
+        </Button>
       </nav>
 
       {open && (
         <>
           <div className="fixed inset-0 z-[58] hidden bg-background/60 backdrop-blur-sm lg:block" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside className="fixed inset-y-0 left-56 z-[59] hidden w-80 overflow-y-auto border-r border-border bg-background p-5 lg:block">
+          <aside aria-label="More destinations" className="fixed inset-y-0 left-56 z-[59] hidden w-80 overflow-y-auto border-r border-border bg-background p-5 lg:block">
             <div className="label text-bitcoin">MORE</div>
             <p className="mt-1 text-xs text-muted-foreground">Everything else on BitmapWin.</p>
-            {MORE.map((g) => (
+            <div className="mt-4"><MaturityFilters value={maturity} onChange={setMaturity} counts={maturityCounts([...MORE.flatMap((group) => group.items), ...LABS])} label="More navigation maturity" /></div>
+            {moreGroups.map((g) => (
               <div key={g.title} className="mt-5">
                 <div className="label text-[0.6rem] text-signal">{g.title}</div>
                 <ul className="mt-2 grid gap-0.5">
                   {g.items.map((i) => (
                     <li key={i.to}>
-                      <Link to={i.to} className={`block rounded px-2 py-1.5 text-sm ${isOn(path, [i.to]) ? "bg-surface text-bitcoin" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                        {i.label}
+                      <Link to={i.to} className={`flex min-h-11 items-center gap-2 rounded px-2 py-1.5 text-sm ${isOn(path, [i.to]) ? "bg-surface text-bitcoin" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
+                        <span className="min-w-0 flex-1 leading-normal">{i.label}</span><MaturityBadge to={i.to} />
                       </Link>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
-            <div className="mt-6 border-t-2 border-border pt-4">
-              <div className="label text-[0.6rem] text-signal">LABS & EXPERIMENTS</div>
+            {labItems.length > 0 && <div className="mt-6 border-t-2 border-border pt-4">
+              <div className="label text-[0.6rem] text-signal">PROTOCOLS & UTILITIES</div>
               <ul className="mt-2 grid gap-0.5">
-                {LABS.map((i) => (
+                {labItems.map((i) => (
                   <li key={i.to}>
-                    <Link to={i.to} className={`flex items-center justify-between gap-2 rounded px-2 py-1.5 text-sm ${isOn(path, [i.to]) ? "bg-surface text-bitcoin" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                      <span className="min-w-0 truncate">{i.label}</span>
+                    <Link to={i.to} className={`flex min-h-11 items-center justify-between gap-2 rounded px-2 py-1.5 text-sm ${isOn(path, [i.to]) ? "bg-surface text-bitcoin" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
+                      <span className="min-w-0 flex-1 leading-normal">{i.label}</span><MaturityBadge to={i.to} />
                       {i.tag && <span className="tk-spec shrink-0 !text-[9px]">{i.tag}</span>}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
           </aside>
         </>
       )}

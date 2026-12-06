@@ -14,6 +14,7 @@ import { BtcTicker } from "@/components/BtcTicker";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { startGuidedTour } from "@/components/GuidedTour";
+import { MaturityBadge } from "@/components/navigation/Maturity";
 import { LABS, MORE_GROUPS } from "@/lib/site-directory";
 
 type NavItem = { to: string; label: string; note?: string; match?: string[] };
@@ -462,7 +463,7 @@ export function SiteHeader() {
                                       <span className={`label block ${active ? "text-bitcoin" : "text-foreground"}`}>{item.label}</span>
                                       {item.note && <span className="block truncate text-[11px] text-muted-foreground">{item.note}</span>}
                                     </span>
-                                    {active && <span className="label text-[0.5rem] text-bitcoin">YOU ARE HERE</span>}
+                                    <MaturityBadge to={item.to} />
                                   </Link>
                                 </li>
                               );
@@ -476,7 +477,7 @@ export function SiteHeader() {
                 </section>
               );
             })}
-            {[{ id: "labs", title: "LABS & EXPERIMENTS", items: LABS }, ...MORE_GROUPS.map((g) => ({ ...g, id: `more-${g.id}` }))].map((g) => {
+            {[{ id: "labs", title: "PROTOCOLS & UTILITIES", items: LABS }, ...MORE_GROUPS.map((g) => ({ ...g, id: `more-${g.id}` }))].map((g) => {
               const expanded = mobileSection === g.id;
               return (
                 <section key={g.id} className="border-b border-border">
@@ -491,7 +492,7 @@ export function SiteHeader() {
                       {g.items.map((i) => (
                         <li key={i.to}>
                           <Link to={i.to} onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center gap-3 px-5 py-2 text-sm text-foreground hover:bg-surface">
-                            <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                            <span className="min-w-0 flex-1 leading-normal">{i.label}</span><MaturityBadge to={i.to} />
                             {"tag" in i && i.tag && <span className="tk-spec shrink-0">{i.tag}</span>}
                           </Link>
                         </li>

@@ -4,6 +4,9 @@ import { AgentKit } from "@/components/bot/AgentKit";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ExternalLink, Search, X, Boxes, Film, Pickaxe, ScanLine, ShoppingCart, Code2, LayoutGrid, PanelLeftClose, PanelLeftOpen, FlaskConical, type LucideIcon } from "lucide-react";
 
+import { MaturityBadge, MaturityFilters } from "@/components/navigation/Maturity";
+import { matchesMaturity, maturityCounts, type MaturityFilter } from "@/lib/site-maturity";
+
 type Cost = "free" | "onchain" | "setup";
 type Cat = "create" | "media" | "trade" | "data" | "mine" | "dev" | "labs";
 type Tool = {
@@ -206,6 +209,7 @@ export const Route = createFileRoute("/tools")({
 });
 
 function ToolsPage() {
+  const [maturity, setMaturity] = useState<MaturityFilter>("all");
   const [cost, setCost] = useState<"all" | Cost>("all");
   const [cat, setCat] = useState<"all" | Cat>("all");
   const [q, setQ] = useState("");
@@ -225,10 +229,11 @@ function ToolsPage() {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return TOOLS.filter((t) =>
-      (cost === "all" || t.cost === cost) && (cat === "all" || t.cat === cat) &&
+      (cost === "all" || t.cost === cost) && (cat === "all" || t.cat === cat) && matchesMaturity(t.to, maturity) &&
       (!s || [t.name, t.hook, t.badge, ...t.specs].join(" ").toLowerCase().includes(s)));
-  }, [cost, cat, q]);
-  const filtered = cat !== "all" || cost !== "all" || !!q;
+  }, [cost, cat, q, maturity]);
+  const stageCandidates = TOOLS.filter((t) => (cost === "all" || t.cost === cost) && (cat === "all" || t.cat === cat) && (!q.trim() || [t.name, t.hook, t.badge, ...t.specs].join(" ").toLowerCase().includes(q.trim().toLowerCase())));
+  const filtered = maturity !== "all" || cat !== "all" || cost !== "all" || !!q;
   const railItem = (on: boolean) =>
     `tk-rail-item min-h-11 ${on ? "tk-rail-on" : ""}`;
 
@@ -262,7 +267,7 @@ function ToolsPage() {
             <ul className="flex flex-col gap-1">
               {CATS.map((c) => {
                 const Icon = c.icon;
-                const count = TOOLS.filter((t) => (c.id === "all" || t.cat === c.id) && (cost === "all" || t.cost === cost)).length;
+                const count = TOOLS.filter((t) => (c.id === "all" || t.cat === c.id) && (cost === "all" || t.cost === cost) && matchesMaturity(t.to, maturity) && (!q.trim() || [t.name, t.hook, t.badge, ...t.specs].join(" ").toLowerCase().includes(q.trim().toLowerCase()))).length;
                 return <li key={c.id}>
                   <button type="button" aria-pressed={cat === c.id} className={railItem(cat === c.id)} onClick={() => setCat(c.id)}>
                     <span className="tk-cat-icon" aria-hidden="true"><Icon className="size-3.5" /></span>
@@ -284,6 +289,7 @@ function ToolsPage() {
         )}
 
         <section className="min-w-0 @container">
+          <div className="mb-4"><MaturityFilters value={maturity} onChange={setMaturity} counts={maturityCounts(stageCandidates)} label="Tool maturity" /></div>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
             {!railOpen ? (
               <button type="button" className="tk-icon-btn tk-press h-11 w-11" aria-label="Show categories" onClick={() => setRailOpen(true)}><PanelLeftOpen className="size-4" /></button>
@@ -300,7 +306,7 @@ function ToolsPage() {
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p role="status" aria-live="polite" className="font-mono text-xs text-muted-foreground">{list.length.toLocaleString("en-US")} / {TOOLS.length.toLocaleString("en-US")} tools</p>
-            {filtered && <Button variant="ghost" size="sm" onClick={() => {setCat("all"); setCost("all"); setQ("");}}><X />Reset filters</Button>}
+            {filtered && <Button variant="ghost" size="sm" onClick={() => {setCat("all"); setCost("all"); setQ(""); setMaturity("all");}}><X />Reset filters</Button>}
           </div>
 
           <div className="mt-4 grid gap-4 @min-[34rem]:grid-cols-2 @min-[58rem]:grid-cols-3">
@@ -313,7 +319,7 @@ function ToolsPage() {
                   <span className="tk-cat-icon" aria-hidden="true"><Icon className="size-3.5" /></span>
                   <p className="min-w-0 truncate font-mono text-[10px] tracking-wider text-muted-foreground">{C?.label.toUpperCase()}</p>
                 </div>
-                <h2 className="mt-3 font-display text-lg font-semibold">{t.name}</h2>
+                <div className="mt-3 flex flex-wrap items-start justify-between gap-2"><h2 className="min-w-0 font-display text-lg font-semibold">{t.name}</h2><MaturityBadge to={t.to} /></div>
                 <span className={`tk-chip mt-2 self-start ${t.cost === "free" ? "tk-chip-signal" : t.cost === "onchain" ? "tk-chip-bitcoin" : ""}`}>{t.badge}</span>
                 <p className="mt-3 text-sm leading-normal text-muted-foreground">{t.hook}</p>
                 <ul className="mt-3 flex flex-wrap gap-1.5">

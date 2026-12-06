@@ -1,5 +1,9 @@
 # Roadmap
 
+## Directory maturity tagging
+- [x] Share editorial Live/Beta/Labs classification across tools, homepage and desktop/mobile navigation; preserve access and protocol warnings and leave external publishers unclassified.
+- [x] Pass six tests; verify combined filters/counts/reset, empty states, Shipyard launch, desktop/mobile labels, 44px filter targets and enlarged dark-mode readability without page exceptions. Existing tools-page sales-backdrop document overflow remains unchanged; new controls and cards fit.
+
 ## Oasis-first homepage
 - [x] Replace the top-fold utility layout with three live chain-verified community builds, the new headline and direct world entry at 367,613; retain search and directory below.
 - [x] Verify one-click guest entry without character setup, wide/phone layouts, pause/reduced-motion controls and light/dark homepage readability; four existing profile tests pass. Preview is an arranged build display, not a live player feed; real-device performance remains unmeasured.

@@ -7,6 +7,9 @@ import { parseOmnibar } from "@/components/home/OmnibarTerminal";
 import { chainTipQuery } from "@/lib/block-props";
 import { LABS, MORE_GROUPS } from "@/lib/site-directory";
 
+import { MaturityBadge, MaturityFilters } from "@/components/navigation/Maturity";
+import { matchesMaturity, maturityCounts, type MaturityFilter } from "@/lib/site-maturity";
+
 const pillars = [
   { label: "WORLD", name: "The Oasis", to: "/oasis", Icon: Globe },
   { label: "LAND", name: "Your territory", to: "/marketplace", Icon: Compass },
@@ -21,7 +24,10 @@ export function RegalHomepage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const [tab, setTab] = useState("labs");
+  const [tab, setTab] = useState("all");
+  const [maturity, setMaturity] = useState<MaturityFilter>("all");
+  const directoryItems = tab === "all" ? [...MORE_GROUPS.flatMap((group) => group.items), ...LABS] : tab === "labs" ? LABS : MORE_GROUPS.find((group) => group.id === tab)?.items ?? [];
+  const visibleItems = directoryItems.filter((item) => matchesMaturity(item.to, maturity));
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -119,24 +125,28 @@ export function RegalHomepage() {
             <Link to="/tools" className="tk-btn tk-press">All tools<ArrowRight className="size-4" /></Link>
           </div>
           <div role="tablist" aria-label="Directory sections" className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-2 @min-[48rem]:flex-wrap @min-[48rem]:overflow-visible">
-            {[{ id: "labs", title: "LABS & EXPERIMENTS" }, ...MORE_GROUPS].map((g) => (
-              <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} onClick={() => setTab(g.id)}
+            {[{ id: "all", title: "ALL SECTIONS" }, { id: "labs", title: "PROTOCOLS & UTILITIES" }, ...MORE_GROUPS].map((g) => (
+              <Button variant="terminalGhost" key={g.id} type="button" role="tab" aria-selected={tab === g.id} onClick={() => setTab(g.id)}
                 className={`tk-press min-h-11 border-2 px-3 py-2 shrink-0 whitespace-nowrap font-mono text-[11px] tracking-wider ${tab === g.id ? "border-bitcoin bg-bitcoin text-background" : "border-border text-foreground/80 hover:text-foreground"}`}>
                 {g.title}
-              </button>
+              </Button>
             ))}
           </div>
+          <div className="mt-3"><MaturityFilters value={maturity} onChange={setMaturity} counts={maturityCounts(directoryItems)} label="Homepage directory maturity" /></div>
+          <p role="status" className="mt-3 font-mono text-[10px] text-muted-foreground">{visibleItems.length.toLocaleString("en-US")} / {directoryItems.length.toLocaleString("en-US")} destinations</p>
           <ul role="tabpanel" className="mt-4 grid gap-2 @min-[34rem]:grid-cols-2 @min-[56rem]:grid-cols-3 @min-[80rem]:grid-cols-4">
-            {(tab === "labs" ? LABS : MORE_GROUPS.find((g) => g.id === tab)?.items ?? []).map((i) => (
+            {visibleItems.map((i) => (
               <li key={i.to} className="min-w-0">
                 <Link to={i.to} className="tk-card tk-press group flex min-h-12 min-w-0 items-center gap-2 p-3">
-                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">{i.label}</span>
+                  <span className="min-w-0 flex-1 text-sm leading-normal text-foreground">{i.label}</span>
+                  <MaturityBadge to={i.to} />
                   {"tag" in i && i.tag && <span className="tk-spec shrink-0">{i.tag}</span>}
                   <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-bitcoin" />
                 </Link>
               </li>
             ))}
           </ul>
+          {visibleItems.length === 0 && <div className="py-6"><p className="text-sm text-muted-foreground">No destinations match this section and maturity.</p><Button variant="terminalGhost" className="mt-3 min-h-11" onClick={() => { setTab("all"); setMaturity("all"); }}>Reset filters</Button></div>}
         </div>
       </section>
     </div>
