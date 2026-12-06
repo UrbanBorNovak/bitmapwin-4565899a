@@ -1,5 +1,9 @@
 # Roadmap
 
+## Traits index filters
+- [x] Add combined status/category filters, matching counts, reset and an empty state without changing trait proof rules.
+- [x] Pass 23 tests and verify combined filters, empty state, reset and detail links; phone filter controls stay readable and at least 44px tall, without page errors.
+
 ## Additional supported punk traits
 - [x] Enable 10tx, 13tx, 17tx, 21tx, 26tx and 43tx using stored exact transaction counts, preserving all other trait rules.
 - [x] Pass 18 regression tests; verify exact valid records for all six counts plus existing 5tx/7tx, browse all six public pages and check pagination without page errors.

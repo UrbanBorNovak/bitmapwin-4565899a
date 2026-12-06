@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasTrait, heightTraitQuery, officialTrait, traitsOf } from "./traits";
+import { ALL_OFFICIAL_TRAITS, filterOfficialTraits, hasTrait, heightTraitQuery, officialTrait, traitsOf } from "./traits";
 
 describe("pure height traits", () => {
   it("subsidy era boundaries", () => {
@@ -45,5 +45,33 @@ describe("supported exact-count punk traits", () => {
       expect(officialTrait(id)?.supported).toBe(false);
     }
     expect(officialTrait("11tx-perfect-punk")).toBeNull();
+  });
+});
+
+describe("trait index filters", () => {
+  it("all includes the complete catalogue", () => {
+    expect(filterOfficialTraits("all", "all")).toEqual(ALL_OFFICIAL_TRAITS);
+  });
+  it("indexed includes supported punks and excludes pending traits", () => {
+    const ids = filterOfficialTraits("indexed", "all").map((trait) => trait.id);
+    expect(ids).toContain("10tx-perfect-punk");
+    expect(ids).not.toContain("grid-punk");
+    expect(filterOfficialTraits("indexed", "all").every((trait) => trait.supported)).toBe(true);
+  });
+  it("pending includes unproven traits only", () => {
+    const rows = filterOfficialTraits("pending", "all");
+    expect(rows.map((trait) => trait.id)).toContain("grid-punk");
+    expect(rows.map((trait) => trait.id)).not.toContain("10tx-perfect-punk");
+    expect(rows.every((trait) => !trait.supported)).toBe(true);
+  });
+  it("combines status and category", () => {
+    const rows = filterOfficialTraits("pending", "data");
+    expect(rows.map((trait) => trait.id)).toContain("grid-punk");
+    expect(rows.map((trait) => trait.id)).not.toContain("ross-ulbricht");
+    expect(rows.every((trait) => trait.group === "data" && !trait.supported)).toBe(true);
+  });
+  it("can return an empty category without hiding other categories", () => {
+    expect(filterOfficialTraits("pending", "era")).toEqual([]);
+    expect(filterOfficialTraits("indexed", "era").length).toBe(5);
   });
 });

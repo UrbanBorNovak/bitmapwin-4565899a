@@ -278,3 +278,12 @@ export const ALL_OFFICIAL_TRAITS: OfficialTraitDefinition[] = [
 export function officialTrait(id: string): OfficialTraitDefinition | null {
   return ALL_OFFICIAL_TRAITS.find((trait) => trait.id === id) ?? null;
 }
+
+export type TraitIndexStatus = "all" | "indexed" | "pending";
+
+export function filterOfficialTraits(status: TraitIndexStatus, category: string): OfficialTraitDefinition[] {
+  return ALL_OFFICIAL_TRAITS.filter((trait) =>
+    (category === "all" || trait.group === category) &&
+    (status === "all" || trait.supported === (status === "indexed")),
+  );
+}
