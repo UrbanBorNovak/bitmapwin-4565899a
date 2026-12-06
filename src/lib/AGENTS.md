@@ -94,3 +94,4 @@
 - Shipyard hydrostatics: Vessel.js (vendor/vessel.js, MIT, unmodified) integrates the shipyard-lines.ts offset table fitted to the requested Cb; the drydock renders the same halfBreadth(). Why: shown numbers match the drawn hull.
 - Oasis exploration BIT milestones pay only against server-recorded finds (explore_finds, deny-all, written by recordExploreFindFn with shape check and walking-pace limit). Why: device-local progress can't mint BIT.
 - Secondary navigation (MORE drawer, homepage directory, footer LABS column) reads one list in src/lib/site-directory.ts. Why: every Labs/experiment page appears in all structures without drifting lists.
+- Extender source preparation uses Sucrase's type-only transform (extender-source.ts) before generation returns and sandbox startup; JavaScript ES transforms stay disabled and execution remains in the existing worker. Why: accidental TypeScript must not break previews or mutate strings through regex cleanup.

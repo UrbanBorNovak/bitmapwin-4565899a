@@ -1,5 +1,10 @@
 # Roadmap
 
+## Extender preview syntax recovery
+- [x] Strip accidental TypeScript syntax with a real parser while preserving valid JavaScript and sandbox execution.
+- [x] Harden generation instructions and clean only the four affected published manifests.
+- [x] Pass six regression tests; verify four live detail previews plus typed/incomplete source in the sandbox. New AI generation was not billed or exercised.
+
 ## Oasis MMO interface
 - [ ] Unify character status, target, action bar, chat and objective rail; clear competing floating overlays without changing rewards or ownership.
 - [ ] Verify desktop, enlarged-page and phone layouts and existing controls in the live world.

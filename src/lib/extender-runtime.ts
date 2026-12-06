@@ -5,6 +5,7 @@ import {
   type ExtenderSnapshot,
 } from "@/lib/extender-sdk";
 import { EMPTY_STATE, type ExtenderPersistedState } from "@/lib/extender-state";
+import { extenderJavaScript } from "@/lib/extender-source";
 
 
 /**
@@ -461,6 +462,24 @@ export function startExtender(
     };
   }
 
+  let preparedCode: string;
+  try {
+    preparedCode = extenderJavaScript(code);
+    if (preparedCode.length > RUNTIME_LIMITS.maxCodeBytes) throw new Error("PREPARED CODE TOO LARGE");
+  } catch (error) {
+    // Match worker errors' asynchronous timing so callers cannot overwrite STOPPED.
+    queueMicrotask(() => {
+      if (!dead) callbacks.onError(`SETUP FAILED: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    return {
+      snapshot: () => latest,
+      state: () => null,
+      setPlayer: () => {},
+      interact: () => {},
+      stop: () => { dead = true; },
+    };
+  }
+
   const worker = new Worker(workerUrl());
   const setup = window.setTimeout(() => {
     if (latest.props.length === 0 && !dead) {
@@ -503,7 +522,7 @@ export function startExtender(
   };
 
   const heightBonus = Math.max(0, Math.min(8, Math.floor(context.heightBonus ?? 0)));
-  worker.postMessage({ type: "init", code, context, limits: { ...RUNTIME_LIMITS, maxHeight: RUNTIME_LIMITS.maxHeight + heightBonus }, state: restored });
+  worker.postMessage({ type: "init", code: preparedCode, context, limits: { ...RUNTIME_LIMITS, maxHeight: RUNTIME_LIMITS.maxHeight + heightBonus }, state: restored });
 
   return {
     snapshot: () => latest,

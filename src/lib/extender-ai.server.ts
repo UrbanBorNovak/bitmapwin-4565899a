@@ -1,5 +1,6 @@
 import { RUNTIME_LIMITS, SDK_TYPES } from "@/lib/extender-sdk";
 import { buildTier, DEFAULT_BUILD_TIER, type BuildTierId } from "@/lib/build-tiers";
+import { extenderJavaScript } from "@/lib/extender-source";
 
 /**
  * AI code writer for extenders.
@@ -19,6 +20,7 @@ function rulesFor(tierId: BuildTierId): string {
   return [
     "You write JavaScript for the BITMAPWIN extender sandbox.",
     "Output ONLY runnable JavaScript — no markdown fences, no explanation, no imports, no exports.",
+    "The API declarations below are reference documentation, NOT output syntax. Never emit TypeScript: no type annotations, interfaces, type aliases, generics, or 'as' assertions. Write const handles = []; not const handles: Handle[] = [];.",
     "There is no DOM, no window, no fetch, no setTimeout. Only the declared globals exist.",
     "Coordinates are strides, tile-local: the tile is 10 strides across, 0,0 is the centre.",
     `Keep every prop within x/z in [-${RUNTIME_LIMITS.maxReach}, ${RUNTIME_LIMITS.maxReach}] and y below ${RUNTIME_LIMITS.maxHeight}.`,
@@ -161,8 +163,9 @@ export async function writeExtenderCode(input: {
   }
 
   const payload = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const code = stripFences(payload.choices?.[0]?.message?.content ?? "");
-  if (!code) throw new Error("AI returned nothing runnable");
+  const source = stripFences(payload.choices?.[0]?.message?.content ?? "");
+  if (!source) throw new Error("AI returned nothing runnable");
+  const code = extenderJavaScript(source);
   const bytes = new TextEncoder().encode(code).length;
   if (bytes > byteBudget) {
     throw new Error(`AI wrote ${bytes} bytes, over the ${byteBudget} byte limit for the ${tier.label} tier — ask for something simpler or pick a bigger tier`);
