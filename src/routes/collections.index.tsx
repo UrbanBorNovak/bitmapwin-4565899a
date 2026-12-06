@@ -25,9 +25,9 @@ export const Route = createFileRoute("/collections/")({
         content:
           "Bitmap clubs by block height and the inscribed punk collections decided by fixed on-chain facts: transaction count and render shape.",
       },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/collections" },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/collections" }],
   }),
   component: CollectionsIndex,
 });

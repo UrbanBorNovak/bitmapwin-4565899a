@@ -17,9 +17,9 @@ export const Route = createFileRoute("/extenders/")({
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
+        { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/extenders" },
         { name: "twitter:card", content: "summary" },
-      ],
+      ], links: [{ rel: "canonical", href: "https://bitmapwin.app/extenders" }],
     };
   },
   component: ExtenderCatalogue,

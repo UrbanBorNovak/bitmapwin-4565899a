@@ -23,9 +23,9 @@ export const Route = createFileRoute("/shipyard")({
       { name: "description", content: "Configure three-section vessels with swappable equipment bays and propulsion, inspect preliminary hydrostatics, and export BW-VESSEL-1 blueprints." },
       { property: "og:title", content: "Ordinal Shipyard — Vessel Blueprint Studio" },
       { property: "og:description", content: "Modular hulls across the fleet, configurable equipment and propulsion, research budgets and BW-VESSEL-1 blueprints." },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/shipyard" },
       { name: "twitter:card", content: "summary" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/shipyard" }],
   }),
   component: ShipyardPage,
 });

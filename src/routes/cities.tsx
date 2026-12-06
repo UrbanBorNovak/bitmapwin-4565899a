@@ -20,9 +20,9 @@ export const Route = createFileRoute("/cities")({
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
+        { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/cities" },
         { name: "twitter:card", content: "summary" },
-      ],
+      ], links: [{ rel: "canonical", href: "https://bitmapwin.app/cities" }],
     };
   },
   component: CitiesPage,

@@ -10,9 +10,9 @@ export const Route = createFileRoute("/traits/")({
     { name: "description", content: "Excavate official Bitmap traits through verified chain facts, indexed inscriptions and community-nominated field records." },
     { property: "og:title", content: "BITMAP Archaeology & Official Traits — BITMAPWIN" },
     { property: "og:description", content: "Excavate official Bitmap traits through verified chain facts, indexed inscriptions and community-nominated field records." },
-    { property: "og:type", content: "website" },
+    { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/traits" },
     { name: "twitter:card", content: "summary" },
-  ] }),
+  ], links: [{ rel: "canonical", href: "https://bitmapwin.app/traits" }] }),
   component: TraitsIndex,
 });
 

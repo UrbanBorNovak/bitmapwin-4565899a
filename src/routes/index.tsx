@@ -16,9 +16,9 @@ export const Route = createFileRoute("/")({
         content:
           "Bitcoin is the foundation. The world is yours. Enter the Oasis, discover BITMAP land and explore real inscribed community creations — no wallet required to visit.",
       },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/" },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/" }],
   }),
   component: Index,
 });

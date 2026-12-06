@@ -62,9 +62,9 @@ export const Route = createFileRoute("/forge")({
       { name: "description", content: "Design 3D voxel builds for your BITMAP. Stamp community pieces, preview your exact land boundaries, and inscribe the finished build on Bitcoin." },
       { property: "og:title", content: "Land Forge Studio — Composable On-Chain Builds" },
       { property: "og:description", content: "Design 3D voxel builds for your BITMAP. Stamp community pieces, preview your exact land boundaries, and inscribe the finished build on Bitcoin." },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/forge" },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/forge" }],
   }),
   component: ForgePage,
 });

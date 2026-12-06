@@ -30,9 +30,9 @@ export const Route = createFileRoute("/collections/guardians")({
       { name: "description", content: DESC },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESC },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/collections/guardians" },
       { name: "twitter:card", content: "summary" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/collections/guardians" }],
   }),
   component: GuardianMarket,
 });

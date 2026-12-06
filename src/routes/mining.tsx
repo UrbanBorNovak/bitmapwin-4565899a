@@ -8,7 +8,11 @@ export const Route = createFileRoute("/mining")({
     meta: [
       { title: "Live Miners — unMineable workers | BitmapWin" },
       { name: "description", content: "Live status of BitmapWin's mining rigs on unMineable: online workers, algorithms, hashrates and payouts." },
+      { property: "og:title", content: "Live Miners — unMineable workers | BitmapWin" },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://bitmapwin.app/mining" },
     ],
+    links: [{ rel: "canonical", href: "https://bitmapwin.app/mining" }],
   }),
   component: MiningPage,
 });

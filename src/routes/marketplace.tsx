@@ -89,9 +89,9 @@ export const Route = createFileRoute("/marketplace")({
         content:
           "Buy and sell BITMAPs with your own wallet signing. Filter by clubs, traits and Bitmon patterns, see fair-value price guides and confirmed sale history.",
       },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/marketplace" },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/marketplace" }],
   }),
   component: Marketplace,
   errorComponent: ({ error }) => (

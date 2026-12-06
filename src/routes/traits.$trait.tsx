@@ -24,9 +24,9 @@ export const Route = createFileRoute("/traits/$trait")({
       { name: "description", content: description },
       { property: "og:title", content: `${label} BITMAPs — BITMAPWIN` },
       { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: `https://bitmapwin.app/traits/${params.trait}` },
       { name: "twitter:card", content: "summary" },
-    ] };
+    ], links: [{ rel: "canonical", href: `https://bitmapwin.app/traits/${params.trait}` }] };
   },
   component: TraitDetail,
 });

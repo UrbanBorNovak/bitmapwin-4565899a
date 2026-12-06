@@ -16,9 +16,9 @@ export const Route = createFileRoute("/matter")({
       { name: "description", content: "See the BW-MATTER-1 element of any Bitcoin block, its canonical BITMAP from bop's LiveOCI, and the Guardian grown from the same block." },
       { property: "og:title", content: "BW-MATTER-1 — Block Matter & Guardians" },
       { property: "og:description", content: "One Bitcoin block, three readings: its LiveOCI BITMAP, its BW-MATTER-1 element, and its Guardian." },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/matter" },
       { name: "twitter:card", content: "summary" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/matter" }],
   }),
   component: MatterPage,
 });

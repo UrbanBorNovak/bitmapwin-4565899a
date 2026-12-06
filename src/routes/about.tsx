@@ -27,9 +27,9 @@ export const Route = createFileRoute("/about")({
         property: "og:description",
         content: "Bitcoin-native worlds built from real blocks: land, Guardians, builds and trading proven on-chain.",
       },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/about" },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/about" }],
   }),
 });
 

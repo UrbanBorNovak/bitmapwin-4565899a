@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { CLUBS } from "@/lib/clubs";
+import { ALL_OFFICIAL_TRAITS } from "@/lib/traits";
 import { atlasDistricts } from "@/lib/atlas-places";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -53,6 +54,9 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/dev-tools", changefreq: "weekly", priority: "0.6" },
           { path: "/ownership", changefreq: "monthly", priority: "0.6" },
           { path: "/land-101", changefreq: "monthly", priority: "0.6" },
+          { path: "/about", changefreq: "monthly", priority: "0.7" },
+          { path: "/collections/guardians", changefreq: "daily", priority: "0.7" },
+          ...ALL_OFFICIAL_TRAITS.filter((t) => t.supported).map((t) => ({ path: `/traits/${t.id}`, changefreq: "weekly" as const, priority: "0.6" })),
           ...MAIN_PAGES.map((path) => ({ path, changefreq: "weekly" as const, priority: "0.7" })),
           ...bitmapHeights.map((h) => ({ path: `/bitmap/${h}`, changefreq: "daily" as const, priority: "0.6" })),
           ...CLUBS.map((club) => ({

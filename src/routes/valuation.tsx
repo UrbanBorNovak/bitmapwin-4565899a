@@ -17,9 +17,9 @@ export const Route = createFileRoute("/valuation")({
         content:
           "A recursive-only valuation of any Bitmap district: hard verification checks, weighted score, inventory and audit JSON.",
       },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/valuation" },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
+    ], links: [{ rel: "canonical", href: "https://bitmapwin.app/valuation" }],
   }),
   component: ValuationPage,
 });
