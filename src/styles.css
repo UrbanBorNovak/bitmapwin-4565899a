@@ -2298,3 +2298,48 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
 }
 .route-stage :where(input, textarea, select):focus-visible { border-color: var(--signal); outline: none; }
 @media (prefers-reduced-motion: reduce) { .route-stage :where(a.border, button.border) { transition: none; transform: none !important; } }
+
+/* Unframed Oasis stage: real inscribed models, with one clear entry action. */
+:root { --oasis-preview-ground: #27392d; --oasis-preview-sun: #ffd7a3; --oasis-preview-signal: #22d3ee; }
+.oasis-home-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 570px; background: var(--background); color: var(--foreground); border-bottom: 2px solid var(--border); }
+.oasis-home-topline { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; }
+.oasis-home-scene { position: absolute; inset: 48px -4% 32px 28%; }
+.oasis-preview-loading { display: grid; height: 100%; place-items: center; font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); }
+.oasis-home-copy { position: relative; z-index: 1; pointer-events: none; padding-top: 32px; padding-bottom: 88px; }
+.oasis-home-copy > * { max-width: 440px; }
+.oasis-home-copy h1 { font-size: 48px; line-height: 1.08; letter-spacing: 0; }
+.oasis-home-copy p, .oasis-home-copy h1 { width: fit-content; background: color-mix(in oklab, var(--background) 94%, transparent); }
+.oasis-home-copy a { pointer-events: auto; }
+.oasis-home-enter { box-shadow: 4px 4px 0 var(--tk-shadow); }
+.oasis-home-caption { position: absolute; bottom: 18px; right: 0; left: 0; display: flex; align-items: center; justify-content: flex-end; gap: 20px; pointer-events: none; }
+.oasis-home-caption button { pointer-events: auto; }
+@container (min-width: 1250px) { .oasis-home-copy h1 { font-size: 56px; } }
+@container (max-width: 850px) {
+  .oasis-home-hero { min-height: 610px; }
+  .oasis-home-scene { inset: 40px 0 auto; height: 240px; }
+  .oasis-home-copy { padding-top: 210px; padding-bottom: 82px; }
+  .oasis-home-copy h1 { font-size: 32px; line-height: 1.1; }
+  .oasis-home-copy h1 br:first-of-type, .oasis-home-copy h1 br:last-of-type { display: none; }
+  .oasis-home-copy > * { max-width: 100%; }
+  .oasis-home-copy h1 span { display: block; }
+  .oasis-home-copy h1 span::before { content: ""; }
+  .oasis-home-caption { justify-content: space-between; bottom: 16px; }
+  .oasis-home-topline { gap: 8px; padding-block: 16px; }
+  .oasis-home-topline > :last-child { font-size: 9px; }
+}
+@container (max-width: 430px) {
+  .oasis-home-copy h1 { font-size: 28px; }
+  .oasis-home-scene { height: 210px; }
+  .oasis-home-copy { padding-top: 180px; }
+  .oasis-home-hero { min-height: 590px; }
+}
+
+@container (max-width: 430px) {
+  .oasis-home-scene { height: 165px; }
+  .oasis-home-copy { padding-top: 140px; padding-bottom: 70px; }
+  .oasis-home-copy h1 { font-size: 26px; }
+  .oasis-home-copy > p:nth-of-type(2) { margin-top: 12px; font-size: 12px; }
+  .oasis-home-enter { margin-top: 16px; }
+  .oasis-home-hero { min-height: 530px; }
+  .oasis-home-caption { bottom: 12px; }
+}

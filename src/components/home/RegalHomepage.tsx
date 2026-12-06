@@ -1,7 +1,7 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { ArrowRight, ArrowUpRight, Boxes, Compass, Globe, Hammer, Search, Shield, Pickaxe, Atom, ScanLine, Cable, Code2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, Boxes, Compass, Globe, Hammer, Search, Shield, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { parseOmnibar } from "@/components/home/OmnibarTerminal";
 import { chainTipQuery } from "@/lib/block-props";
@@ -15,21 +15,29 @@ const pillars = [
   { label: "CREATION", name: "The Forge", to: "/forge", Icon: Hammer },
 ] as const;
 
-const featuredUtilities = [
-  { name: "Land Forge", to: "/forge", Icon: Hammer, label: "CREATE", access: "Inscribing costs sats", description: "Compose voxel structures and inscribe them onto your BITMAP’s own sat." },
-  { name: "Mining Monitor", to: "/mining", Icon: Pickaxe, label: "MINING", access: "Free · Pool-reported data", description: "Follow unMineable workers, hashrates, community miners and recent payouts." },
-  { name: "Matter Engine", to: "/matter", Icon: Atom, label: "DISCOVER", access: "Free · Block-derived reading", description: "Explore a Bitcoin block’s element and phase with the BW-MATTER-1 reading." },
-  { name: "Land Valuation", to: "/valuation", Icon: ScanLine, label: "RESEARCH", access: "Free · Not a price guarantee", description: "Audit BITMAP claims, holders and sat history with a chain-based score." },
-  { name: "L2 Client Bridge", to: "/labs/l2-bridge", Icon: Cable, label: "CONNECT", access: "Local files & server setup", description: "Preview your own Lineage II assets and connect to your local server bridges." },
-  { name: "MCP Agent Protocol", to: "/docs/agents", Icon: Code2, label: "DEVELOP", access: "Free docs · Sign-in for proposals", description: "Connect external agents to public BITMAP data and your own build proposal queue." },
-] as const;
+const WorldPreview = lazy(() => import("@/components/home/HeroVoxelDiorama3D"));
 
 export function RegalHomepage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [tab, setTab] = useState("labs");
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const heroRef = useRef<HTMLElement>(null);
   const tip = useQuery(chainTipQuery());
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener("change", update);
+    const node = heroRef.current;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false));
+    if (node) observer.observe(node);
+    return () => { media.removeEventListener("change", update); observer.disconnect(); };
+  }, []);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,34 +51,44 @@ export function RegalHomepage() {
 
   return (
     <div className="regal-home">
-      <section className="tk-hub @container border-b border-border bg-background" aria-labelledby="realm-title">
-        <div className="regal-content grid gap-8 py-10 @min-[64rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @min-[64rem]:py-14">
-          <div className="min-w-0">
-            <div className="flex flex-wrap gap-2">
-              <span className="tk-chip tk-chip-signal">● RUNS IN YOUR BROWSER</span>
-              <span className="tk-chip tk-chip-bitcoin">{tip.data ? `BLOCK ${tip.data.height.toLocaleString("en-US")}` : "BLOCK …"}</span>
-            </div>
-            <p className="mt-6 font-mono text-xs uppercase tracking-wider text-muted-foreground">Bitcoin-native worlds</p>
-            <h1 id="realm-title" className="mt-2 font-display text-4xl font-bold leading-[1.05] text-foreground sm:text-5xl">
-              EVERYTHING YOU NEED.<br />RIGHT ON <span className="inline-block border-2 border-foreground bg-bitcoin px-2 text-background">BITCOIN</span>
-            </h1>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">Own BITMAP land, step into the Oasis, build with the Land Forge and design vessels — ownership checked on Bitcoin.</p>
-            <form className="tk-card mt-6 p-3" onSubmit={submit}>
-              <div className="tk-field flex items-center">
-                <Search className="ml-3 size-4 shrink-0 text-signal" aria-hidden="true" />
-                <input aria-label="Search BITMAP, wallet or inscription" placeholder="Block, wallet address or inscription…" value={search} onChange={(e) => { setSearch(e.target.value); setInvalid(false); }} className="min-w-0 flex-1 !border-0 bg-transparent px-3 py-3 text-sm text-foreground !shadow-none outline-hidden placeholder:text-muted-foreground" />
-                <button type="submit" className="tk-btn tk-press m-1 shrink-0" aria-label="Search">Explore<ArrowRight className="size-4" /></button>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">{["BLOCK #", "WALLET", "INSCRIPTION", ".BITMAP"].map((t) => <span key={t} className="tk-spec">{t}</span>)}</div>
-            </form>
-            {invalid && <p role="alert" className="mt-2 text-sm text-foreground">Enter a block number, Bitcoin address or inscription ID.</p>}
-            <div className="mt-6 grid grid-cols-3 gap-3">
-              {[{ v: tip.data ? tip.data.height.toLocaleString("en-US") : "…", l: "LATEST BLOCK" }, { v: String(pillars.length), l: "PILLARS" }, { v: String(featuredUtilities.length), l: "FEATURED TOOLS" }].map(({ v, l }) => (
-                <div key={l} className="tk-card min-w-0 p-3"><div className="truncate font-display text-xl font-bold text-foreground">{v}</div><div className="mt-1 font-mono text-[9px] tracking-wider text-muted-foreground">{l}</div></div>
-              ))}
-            </div>
+      <section ref={heroRef} className="oasis-home-hero tk-hub @container" aria-labelledby="realm-title">
+        <div className="oasis-home-scene" role="img" aria-label="Oasis preview with real inscribed community builds on BITMAP display tiles">
+          <ClientOnly fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
+            <Suspense fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
+              <WorldPreview still={paused || reduced || !visible} />
+            </Suspense>
+          </ClientOnly>
+        </div>
+        <div className="oasis-home-topline regal-content">
+          <span className="flex items-center gap-2 font-mono text-xs text-signal"><Globe className="size-4" /> THE OASIS</span>
+          <span className="font-mono text-[10px] text-muted-foreground">{tip.data ? `BITCOIN BLOCK ${tip.data.height.toLocaleString("en-US")}` : "BITCOIN-NATIVE WORLDS"}</span>
+        </div>
+        <div className="oasis-home-copy regal-content">
+          <p className="font-mono text-[10px] uppercase text-signal">BitmapWin · Bitcoin-native worlds</p>
+          <h1 id="realm-title" className="mt-4 font-display font-bold text-foreground">
+            BITCOIN IS <br />THE FOUNDATION.<br /><span className="text-bitcoin">THE WORLD <br />IS YOURS.</span>
+          </h1>
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">Every Bitcoin block is a place. Explore the Oasis, discover BITMAP territory and give it a world of your own.</p>
+          <Button asChild size="lg" className="tk-press oasis-home-enter mt-6 min-h-12 border-2 text-sm">
+            <Link to="/oasis" search={{ height: 367613 }} preload={false}>Enter the World<ArrowRight className="size-4" /></Link>
+          </Button>
+          <p className="mt-3 font-mono text-[10px] text-muted-foreground">Free to explore · No wallet required</p>
+        </div>
+        <div className="oasis-home-caption regal-content">
+          <div className="min-w-0"><p className="font-mono text-[10px] text-signal">INSCRIBED COMMUNITY BUILDS</p><p className="mt-1 text-xs text-muted-foreground">On-chain creations · Browser-rendered preview</p></div>
+          <Button variant="terminalGhost" size="icon" aria-label={paused ? "Play world preview" : "Pause world preview"} title={paused ? "Play world preview" : "Pause world preview"} aria-pressed={paused} disabled={reduced} onClick={() => setPaused((value) => !value)} className="size-11 shrink-0 border-2">
+            {paused || reduced ? <Play /> : <Pause />}
+          </Button>
+        </div>
+      </section>
+
+      <section className="tk-hub @container border-b border-border bg-background" aria-label="Discover your place">
+        <div className="regal-content py-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="font-mono text-[10px] text-signal">YOUR NEXT CHAPTER</p><h2 className="mt-1 font-display text-xl font-bold text-foreground">Find your place. Make it yours.</h2></div>
+            <p className="text-xs text-muted-foreground">The internet, but with land and people.</p>
           </div>
-          <nav aria-label="Ecosystem pillars" className="grid min-w-0 content-start gap-3 @min-[36rem]:grid-cols-2 @min-[64rem]:grid-cols-1 @min-[84rem]:grid-cols-2">
+          <nav aria-label="Ecosystem pillars" className="mt-5 grid min-w-0 gap-3 @min-[32rem]:grid-cols-2 @min-[62rem]:grid-cols-5">
             {pillars.map(({ label, name, to, Icon }) => (
               <Link key={label} to={to} className="tk-card tk-press group flex min-w-0 items-center gap-3 p-4">
                 <span className="tk-cat-icon !size-9"><Icon className="size-4" /></span>
@@ -78,12 +96,16 @@ export function RegalHomepage() {
                 <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-bitcoin" />
               </Link>
             ))}
-            <Link to="/oasis" className="tk-card tk-press flex min-w-0 items-center gap-3 border-bitcoin p-4 ">
-              <span className="tk-cat-icon !size-9 !text-bitcoin"><Globe className="size-4" /></span>
-              <div className="min-w-0 flex-1"><span className="font-mono text-[10px] text-bitcoin">START HERE</span><p className="truncate font-display text-sm font-bold text-foreground">Enter the Oasis</p></div>
-              <ArrowRight className="size-4 shrink-0 text-bitcoin" />
-            </Link>
           </nav>
+          <form className="mt-6" onSubmit={submit}>
+            <label htmlFor="home-world-search" className="font-mono text-[10px] text-muted-foreground">FIND A BITMAP, WALLET OR INSCRIPTION</label>
+            <div className="tk-field mt-2 flex items-center">
+              <Search className="ml-3 size-4 shrink-0 text-signal" aria-hidden="true" />
+              <input id="home-world-search" aria-label="Search BITMAP, wallet or inscription" placeholder="Block, wallet address or inscription…" value={search} onChange={(e) => { setSearch(e.target.value); setInvalid(false); }} className="min-w-0 flex-1 !border-0 bg-transparent px-3 py-3 text-sm text-foreground !shadow-none outline-hidden placeholder:text-muted-foreground" />
+              <Button type="submit" className="m-1 size-11 shrink-0 @min-[32rem]:w-auto" aria-label="Search"><span className="hidden @min-[32rem]:inline">Explore</span><ArrowRight className="size-4" /></Button>
+            </div>
+            {invalid && <p role="alert" className="mt-2 text-sm text-foreground">Enter a block number, Bitcoin address or inscription ID.</p>}
+          </form>
         </div>
       </section>
 

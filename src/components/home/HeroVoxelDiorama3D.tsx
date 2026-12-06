@@ -1,15 +1,26 @@
 /** Isometric micro-district behind the homepage hero: three real inscribed Forge builds on dark parcel tiles, slowly turning. */
-import { Suspense, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useQuery } from "@tanstack/react-query";
 import * as THREE from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { ForgeBuild3D } from "@/components/game/ForgeBuild3D";
 import { forgeDirectoryQuery } from "@/lib/builds";
-import { useMotionPrefs } from "@/components/biternam/RoomAtmosphere";
 
 const SPIN = 0.05; // rad/s
 const PLOT = 8; // world units per BITMAP plot (64 blocks × cell 5/40)
+
+function Framing() {
+  const { camera, size, invalidate } = useThree();
+  useEffect(() => {
+    if (!(camera instanceof THREE.OrthographicCamera)) return;
+    camera.zoom = Math.min(size.width / 38, size.height / 28);
+    camera.lookAt(0, 3, 0);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, size.width, size.height, invalidate]);
+  return null;
+}
 
 function Turntable({ still, children }: { still: boolean; children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null);
@@ -19,10 +30,10 @@ function Turntable({ still, children }: { still: boolean; children: React.ReactN
   return <group ref={g} rotation={[0, -0.6, 0]}>{children}</group>;
 }
 
-function Plots() {
+function Plots({ ground }: { ground: string }) {
   const tiles = useMemo(() => {
     const out: { x: number; z: number; lit: number }[] = [];
-    for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) out.push({ x, z, lit: (x * 7 + z * 13 + 50) % 5 });
+    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) out.push({ x, z, lit: (x * 7 + z * 13 + 50) % 5 });
     return out;
   }, []);
   return (
@@ -31,21 +42,20 @@ function Plots() {
         <group key={`${t.x}:${t.z}`} position={[t.x * (PLOT + 0.4), -0.2, t.z * (PLOT + 0.4)]}>
           <mesh raycast={() => null}>
             <boxGeometry args={[PLOT, 0.4, PLOT]} />
-            <meshStandardMaterial color="#11161d" roughness={0.85} />
+            <meshStandardMaterial color={ground} roughness={0.85} />
           </mesh>
-          <lineSegments position={[0, 0.21, 0]} raycast={() => null}>
-            <edgesGeometry args={[new THREE.BoxGeometry(PLOT, 0.01, PLOT)]} />
-            <lineBasicMaterial color={t.lit === 0 ? "#22d3ee" : "#f7931a"} transparent opacity={t.lit < 2 ? 0.55 : 0.18} />
-          </lineSegments>
         </group>
       ))}
     </group>
   );
 }
 
-export default function HeroVoxelDiorama3D() {
-  const { reduced } = useMotionPrefs();
+export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean }) {
   const builds = useQuery(forgeDirectoryQuery());
+  const palette = useMemo(() => {
+    const style = getComputedStyle(document.documentElement);
+    return { ground: style.getPropertyValue("--oasis-preview-ground").trim(), sun: style.getPropertyValue("--oasis-preview-sun").trim(), signal: style.getPropertyValue("--oasis-preview-signal").trim() };
+  }, []);
   const towers = useMemo(() => {
     const seen = new Set<number>();
     return (builds.data ?? []).filter((b) => (seen.has(b.height) ? false : (seen.add(b.height), true))).slice(0, 3);
@@ -53,17 +63,19 @@ export default function HeroVoxelDiorama3D() {
   const spots: [number, number][] = [[0, 0], [-(PLOT + 0.4), PLOT + 0.4], [PLOT + 0.4, -(PLOT + 0.4)]];
 
   return (
-    <SafeCanvas dpr={[1, 1.2]} orthographic camera={{ position: [45, 38, 45], zoom: 14, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: false, alpha: true }}
+    <SafeCanvas dpr={1} frameloop={still ? "demand" : "always"} orthographic camera={{ position: [45, 38, 45], zoom: 10, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: false, alpha: true }}
       onCreated={({ camera }) => camera.lookAt(0, 4, 0)}>
-      <ambientLight intensity={0.6} />
-      <directionalLight position={[30, 50, 20]} intensity={1.3} color="#ffd7a3" />
-      <pointLight position={[-20, 12, -10]} intensity={60} distance={60} color="#22d3ee" />
-      <Turntable still={reduced}>
-        <Plots />
+      <Framing />
+      <ambientLight intensity={1.2} />
+      <directionalLight position={[30, 50, 20]} intensity={1.3} color={palette.sun} />
+      <pointLight position={[-20, 12, -10]} intensity={60} distance={60} color={palette.signal} />
+      <Turntable still={still}>
+        <Plots ground={palette.ground} />
         <Suspense fallback={null}>
-          {towers.map((b, i) => (
-            <ForgeBuild3D key={b.height} height={b.height} cell={5} position={[spots[i]![0], 0, spots[i]![1]]} />
-          ))}
+          {towers.map((b, i) => {
+            const spot = spots[i];
+            return spot ? <ForgeBuild3D key={b.height} height={b.height} cell={5} position={[spot[0], 0, spot[1]]} /> : null;
+          })}
         </Suspense>
       </Turntable>
     </SafeCanvas>

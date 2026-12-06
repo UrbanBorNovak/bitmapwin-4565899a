@@ -1,5 +1,9 @@
 # Roadmap
 
+## Oasis-first homepage
+- [x] Replace the top-fold utility layout with three live chain-verified community builds, the new headline and direct world entry at 367,613; retain search and directory below.
+- [x] Verify one-click guest entry without character setup, wide/phone layouts, pause/reduced-motion controls and light/dark homepage readability; four existing profile tests pass. Preview is an arranged build display, not a live player feed; real-device performance remains unmeasured.
+
 ## Traits index filters
 - [x] Add combined status/category filters, matching counts, reset and an empty state without changing trait proof rules.
 - [x] Pass 23 tests and verify combined filters, empty state, reset and detail links; phone filter controls stay readable and at least 44px tall, without page errors.

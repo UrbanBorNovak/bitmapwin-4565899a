@@ -8,20 +8,16 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Explore Bitcoin-native worlds built on blockspace. Look up any BITMAP, follow live on-chain trades, and step into community-built 3D districts.",
+          "Bitcoin is the foundation. The world is yours. Enter the Oasis, discover BITMAP land and explore real inscribed community creations — no wallet required to visit.",
       },
       { property: "og:title", content: "BitmapWin — Bitcoin-Native Worlds" },
       {
         property: "og:description",
         content:
-          "Explore Bitcoin-native worlds built on blockspace. Look up any BITMAP, follow live on-chain trades, and step into community-built 3D districts.",
+          "Bitcoin is the foundation. The world is yours. Enter the Oasis, discover BITMAP land and explore real inscribed community creations — no wallet required to visit.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://bitmapwin.app/social-card.jpg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:image", content: "https://bitmapwin.app/social-card.jpg" },
     ],
   }),
   component: Index,
