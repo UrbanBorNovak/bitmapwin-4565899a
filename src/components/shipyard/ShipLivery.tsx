@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as THREE from "three";
 import type { Hull } from "@/lib/shipyard";
 import { effectivePlacement, liveryTextureUrl } from "@/lib/shipyard-livery";
-import { mastLayout, pt, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
+import { deckhouseTier, mastLayout, pt, sheer, tierHeight, type Frame } from "./ship-frame";
 
 /** Loads an image inscription live from ordinals.com; null until it arrives or when it isn't an image. */
 function useInscriptionTexture(id: string) {
@@ -54,8 +54,8 @@ function spotsFor(f: Frame, h: Hull): { u: number; spots: Spot[] } {
     return { u, spots: [{ pos: [X(u), deckY(u) + Math.max(0.03, f.D * 0.01), 0], rot: [-Math.PI / 2, 0, Math.PI / 2], size: Math.min(half(u) * 1.5, f.L * 0.12) }] };
   }
   if (place === "bridge") {
-    const u0 = h.bridgeAt, halfW = half(u0), len = superLen(f, h);
-    const z = halfW * 0.86 * 1.01 + 0.03, size = Math.min(t * 0.8, len * 0.8);
+    const u0 = h.bridgeAt, { width, length: len } = deckhouseTier(f, h);
+    const z = width / 2 * 1.01 + 0.03, size = Math.min(t * 0.8, len * 0.8);
     return { u: u0, spots: [1, -1].map((s) => ({ pos: [X(u0), deckY(u0) + t * 0.5, s * z], rot: [0, s > 0 ? 0 : Math.PI, 0], size })) };
   }
   const u = 0.8, a = pt(f, 0.76, 0.62, 1), b = pt(f, 0.84, 0.62, 1);

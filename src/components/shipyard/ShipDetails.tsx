@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Hull } from "@/lib/shipyard";
-import { pt, sheer, type Frame } from "./ship-frame";
+import { deckhouseTier, pt, sheer, type Frame } from "./ship-frame";
 
 /** Fine hull and deck detail shared by every role: plating seams, bilge keels, draft marks,
  *  load line, bow thruster, navigation lights, rotating radar, mooring gear and keel blocks. Look only. */
@@ -46,8 +46,8 @@ export function ShipDetails({ f, h, bp, dock }: P) {
 
   const tierH = Math.max(2.6 * f.s, f.D * 0.16);
   const bx = (h.bridgeAt - 0.5) * f.L;
-  const bw = (f.B / 2) * f.hb(h.bridgeAt, 1);
-  const bridgeTop = deckY(f, h.bridgeAt) + (Math.max(1, h.decks) + 0.6) * tierH;
+  const bw = deckhouseTier(f, h, Math.max(0, h.decks - 1)).width / 2;
+  const bridgeTop = deckY(f, h.bridgeAt) + Math.max(1, h.decks) * tierH;
   const draftUs = [0.035, 0.5, 0.955];
   const marks: [number, number, number, number][] = [];
   for (const u of draftUs) for (const side of [1, -1]) for (let j = 1; j <= 6; j++) {

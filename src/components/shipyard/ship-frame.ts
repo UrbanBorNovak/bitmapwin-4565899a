@@ -51,3 +51,30 @@ export const railGaps = (h: Outline & { loa?: number; beam?: number }): [number,
   return [];
 };
 export const inGap = (u: number, gaps: [number, number][]) => gaps.some(([a, b]) => u >= a && u <= b);
+
+/** Shared taper-aware dimensions; keep windows and artwork on the actual deckhouse. */
+export function deckhouseTier(f: Frame, h: Outline, i = 0) {
+  const length = superLen(f, h) * (1 - i * 0.12);
+  const from = Math.max(0, h.bridgeAt - length / f.L / 2);
+  const to = Math.min(1, h.bridgeAt + length / f.L / 2);
+  const beam = Math.min(...Array.from({ length: 65 }, (_, n) => f.B * f.hb(from + (to - from) * n / 64, 1)));
+  return { length, width: beam * (0.86 - i * 0.07), from, to };
+}
+/** Exact rail runs, including boundary posts outside the deckhouse and lifeboat footprint. */
+export function railRuns(f: Frame, h: Outline & { loa?: number; beam?: number }) {
+  const gaps = railGaps(h);
+  if (h.decks > 0 && !gaps.some(([a, b]) => a === 0 && b === 1)) {
+    const tier = deckhouseTier(f, h);
+    const margin = Math.max(0.025, 0.04 / f.L);
+    gaps.push([Math.max(0, tier.from - margin), Math.min(1, tier.to + margin)]);
+  }
+  const sorted = gaps.sort((a, b) => a[0] - b[0]);
+  const runs: number[][] = [];
+  let start = 1 / 48;
+  for (const [a, b] of [...sorted, [47 / 48, 1] as [number, number]]) {
+    const end = Math.min(a, 47 / 48);
+    if (end > start) runs.push([start, ...Array.from({ length: 47 }, (_, i) => (i + 1) / 48).filter(u => u > start && u < end), end]);
+    start = Math.max(start, b);
+  }
+  return runs;
+}

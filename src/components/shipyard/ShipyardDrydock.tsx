@@ -6,7 +6,7 @@ import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
 import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
-import { inGap, mastLayout, pt, railGaps, sailRig, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
+import { deckhouseTier, mastLayout, pt, railRuns, sailRig, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
 import { ShipLivery } from "./ShipLivery";
 import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
@@ -96,6 +96,37 @@ function linesGeometry(f: Frame, d: number, from = 0, to = 1) {
   return { all: mk(seg), dwl: mk(dwl) };
 }
 
+/** First tier underside follows deck sheer; upper tiers rest directly on the tier below. */
+function DeckhouseBlock({ f, h, tier, material }: { f: Frame; h: Hull; tier: number; material: React.ReactNode }) {
+  const geometry = useMemo(() => {
+    const { length, width } = deckhouseTier(f, h, tier);
+    const th = tierHeight(f), p: number[] = [], indices: number[] = [];
+    for (let n = 0; n <= 32; n++) {
+      const x = -length / 2 + length * n / 32;
+      const u = h.bridgeAt + x / f.L;
+      const bottom = tier === 0 ? sheer(u, f.D) - sheer(h.bridgeAt, f.D) - th / 2 : -th / 2;
+      p.push(x, bottom, -width / 2, x, bottom, width / 2, x, th / 2, -width / 2, x, th / 2, width / 2);
+      if (n < 32) {
+        const a = n * 4;
+        for (const [j, k] of [[0, 1], [1, 3], [3, 2], [2, 0]]) {
+          if (j === undefined || k === undefined) continue;
+          indices.push(a+j, a+k, a+j+4, a+k, a+k+4, a+j+4);
+        }
+      }
+    }
+    indices.push(0, 2, 1, 1, 2, 3, 128, 129, 130, 129, 131, 130);
+    // The perimeter is clockwise when seen from the bow; reverse for outward faces.
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i], b = indices[i + 1];
+      if (a === undefined || b === undefined) continue;
+      indices[i] = b; indices[i + 1] = a;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(indices); g.computeVertexNormals(); return g;
+  }, [f, h, tier]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} castShadow>{material}</mesh>;
+}
+
 function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const sail = h.masts > 0;
   const naval = h.type === "naval";
@@ -109,12 +140,12 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const white = bp ? undefined : naval ? "#8a939e" : "#e8e9e6";
   const mat = (c: string, rough = 0.55, metal = 0.1) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={rough} metalness={metal} />);
   const tiers = Array.from({ length: h.decks }, (_, i) => {
-    const w = halfW * 2 * (0.86 - i * 0.07), l = len * (1 - i * 0.12);
+    const { width: w, length: l } = deckhouseTier(f, h, i);
     const y = deckY(u0) + (i + 0.5) * tierH;
     const top = i === h.decks - 1;
     return (
       <group key={i} position={[x, y, 0]}>
-        <mesh castShadow><boxGeometry args={[l, tierH * 0.96, w]} />{mat(white ?? "#fff")}</mesh>
+        <DeckhouseBlock f={f} h={h} tier={i} material={mat(white ?? "#fff")} />
         {!bp && (
           <mesh position={[0, tierH * 0.12, 0]}>
             <boxGeometry args={[l * (naval ? 0.3 : 1.004), tierH * (naval ? 0.14 : 0.26), w * 1.01]} />
@@ -122,22 +153,23 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
           </mesh>
         )}
         {top && !sail && (
-          <mesh position={[l * 0.1, tierH * 0.42, 0]}><boxGeometry args={[l * 0.5, tierH * 0.12, halfW * 2 * 1.02]} />{mat("#dfe0dc")}</mesh>
+          <mesh position={[l * 0.1, tierH * 0.42, 0]}><boxGeometry args={[l * 0.5, tierH * 0.12, w * 1.02]} />{mat("#dfe0dc")}</mesh>
         )}
       </group>
     );
   });
   const topY = deckY(u0) + h.decks * tierH;
   const funnelX = x - len * 0.7 * (u0 < 0.3 ? -0.2 : 1);
+  const funnelU = funnelX / f.L + 0.5;
   return (
     <>
       {tiers}
       {!sail && h.decks > 0 && h.type !== "yacht" && (
-        <group position={[funnelX, deckY(u0), 0]}>
-          <mesh position={[0, (h.decks + 1.2) * tierH * 0.5 + tierH * 0.6, 0]}>
+        <group position={[funnelX, deckY(funnelU), 0]}>
+          <mesh position={[0, (h.decks + 1.2) * tierH * 0.5, 0]}>
             <cylinderGeometry args={[halfW * 0.22, halfW * 0.26, (h.decks + 1.2) * tierH, naval ? 6 : 20]} />{mat(naval ? "#7a838e" : "#2a2c30", 0.6, 0.3)}
           </mesh>
-          <mesh position={[0, (h.decks + 1.2) * tierH + tierH * 0.45, 0]}>
+          <mesh position={[0, (h.decks + 1.2) * tierH + tierH * 0.175, 0]}>
             <cylinderGeometry args={[halfW * 0.225, halfW * 0.225, tierH * 0.35, 20]} />{mat(naval ? "#2a2c30" : "#f7931a", 0.5)}
           </mesh>
         </group>
@@ -253,27 +285,21 @@ function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const deckY = (u: number) => f.D + sheer(u, f.D);
   const steel = (c: string) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={0.5} metalness={0.5} />);
   const railH = Math.max(1.1 * f.s, f.D * 0.04);
-  const gaps = useMemo(() => railGaps(h), [h]);
-  const posts = useMemo(() => {
-    const out: [number, number, number][] = [];
-    for (const side of [1, -1]) for (let i = 1; i < 48; i++) {
-      const u = i / 48;
-      // Keep posts on solid deck, plus one end post on each side of a gap.
-      if (inGap(u, gaps) && inGap((i - 1) / 48, gaps) && inGap((i + 1) / 48, gaps)) continue;
-      const p = pt(f, u, 1, side);
-      out.push([p[0], p[1] + railH / 2, p[2] * 0.97]);
-    }
-    return out;
-  }, [f, railH, gaps]);
+  const runs = useMemo(() => railRuns(f, h), [f, h]);
+  const posts = useMemo(() => runs.flatMap(run => [1, -1].flatMap(side => run.map(u => {
+    const p = pt(f, u, 1, side);
+    return [p[0], p[1] + railH / 2, p[2] * 0.97] as [number, number, number];
+  }))), [f, railH, runs]);
   const railLines = useMemo(() => {
     const seg: number[] = [];
-    for (const side of [1, -1]) for (const k of [0.5, 1]) for (let i = 1; i < 47; i++) {
-      if (inGap(i / 48, gaps) || inGap((i + 1) / 48, gaps)) continue;
-      const a = pt(f, i / 48, 1, side), b = pt(f, (i + 1) / 48, 1, side);
+    for (const run of runs) for (const side of [1, -1]) for (const k of [0.5, 1]) for (let i = 1; i < run.length; i++) {
+      const u = run[i - 1], v = run[i];
+      if (u === undefined || v === undefined) continue;
+      const a = pt(f, u, 1, side), b = pt(f, v, 1, side);
       seg.push(a[0], a[1] + railH * k, a[2] * 0.97, b[0], b[1] + railH * k, b[2] * 0.97);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3)); return g;
-  }, [f, railH, gaps]);
+  }, [f, railH, runs]);
   useEffect(() => () => railLines.dispose(), [railLines]);
   const sail = h.masts > 0;
   const boxy = !sail && h.cb > 0.68 && h.loa > 90 && (h.type ?? "generic") !== "cruise" && h.type !== "naval";

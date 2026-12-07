@@ -276,3 +276,7 @@
 - [x] Hover details: exact sats, cumulative counts, sale timestamps and transaction links.
 - L2 Bridge game folder + local gameserver panel: done
 - L2 login + character select over local bridges: done (world entry next)
+
+## Shipyard clearance and mining metrics
+- [x] Fit deckhouse widths and bases to the deck and terminate rails outside its footprint; cruise liner and destroyer visually checked in Solid/Sea Trial. Funnels and radar bases grounded; other vessel visuals not checked.
+- [x] Display live per-coin mined balances, referral earnings, withdrawal progress and separate algorithm hashrates; six live coins verified on desktop/phone, missing amounts tested. 116 tests pass; provider outage UI not exercised.
