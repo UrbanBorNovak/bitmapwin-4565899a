@@ -258,6 +258,9 @@ function Yacht({ f, h, bp }: P) {
             <mesh position={[ax - rake, topY + ah + t * 0.04, 0]}><boxGeometry args={[f.L * 0.06, t * 0.08, pz * 2 + t * 0.12]} />{m("#e9eae6", 0.3, 0.3)}</mesh>
             <mesh position={[ax - rake, topY + ah + t * 0.12, 0]}><cylinderGeometry args={[t * 0.13, t * 0.15, t * 0.08, 24]} />{m("#dcdcd8")}</mesh>
             <mesh position={[ax - rake, topY + ah + t * 0.16, 0]}><sphereGeometry args={[t * 0.13, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />{m("#f4f4f2", 0.4, 0.1)}</mesh>
+            {/* Masthead light on a short whip, seated on the dome */}
+            <mesh position={[ax - rake, topY + ah + t * 0.37, 0]}><cylinderGeometry args={[t * 0.015, t * 0.02, t * 0.16, 6]} />{m("#d8dadc")}</mesh>
+            {!bp && <mesh position={[ax - rake, topY + ah + t * 0.48, 0]}><sphereGeometry args={[t * 0.035, 8, 8]} /><meshStandardMaterial color="#fff7dc" emissive="#fff7dc" emissiveIntensity={2} toneMapped={false} /></mesh>}
           </>
         );
       })()}

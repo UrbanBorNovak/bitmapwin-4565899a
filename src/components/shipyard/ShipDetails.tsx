@@ -108,15 +108,17 @@ export function ShipDetails({ f, h, bp, dock }: P) {
         <>
           <mesh position={[bx + k * 0.3, bridgeTop - tierH * 0.4, -bw * 1.02]}><boxGeometry args={[k * 0.25, k * 0.25, k * 0.12]} />{glow("#ff2222")}</mesh>
           <mesh position={[bx + k * 0.3, bridgeTop - tierH * 0.4, bw * 1.02]}><boxGeometry args={[k * 0.25, k * 0.25, k * 0.12]} />{glow("#1dff6a")}</mesh>
-          <mesh position={[bx, bridgeTop + tierH * 1.9, 0]}><sphereGeometry args={[k * 0.16, 10, 10]} />{glow("#fff7dc")}</mesh>
+          {h.type !== "yacht" && <mesh position={[bx - k * 0.6, bridgeTop + tierH * 1.9 + k * 0.16, 0]}><sphereGeometry args={[k * 0.16, 10, 10]} />{glow("#fff7dc")}</mesh>}
         </>
       )}
       <mesh position={[-f.L * 0.5 + k * 0.2, deckY(f, 0.01) + k * 0.6, 0]}><sphereGeometry args={[k * 0.13, 8, 8]} />{glow("#fff7dc")}</mesh>
 
       {/* Radar mast with rotating scanner */}
-      {!sail && h.type !== "naval" && h.decks > 0 && (
+      {/* Yachts carry their radar on the targa arch (ShipTypeKit), never a second mast beside it */}
+      {!sail && h.type !== "naval" && h.type !== "yacht" && h.decks > 0 && (
         <group position={[bx - k * 0.6, bridgeTop, 0]}>
-          <mesh position={[0, tierH * 0.6, 0]}><cylinderGeometry args={[k * 0.06, k * 0.1, tierH * 1.2, 8]} />{m("#d8dadc", 0.4, 0.6)}</mesh>
+          <mesh position={[0, k * 0.04, 0]}><cylinderGeometry args={[k * 0.22, k * 0.22, k * 0.08, 10]} />{m("#9a9da0")}</mesh>
+          <mesh position={[0, tierH * 0.95, 0]}><cylinderGeometry args={[k * 0.05, k * 0.1, tierH * 1.9, 8]} />{m("#d8dadc", 0.4, 0.6)}</mesh>
           <mesh position={[0, tierH * 1.05, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[k * 0.04, k * 0.04, bw * 1.1, 6]} />{m("#d8dadc", 0.4, 0.6)}</mesh>
           <group ref={radar} position={[0, tierH * 1.28, 0]}>
             <mesh position={[0, -k * 0.1, 0]}><cylinderGeometry args={[k * 0.12, k * 0.14, k * 0.2, 10]} />{m("#2a2c30")}</mesh>
