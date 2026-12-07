@@ -6,7 +6,8 @@ import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
 import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
-import { pt, sheer, type Frame } from "./ship-frame";
+import { mastLayout, pt, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
+import { ShipLivery } from "./ShipLivery";
 import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
 import { USV_SECTIONS } from "@/lib/shipyard-usv";
@@ -103,8 +104,8 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const u0 = h.bridgeAt;
   const x = (u0 - 0.5) * f.L;
   const halfW = (f.B / 2) * f.hb(u0, 1);
-  const tierH = Math.max(2.6 * f.s, f.D * 0.16);
-  const len = f.L * (h.type === "cruise" ? 0.62 : h.type === "yacht" ? 0.34 : h.type === "naval" ? 0.2 : h.type === "fishing" ? 0.16 : sail ? 0.1 : h.cb > 0.7 ? 0.09 : 0.15);
+  const tierH = tierHeight(f);
+  const len = superLen(f, h);
   const white = bp ? undefined : naval ? "#8a939e" : "#e8e9e6";
   const mat = (c: string, rough = 0.55, metal = 0.1) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={rough} metalness={metal} />);
   const tiers = Array.from({ length: h.decks }, (_, i) => {
@@ -163,11 +164,7 @@ function Rig({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const canvas = bp ? <meshBasicMaterial color="#4fd8ff" wireframe side={THREE.DoubleSide} /> : <meshStandardMaterial color="#efe6cf" roughness={0.9} side={THREE.DoubleSide} />;
   return (
     <>
-      {Array.from({ length: h.masts }, (_, i) => {
-        const u = h.masts === 1 ? 0.58 : 0.25 + (i / (h.masts - 1)) * 0.5;
-        const main = i === Math.floor(h.masts / 2);
-        const mh = f.B * (square ? 2.6 : 3.2) * (main ? 1 : 0.85);
-        const r = f.L * 0.0045;
+      {mastLayout(f, h).map(({ u, mh, r }, i) => {
         const yards = square ? [0.45, 0.68, 0.86] : [];
         return (
           <group key={i} position={[(u - 0.5) * f.L, deckY(u), 0]}>
@@ -392,6 +389,7 @@ export function Vessel({ hull, mode, exploded }: { hull: Hull; mode: Mode; explo
             <ShipDetails f={f} h={h} bp={bp} dock={mode === "solid"} />
           </SectionOutfit>)}
         {modules[s.section.id].slots.map((id, slot) => <BayEquipment key={`${slot}-${id}`} f={f} section={s.section.id} slot={slot} id={id} bp={bp} />)}
+        {h.livery && <ShipLivery f={f} h={h} bp={bp} from={s.section.from} to={s.section.to} />}
         {s.section.id === "stern" && <FleetPropulsion f={f} bp={bp} config={systems} />}
         {(h.type !== "usv" || !modules[s.section.id].roleOutfit) && s.section.id === "bow" && systems.autonomy !== "waypoint" && <BayEquipment f={f} section="bow" slot={0} id="sensors" bp={bp} placement="systems" />}
         {(h.type !== "usv" || !modules[s.section.id].roleOutfit) && s.section.id === "mission" && systems.propulsion === "solar" && <BayEquipment f={f} section="mission" slot={0} id="solar" bp={bp} placement="systems" />}

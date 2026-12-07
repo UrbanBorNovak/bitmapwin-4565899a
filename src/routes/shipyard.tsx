@@ -7,6 +7,7 @@ import { PerformancePanel } from "@/components/shipyard/PerformancePanel";
 import { BlueprintInscribe } from "@/components/shipyard/BlueprintInscribe";
 import { Button } from "@/components/ui/button";
 import { FleetModulesPanel } from "@/components/shipyard/FleetModulesPanel";
+import { LiveryPanel } from "@/components/shipyard/LiveryPanel";
 import { MissionPanel } from "@/components/shipyard/MissionPanel";
 import { UsvSystemsPanel } from "@/components/shipyard/UsvSystemsPanel";
 import { PrintExportPanel } from "@/components/shipyard/PrintExportPanel";
@@ -225,6 +226,7 @@ function ShipyardPage() {
       <FleetModulesPanel hull={hull} onChange={(modules) => set({ modules })} />
       <UsvSystemsPanel hull={hull} hs={hs} onChange={(usv) => set({ usv })} />
       <MissionPanel hull={hull} onChange={(mission) => set({ mission })} />
+      <LiveryPanel hull={hull} onChange={(livery) => setHull((h) => { const { livery: _old, ...rest } = h; return normalizeHull(livery ? { ...rest, livery } : rest); })} />
 
       <PrintExportPanel hull={hull} />
 

@@ -9,3 +9,16 @@ export const pt = (f: Frame, u: number, zr: number, side: number) => {
   const rake = u > 0.85 ? Math.pow((u - 0.85) / 0.15, 2) * zr * f.D * 0.4 : 0; // raked stem
   return [(u - 0.5) * f.L + rake, y, side * (f.B / 2) * f.hb(u, zr)] as const;
 };
+
+type Outline = { type?: string | undefined; masts: number; cb: number; decks: number; bridgeAt: number };
+/** Superstructure tier height and length, shared by the bridge drawing and anything mounted on it. */
+export const tierHeight = (f: Frame) => Math.max(2.6 * f.s, f.D * 0.16);
+export const superLen = (f: Frame, h: Outline) =>
+  f.L * (h.type === "cruise" ? 0.62 : h.type === "yacht" ? 0.34 : h.type === "naval" ? 0.2 : h.type === "fishing" ? 0.16 : h.masts > 0 ? 0.1 : h.cb > 0.7 ? 0.09 : 0.15);
+/** Mast stations and heights, shared by the rig drawing and the sail livery. */
+export const mastLayout = (f: Frame, h: Outline) => Array.from({ length: h.masts }, (_, i) => {
+  const square = h.cb >= 0.5;
+  const u = h.masts === 1 ? 0.58 : 0.25 + (i / (h.masts - 1)) * 0.5;
+  const main = i === Math.floor(h.masts / 2);
+  return { u, main, square, mh: f.B * (square ? 2.6 : 3.2) * (main ? 1 : 0.85), r: f.L * 0.0045 };
+});

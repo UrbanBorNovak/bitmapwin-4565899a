@@ -8,6 +8,8 @@ import { missionBudget, normalizeMission, type MissionConfig } from "./shipyard-
  */
 import { hullLines } from "@/lib/shipyard-lines";
 import { normalizeModules, type FleetModules } from "./shipyard-modules";
+import { normalizeLivery, type Livery } from "./shipyard-livery";
+export type { Livery } from "./shipyard-livery";
 import { estimateUsv, normalizeUsvConfig, type UsvConfig } from "./shipyard-usv-config";
 
 export const SEAWATER_DENSITY = 1.025; // t/m³
@@ -39,6 +41,8 @@ export type Hull = {
   usv?: UsvConfig;
   modules?: FleetModules;
   mission?: MissionConfig;
+  /** Block-art image inscription shown on the vessel; look-only. */
+  livery?: Livery;
   seed: number | null; // block height the hull was derived from, if any
 };
 
@@ -52,7 +56,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /** Keeps every value inside its range and the draft below the deck. */
 export function normalizeHull(h: Hull): Hull {
   const depth = clamp(h.depth, ...LIMITS.depth);
-  return {
+  const out: Hull = {
     ...h,
     loa: clamp(h.loa, ...LIMITS.loa),
     beam: clamp(h.beam, ...LIMITS.beam),
@@ -66,6 +70,9 @@ export function normalizeHull(h: Hull): Hull {
     ...(h.usv ? { usv: normalizeUsvConfig(h.usv) } : {}),
     ...(h.modules ? { modules: normalizeModules(h.modules) } : {}),
   };
+  const livery = normalizeLivery(h.livery);
+  if (livery) out.livery = livery; else delete out.livery;
+  return out;
 }
 
 export type Hydrostatics = {
@@ -165,6 +172,7 @@ export function blueprintJson(input: Hull) {
     },
     ...(h.type && h.type !== "generic" ? { type: h.type } : {}),
     modules: normalizeModules(h.modules),
+    ...(h.livery ? { livery: { inscription_id: h.livery.inscriptionId, placement: h.livery.placement } } : {}),
     ...(h.mission ? { mission: normalizeMission(h.mission), mission_budget: { ...missionBudget(normalizeMission(h.mission)), basis: "user-entered figures only; not datasheet-verified or operational" } } : {}),
     ...(h.type !== "usv" ? {
       systems: normalizeUsvConfig(h.usv ?? { propulsion: h.type === "pwc" ? "waterjets" : "shaft" }),
@@ -203,6 +211,7 @@ export function parseBlueprint(text: string): Hull | null {
       ...(j["type"] === "usv" ? { usv: normalizeUsvConfig(j["usv"]) } : j["systems"] ? { usv: normalizeUsvConfig(j["systems"]) } : {}),
       ...(j["mission"] ? { mission: normalizeMission(j["mission"]) } : {}),
       ...(j["modules"] ? { modules: normalizeModules(j["modules"]) } : {}),
+      ...(normalizeLivery(j["livery"]) ? { livery: normalizeLivery(j["livery"])! } : {}),
       seed: typeof j["block_seed"] === "number" ? j["block_seed"] : null,
     });
   } catch {
