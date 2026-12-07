@@ -26,7 +26,9 @@ export function normalizeLivery(v: unknown): Livery | null {
 /** Where the art actually goes on this vessel: a placement the ship lacks falls back to one it has. */
 export function effectivePlacement(p: LiveryPlacement, h: { masts: number; decks: number; type?: string | undefined; loa: number; beam: number }): LiveryPlacement {
   const carrier = h.type === "naval" && h.loa >= 200 && h.beam >= 30;
+  const wooden = !h.type || h.type === "sail" || h.type === "generic";
   if (p === "sail" && h.masts === 0) return "bow";
+  if (p === "sail" && !wooden) return carrier ? "flightdeck" : h.decks > 0 ? "bridge" : "bow";
   if (p === "bridge" && (h.decks === 0 || carrier)) return carrier ? "flightdeck" : "bow";
   return p;
 }

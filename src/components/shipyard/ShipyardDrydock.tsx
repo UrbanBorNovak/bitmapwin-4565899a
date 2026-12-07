@@ -6,7 +6,7 @@ import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
 import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
-import { mastLayout, pt, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
+import { mastLayout, pt, sailRig, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
 import { ShipLivery } from "./ShipLivery";
 import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
@@ -162,12 +162,43 @@ function Rig({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const square = h.cb >= 0.5;
   const wood = (c = "#7a5532") => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={0.8} />);
   const canvas = bp ? <meshBasicMaterial color="#4fd8ff" wireframe side={THREE.DoubleSide} /> : <meshStandardMaterial color="#efe6cf" roughness={0.9} side={THREE.DoubleSide} />;
+  if (!sailRig(h)) {
+    const steel = (c: string) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={0.45} metalness={0.6} />);
+    const grey = h.type === "naval" ? "#7d8794" : "#d6d9dc";
+    return (
+      <>
+        {mastLayout(f, h).map(({ u, mh }, i) => {
+          const base = Math.max(0.12, mh * 0.035), w = (f.B / 2) * f.hb(u, 1);
+          return (
+            <group key={i} position={[(u - 0.5) * f.L, deckY(u), 0]}>
+              {/* Deck plinth: the mast is stepped on it, never through the deck */}
+              <mesh position={[0, base * 0.5, 0]}><boxGeometry args={[base * 4, base, base * 4]} />{steel("#4a5058")}</mesh>
+              <mesh position={[0, base + mh * 0.5, 0]}><cylinderGeometry args={[base * 0.45, base * 1.1, mh, 8]} />{steel(grey)}</mesh>
+              {/* Tripod legs to the plinth corners */}
+              {[[1, 1], [1, -1], [-1, 0]].map(([dx, dz], k) => {
+                const a = new THREE.Vector3((dx ?? 0) * base * 1.8, base, (dz ?? 0) * base * 1.8), b = new THREE.Vector3(0, base + mh * 0.45, 0);
+                const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+                return <mesh key={k} position={a.clone().add(b).multiplyScalar(0.5)} quaternion={q}><cylinderGeometry args={[base * 0.25, base * 0.25, a.distanceTo(b), 6]} />{steel(grey)}</mesh>;
+              })}
+              {/* Signal yards, radar platform, antenna whip and masthead light */}
+              {[0.62, 0.8].map((y, k) => <mesh key={k} position={[0, base + mh * y, 0]}><boxGeometry args={[base * 0.5, base * 0.5, Math.min(w * 1.4, mh * 0.5) * (1 - k * 0.3)]} />{steel("#3c434c")}</mesh>)}
+              <mesh position={[0, base + mh * 0.7, 0]}><boxGeometry args={[base * 3, base * 0.3, base * 3]} />{steel("#3c434c")}</mesh>
+              <mesh position={[base * 0.8, base + mh * 0.7 + base * 0.8, 0]}><boxGeometry args={[base * 0.4, base * 0.5, Math.min(w, mh * 0.3)]} />{steel("#f1f1ee")}</mesh>
+              <mesh position={[0, base + mh * 1.08, 0]}><cylinderGeometry args={[base * 0.08, base * 0.12, mh * 0.16, 6]} />{steel("#2a2c30")}</mesh>
+              {!bp && <mesh position={[0, base + mh * 1.17, 0]}><sphereGeometry args={[base * 0.35, 8, 8]} /><meshStandardMaterial color="#fff7dc" emissive="#fff7dc" emissiveIntensity={2} toneMapped={false} /></mesh>}
+            </group>
+          );
+        })}
+      </>
+    );
+  }
   return (
     <>
       {mastLayout(f, h).map(({ u, mh, r }, i) => {
         const yards = square ? [0.45, 0.68, 0.86] : [];
         return (
           <group key={i} position={[(u - 0.5) * f.L, deckY(u), 0]}>
+            <mesh position={[0, r * 1.2, 0]}><boxGeometry args={[r * 5, r * 2.4, r * 5]} />{wood("#5e4126")}</mesh>
             <mesh position={[0, mh / 2, 0]}><cylinderGeometry args={[r * 0.6, r, mh, 10]} />{wood()}</mesh>
             {square
               ? yards.map((y, k) => {

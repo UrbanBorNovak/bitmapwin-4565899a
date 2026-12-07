@@ -13,6 +13,7 @@ describe("shipyard livery", () => {
     expect(effectivePlacement("sail", { masts: 0, decks: 2, loa: 50, beam: 9 })).toBe("bow");
     expect(effectivePlacement("bridge", { masts: 0, decks: 3, type: "naval", loa: 300, beam: 40 })).toBe("flightdeck");
     expect(effectivePlacement("sail", { masts: 2, decks: 1, loa: 50, beam: 9 })).toBe("sail");
+    expect(effectivePlacement("sail", { masts: 1, decks: 3, type: "naval", loa: 120, beam: 16 })).toBe("bridge");
   });
   it("round-trips through BW-VESSEL-1", () => {
     const base = ARCHETYPES[0]!;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Hull } from "@/lib/shipyard";
-import { pt, sheer, type Frame } from "./ship-frame";
+import { mastLayout, pt, sheer, superLen, type Frame } from "./ship-frame";
 
 /** Role-specific deck outfitting drawn on top of the shared hull (naval, merchant, fishing, cruise, yacht, jet ski). */
 type P = { f: Frame; h: Hull; bp: boolean; omitPropulsion?: boolean };
@@ -18,6 +18,20 @@ function Rod({ a, b, r, m }: { a: [number, number, number]; b: [number, number, 
   const len = va.distanceTo(vb);
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
   return <mesh position={va.add(vb).multiplyScalar(0.5)} quaternion={q}><cylinderGeometry args={[r, r, len, 8]} />{m}</mesh>;
+}
+
+/** CIWS stations moved clear of the bridge block and any mast step. */
+function ciwsStations(f: Frame, h: Hull) {
+  const masts = mastLayout(f, h).map((x) => x.u);
+  const bridge = h.decks > 0 ? superLen(f, h) / f.L / 2 + 0.03 : 0;
+  const busy = (u: number) => masts.some((m) => Math.abs(m - u) < 0.05) || (bridge > 0 && Math.abs(u - h.bridgeAt) < bridge);
+  return [0.56, 0.22].map((u0) => {
+    for (const d of [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12, 0.16, -0.16]) {
+      const u = u0 + d;
+      if (u > 0.18 && u < 0.63 && !busy(u)) return u;
+    }
+    return null;
+  }).filter((u): u is number => u !== null);
 }
 
 /** Big-deck naval hulls get a flight deck and island instead of a destroyer outfit. */
@@ -101,7 +115,7 @@ function Naval({ f, h, bp }: P) {
         </group>
       )}
       {/* CIWS mounts */}
-      {[0.56, 0.22].map((u) => (
+      {ciwsStations(f, h).map((u) => (
         <group key={u} position={[X(f, u), deckY(f, u), 0]}>
           <mesh position={[0, t * 0.04, 0]}><cylinderGeometry args={[t * 0.3, t * 0.32, t * 0.08, 16]} />{m(grey, 0.6, 0.4)}</mesh>
           <mesh position={[0, t * 0.25, 0]}><cylinderGeometry args={[t * 0.18, t * 0.22, t * 0.5, 12]} />{m("#dfe2e5", 0.4, 0.2)}</mesh>
