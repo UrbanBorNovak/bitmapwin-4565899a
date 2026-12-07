@@ -39,3 +39,15 @@ export const mastLayout = (f: Frame, h: Outline) => Array.from({ length: h.masts
   const main = i === Math.floor(h.masts / 2);
   return { u, main, square, mh: (sailRig(h) ? f.B * (square ? 2.6 : 3.2) : Math.max(f.B * 0.9, tierHeight(f) * 3)) * (main ? 1 : 0.85), r: f.L * 0.0045 };
 });
+
+/**
+ * Deck-edge stretches (fractions of length) where the guard rail is left open because
+ * role equipment reaches the deck edge there. Rails stop with an end post at each gap.
+ */
+export const railGaps = (h: Outline & { loa?: number; beam?: number }): [number, number][] => {
+  if (h.type === "naval" && (h.loa ?? 0) >= 200 && (h.beam ?? 0) >= 30) return [[0, 1]]; // carrier: flight deck overhangs the edge
+  if (h.type === "naval") return (h.loa ?? 0) > 80 ? [[0, 0.17]] : []; // helideck uses safety nets, not rails
+  if (h.type === "fishing") return [[0, 0.25]]; // open stern working deck: gallows, ramp, net drums
+  return [];
+};
+export const inGap = (u: number, gaps: [number, number][]) => gaps.some(([a, b]) => u >= a && u <= b);

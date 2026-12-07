@@ -6,7 +6,7 @@ import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { hydrostatics, normalizeHull, type Hull } from "@/lib/shipyard";
 import { seaPeriods } from "@/lib/shipyard-performance";
 import { hullLines, STATIONS, WATERLINES } from "@/lib/shipyard-lines";
-import { mastLayout, pt, sailRig, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
+import { inGap, mastLayout, pt, railGaps, sailRig, sheer, superLen, tierHeight, type Frame } from "./ship-frame";
 import { ShipLivery } from "./ShipLivery";
 import { TypeKit, isCarrier } from "./ShipTypeKit";
 import { ShipDetails } from "./ShipDetails";
@@ -253,22 +253,28 @@ function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const deckY = (u: number) => f.D + sheer(u, f.D);
   const steel = (c: string) => (bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color={c} roughness={0.5} metalness={0.5} />);
   const railH = Math.max(1.1 * f.s, f.D * 0.04);
+  const gaps = useMemo(() => railGaps(h), [h]);
   const posts = useMemo(() => {
     const out: [number, number, number][] = [];
     for (const side of [1, -1]) for (let i = 1; i < 48; i++) {
-      const u = i / 48; const p = pt(f, u, 1, side);
+      const u = i / 48;
+      // Keep posts on solid deck, plus one end post on each side of a gap.
+      if (inGap(u, gaps) && inGap((i - 1) / 48, gaps) && inGap((i + 1) / 48, gaps)) continue;
+      const p = pt(f, u, 1, side);
       out.push([p[0], p[1] + railH / 2, p[2] * 0.97]);
     }
     return out;
-  }, [f, railH]);
+  }, [f, railH, gaps]);
   const railLines = useMemo(() => {
     const seg: number[] = [];
     for (const side of [1, -1]) for (const k of [0.5, 1]) for (let i = 1; i < 47; i++) {
+      if (inGap(i / 48, gaps) || inGap((i + 1) / 48, gaps)) continue;
       const a = pt(f, i / 48, 1, side), b = pt(f, (i + 1) / 48, 1, side);
       seg.push(a[0], a[1] + railH * k, a[2] * 0.97, b[0], b[1] + railH * k, b[2] * 0.97);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3)); return g;
-  }, [f, railH]);
+  }, [f, railH, gaps]);
+  useEffect(() => () => railLines.dispose(), [railLines]);
   const sail = h.masts > 0;
   const boxy = !sail && h.cb > 0.68 && h.loa > 90 && (h.type ?? "generic") !== "cruise" && h.type !== "naval";
   const anchorU = 0.93;
@@ -277,11 +283,12 @@ function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const boats = !sail && h.decks > 0 && h.loa > 30 && h.type !== "yacht";
   const bridgeX = (h.bridgeAt - 0.5) * f.L;
   const halfW = (f.B / 2) * f.hb(h.bridgeAt, 1);
+  const boatLift = tierHeight(f) * 1.3;
   if (h.type === "pwc") return null;
   return (
     <>
       <lineSegments geometry={railLines}><lineBasicMaterial color={bp ? "#4fd8ff" : "#d9dcdf"} /></lineSegments>
-      {!bp && posts.filter((_, i) => i % 2 === 0).map((p, i) => (
+      {!bp && posts.map((p, i) => (
         <mesh key={i} position={p}><cylinderGeometry args={[0.02, 0.02, railH, 4]} /><meshStandardMaterial color="#c9ccce" metalness={0.6} roughness={0.4} /></mesh>
       ))}
       {[1, -1].map((side) => (
@@ -301,10 +308,10 @@ function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
         </mesh>
       )}
       {boats && [1, -1].map((side) => (
-        <group key={side} position={[bridgeX, deckY(h.bridgeAt) + Math.max(2.6 * f.s, f.D * 0.16) * 1.3, side * (halfW * 0.95)]}>
+        <group key={side} position={[bridgeX, deckY(h.bridgeAt) + boatLift, side * (halfW * 0.95)]}>
           <mesh rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.55]}><capsuleGeometry args={[aSize * 0.45, aSize * 2.2, 4, 10]} />
             {bp ? <meshBasicMaterial color="#4fd8ff" wireframe /> : <meshStandardMaterial color="#f26b1d" roughness={0.6} />}</mesh>
-          {[-1, 1].map((k) => <mesh key={k} position={[k * aSize * 1.1, aSize * 0.6, -side * aSize * 0.3]}><boxGeometry args={[aSize * 0.12, aSize * 1.4, aSize * 0.12]} />{steel("#e5e5e2")}</mesh>)}
+          {[-1, 1].map((k) => { const top = aSize * 0.6, bot = -boatLift; return <mesh key={k} position={[k * aSize * 1.1, (top + bot) / 2, -side * Math.min(aSize * 0.3, halfW * 0.05)]}><boxGeometry args={[aSize * 0.12, top - bot, aSize * 0.12]} />{steel("#e5e5e2")}</mesh>; })}
         </group>
       ))}
       {boxy && <ContainerStacks f={f} h={h} bp={bp} />}
