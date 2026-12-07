@@ -244,9 +244,23 @@ function Yacht({ f, h, bp }: P) {
   const cx = X(f, u0);
   return (
     <>
-      {/* Raked radar arch */}
-      <mesh position={[cx - f.L * 0.05, topY, 0]} rotation={[0, Math.PI / 2, -0.25]}><torusGeometry args={[w * 0.6, t * 0.06, 8, 24, Math.PI]} />{m("#e9eae6", 0.3, 0.3)}</mesh>
-      <mesh position={[cx - f.L * 0.05, topY + w * 0.6, 0]}><cylinderGeometry args={[t * 0.15, t * 0.15, t * 0.08, 16]} />{m("#dcdcd8")}</mesh>
+      {/* Modern faired targa arch: tapered pillars seated on the sundeck, flat equipment plate, radome on its base */}
+      {(() => {
+        const ax = cx - f.L * 0.05, ah = t * 0.9, rake = t * 0.25, pz = w * 0.55;
+        return (
+          <>
+            {[1, -1].map((s) => (
+              <mesh key={s} position={[ax - rake / 2, topY + ah / 2, s * pz]} rotation={[0, 0, Math.atan2(rake, ah)]}>
+                <boxGeometry args={[f.L * 0.035, ah * 1.03, t * 0.12]} />{m("#e9eae6", 0.3, 0.3)}
+              </mesh>
+            ))}
+            {[1, -1].map((s) => <mesh key={`pad${s}`} position={[ax, topY + 0.01, s * pz]}><boxGeometry args={[f.L * 0.05, 0.02, t * 0.2]} />{m("#cfd0cc")}</mesh>)}
+            <mesh position={[ax - rake, topY + ah + t * 0.04, 0]}><boxGeometry args={[f.L * 0.06, t * 0.08, pz * 2 + t * 0.12]} />{m("#e9eae6", 0.3, 0.3)}</mesh>
+            <mesh position={[ax - rake, topY + ah + t * 0.12, 0]}><cylinderGeometry args={[t * 0.13, t * 0.15, t * 0.08, 24]} />{m("#dcdcd8")}</mesh>
+            <mesh position={[ax - rake, topY + ah + t * 0.16, 0]}><sphereGeometry args={[t * 0.13, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />{m("#f4f4f2", 0.4, 0.1)}</mesh>
+          </>
+        );
+      })()}
       {/* Tinted wraparound glazing */}
       {!bp && Array.from({ length: h.decks }, (_, i) => (
         <mesh key={i} position={[cx + f.L * 0.06, deckY(f, u0) + (i + 0.55) * t, 0]}>
