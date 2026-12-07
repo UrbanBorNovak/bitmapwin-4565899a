@@ -32,6 +32,15 @@ export function LiveryPanel({ hull, onChange }: { hull: Hull; onChange: (livery:
         <p className="text-sm text-muted-foreground">Paint a real image inscription onto your boat. The picture loads live from Bitcoin; it changes the look only, never the sums.</p>
       </div>
 
+      <details className="border border-border bg-background/60 p-3" data-testid="livery-guide">
+        <summary className="cursor-pointer font-mono text-[10px] tracking-widest text-muted-foreground">HOW IT WORKS · 3 STEPS</summary>
+        <ol className="mt-2 space-y-2 text-sm">
+          <li><span className="font-semibold">1. Find art.</span> <span className="text-muted-foreground">Type a block height and press Find images to see the pictures inscribed on that BITMAP, or paste any image inscription ID (it ends in i0, i1…) and press Use.</span></li>
+          <li><span className="font-semibold">2. Place it.</span> <span className="text-muted-foreground">Tap a picture, then pick Sail, Flight Deck, Bow or Bridge. If your boat has no such spot, the art moves to the closest one and this panel tells you where.</span></li>
+          <li><span className="font-semibold">3. Save it.</span> <span className="text-muted-foreground">Download or inscribe the blueprint. Only the inscription ID and spot are saved, so anyone opening it sees the same on-chain picture.</span></li>
+        </ol>
+      </details>
+
       <div className="grid gap-4 @min-[48rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-2">
           <label className="font-mono text-[10px] tracking-widest text-muted-foreground" htmlFor="livery-height">IMAGES ON A BITMAP</label>
