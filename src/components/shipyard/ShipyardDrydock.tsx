@@ -142,7 +142,7 @@ function Superstructure({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
           </mesh>
         </group>
       )}
-      {!sail && h.decks > 0 && (
+      {!sail && !naval && h.decks > 0 && (
         <mesh position={[x, topY + tierH * 1.1, 0]}><cylinderGeometry args={[f.s * 0.12, f.s * 0.18, tierH * 2.2, 8]} />{mat("#cfd2d4", 0.4, 0.6)}</mesh>
       )}
       {!sail && h.cb > 0.68 && f.L > 0 && h.loa > 90 &&

@@ -18,7 +18,15 @@ export const superLen = (f: Frame, h: Outline) =>
 /** Mast stations and heights, shared by the rig drawing and the sail livery. */
 export const mastLayout = (f: Frame, h: Outline) => Array.from({ length: h.masts }, (_, i) => {
   const square = h.cb >= 0.5;
-  const u = h.masts === 1 ? 0.58 : 0.25 + (i / (h.masts - 1)) * 0.5;
+  let u = h.masts === 1 ? 0.58 : 0.25 + (i / (h.masts - 1)) * 0.5;
+  // Keep masts (and their yards) clear of the superstructure block.
+  if (h.decks > 0) {
+    const clear = superLen(f, h) / f.L / 2 + 0.06;
+    if (Math.abs(u - h.bridgeAt) < clear) {
+      const fwd = h.bridgeAt + clear, aft = h.bridgeAt - clear;
+      u = (u >= h.bridgeAt && fwd <= 0.84) || aft < 0.12 ? Math.min(0.84, fwd) : aft;
+    }
+  }
   const main = i === Math.floor(h.masts / 2);
   return { u, main, square, mh: f.B * (square ? 2.6 : 3.2) * (main ? 1 : 0.85), r: f.L * 0.0045 };
 });

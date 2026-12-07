@@ -114,7 +114,7 @@ export function ShipDetails({ f, h, bp, dock }: P) {
       <mesh position={[-f.L * 0.5 + k * 0.2, deckY(f, 0.01) + k * 0.6, 0]}><sphereGeometry args={[k * 0.13, 8, 8]} />{glow("#fff7dc")}</mesh>
 
       {/* Radar mast with rotating scanner */}
-      {!sail && h.decks > 0 && (
+      {!sail && h.type !== "naval" && h.decks > 0 && (
         <group position={[bx - k * 0.6, bridgeTop, 0]}>
           <mesh position={[0, tierH * 0.6, 0]}><cylinderGeometry args={[k * 0.06, k * 0.1, tierH * 1.2, 8]} />{m("#d8dadc", 0.4, 0.6)}</mesh>
           <mesh position={[0, tierH * 1.05, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[k * 0.04, k * 0.04, bw * 1.1, 6]} />{m("#d8dadc", 0.4, 0.6)}</mesh>

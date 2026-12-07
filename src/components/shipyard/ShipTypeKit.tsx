@@ -102,7 +102,8 @@ function Naval({ f, h, bp }: P) {
       )}
       {/* CIWS mounts */}
       {[0.56, 0.22].map((u) => (
-        <group key={u} position={[X(f, u), deckY(f, u) + (u > 0.5 ? 0 : t * 0.5), 0]}>
+        <group key={u} position={[X(f, u), deckY(f, u), 0]}>
+          <mesh position={[0, t * 0.04, 0]}><cylinderGeometry args={[t * 0.3, t * 0.32, t * 0.08, 16]} />{m(grey, 0.6, 0.4)}</mesh>
           <mesh position={[0, t * 0.25, 0]}><cylinderGeometry args={[t * 0.18, t * 0.22, t * 0.5, 12]} />{m("#dfe2e5", 0.4, 0.2)}</mesh>
           <mesh position={[0, t * 0.6, 0]}><sphereGeometry args={[t * 0.2, 12, 10]} />{m("#f1f2f3", 0.4, 0.2)}</mesh>
           <mesh position={[t * 0.35, t * 0.45, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[t * 0.03, t * 0.03, t * 0.5, 6]} />{m(dark)}</mesh>
