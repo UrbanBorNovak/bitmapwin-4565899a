@@ -64,6 +64,19 @@ export function ShipDetails({ f, h, bp, dock }: P) {
     <>
       {!bp && <lineSegments geometry={seams}><lineBasicMaterial color="#000000" transparent opacity={0.18} /></lineSegments>}
 
+      {/* Bulbous bow: hydrodynamic teardrop projecting ahead of the forefoot, below the waterline */}
+      {h.keel === "bulb" && (() => {
+        const bl = Math.max(f.L * 0.05, f.T * 0.9), bh = f.T * 0.34, bwid = Math.max(f.B * 0.09, bh * 0.8);
+        const stem = pt(f, 1, tz * 0.4, 1)[0];
+        const anti = h.type === "naval" ? "#3a2a2a" : "#7c2622";
+        return (
+          <group name="bulbous-bow" position={[stem - bl * 0.35, f.T * 0.4, 0]}>
+            <mesh scale={[bl, bh, bwid]} castShadow><sphereGeometry args={[0.5, 28, 18]} />{m(anti, 0.55, 0.3)}</mesh>
+            <mesh position={[-bl * 0.45, 0, 0]} scale={[bl * 0.9, bh * 0.95, bwid * 0.9]}><sphereGeometry args={[0.5, 24, 14]} />{m(anti, 0.55, 0.3)}</mesh>
+          </group>
+        );
+      })()}
+
       {/* Bilge keels */}
       {[1, -1].map((side) => Array.from({ length: 10 }, (_, i) => {
         const u = 0.33 + i * 0.034;
