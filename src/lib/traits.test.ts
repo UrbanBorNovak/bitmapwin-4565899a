@@ -79,6 +79,6 @@ describe("trait index filters", () => {
 describe("artforz early-miner trait", () => {
   it("stays pending until a published dataset exists", () => {
     expect(officialTrait("artforz")?.supported).toBe(false);
-    expect(traitsOf(30250).some((t) => t.id === "artforz")).toBe(false);
+    expect(traitsOf(30250).some((t) => (t.id as string) === "artforz")).toBe(false);
   });
 });
