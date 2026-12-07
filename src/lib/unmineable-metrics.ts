@@ -19,3 +19,10 @@ export function algorithmRates(workers: { algorithm: string; hashrate: number; o
   for (const w of workers) if (w.online && Number.isFinite(w.hashrate) && w.hashrate >= 0) rates.set(w.algorithm, (rates.get(w.algorithm) ?? 0) + w.hashrate);
   return [...rates].map(([algorithm, hashrate]) => ({ algorithm, hashrate }));
 }
+/** Power efficiency from a live hashrate and user-entered rig figures; null when inputs cannot give a real number. */
+export function rigEfficiency(hashrate: number, watts: number, pricePerKwh: number) {
+  if (!Number.isFinite(hashrate) || hashrate <= 0 || !Number.isFinite(watts) || watts <= 0) return null;
+  const dailyKwh = watts * 24 / 1000;
+  const price = Number.isFinite(pricePerKwh) && pricePerKwh >= 0 ? pricePerKwh : null;
+  return { joulesPerKh: watts / (hashrate / 1000), hashPerWatt: hashrate / watts, dailyKwh, dailyCost: price === null ? null : dailyKwh * price };
+}

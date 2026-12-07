@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { algorithmRates, withdrawalProgress } from "@/lib/unmineable-metrics";
+import { algorithmRates, rigEfficiency, withdrawalProgress } from "@/lib/unmineable-metrics";
 import { minerStatusFn } from "@/lib/unmineable.functions";
 
 export const Route = createFileRoute("/mining")({
@@ -46,6 +46,8 @@ function MiningPage() {
         Pool-reported status of our rigs, refreshed every minute. This is data from the unMineable pool, not an on-chain proof.
       </p>
 
+      <TerminalStrip d={d} loading={q.isFetching} />
+
       <JoinCard />
 
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -85,6 +87,8 @@ function MiningPage() {
         <h2 id="rates-heading" className="font-mono text-xs text-muted-foreground">ONLINE HASHRATE · BY ALGORITHM</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">{algorithmRates(d.workers).map(rate => <Stat key={rate.algorithm} label={rate.algorithm.toUpperCase()} value={fmtHash(rate.hashrate)} live />)}</div>
       </section>}
+
+      {d?.ok && <EfficiencyMatrix rates={algorithmRates(d.workers)} />}
 
       <h2 className="mt-10 font-mono text-xs tracking-widest text-muted-foreground">WORKERS</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -182,6 +186,64 @@ function JoinCard() {
       <p className="mt-1 font-mono text-[11px] text-muted-foreground">
         If your miner rejects "#", use <span className="text-foreground">COIN:YOUR_ADDRESS.WORKER?ref={REF_CODE}</span>, then restart the worker.
       </p>
+    </section>
+  );
+}
+
+type Status = Awaited<ReturnType<typeof minerStatusFn>>;
+
+function TerminalStrip({ d, loading }: { d: Status | undefined; loading: boolean }) {
+  const total = d?.ok ? algorithmRates(d.workers).length : 0;
+  const lines = !d ? ["> connecting to pool api…"] : !d.ok ? ["> pool api unreachable", "> retrying on next refresh"] : [
+    `> workers online ........ ${d.online.toLocaleString("en-US")}/${d.total.toLocaleString("en-US")}`,
+    `> algorithms active ..... ${total.toLocaleString("en-US")}`,
+    `> community miners ...... ${d.referredOnline.toLocaleString("en-US")}/${d.referredTotal.toLocaleString("en-US")}`,
+    `> last check ............ ${new Date(d.checkedAt).toLocaleTimeString("en-US")}`,
+  ];
+  return (
+    <section data-testid="terminal-strip" aria-label="Pool telemetry" className="mt-6 overflow-hidden rounded-lg border border-border bg-background/80 font-mono text-xs">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-2">
+        <span className="truncate text-muted-foreground">bitmapwin@pool:~$ telemetry --live</span>
+        <span className={`shrink-0 ${d?.ok && d.online > 0 ? "text-signal" : "text-muted-foreground"}`}>{loading ? "◌ SYNC" : d?.ok && d.online > 0 ? "● LIVE" : "○ IDLE"}</span>
+      </div>
+      <pre className="overflow-x-auto px-3 py-3 leading-relaxed text-foreground">{lines.join("\n")}<span className="animate-pulse text-signal">▌</span></pre>
+    </section>
+  );
+}
+
+function EfficiencyMatrix({ rates }: { rates: { algorithm: string; hashrate: number }[] }) {
+  const [watts, setWatts] = useState<Record<string, string>>({});
+  const [price, setPrice] = useState("0.15");
+  const n = (v: string | undefined) => (v === undefined || v.trim() === "" ? Number.NaN : Number(v));
+  const fmt = (v: number, digits = 2) => v.toLocaleString("en-US", { maximumFractionDigits: digits });
+  return (
+    <section className="mt-8" aria-labelledby="eff-heading" data-testid="efficiency-matrix">
+      <h2 id="eff-heading" className="font-mono text-xs tracking-widest text-muted-foreground">EFFICIENCY MATRIX · LIVE HASHRATE × YOUR POWER</h2>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Hashrate is live from the pool. Enter the wall power of the rigs on each algorithm and your electricity price; nothing is stored and no earnings are guessed.</p>
+      <label className="mt-3 grid max-w-xs grid-cols-[minmax(0,1fr)_auto] items-center gap-2 font-mono text-xs">
+        <span className="text-muted-foreground">POWER PRICE · per kWh</span>
+        <input type="number" min="0" step="0.01" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className="w-24 rounded border border-border bg-background px-2 py-1 text-right" aria-label="Electricity price per kWh" />
+      </label>
+      {rates.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No online workers to measure.</p>}
+      <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+        {rates.length > 0 && <table className="w-full min-w-[560px] font-mono text-xs">
+          <thead className="bg-muted/40 text-left text-muted-foreground"><tr>
+            <th className="px-3 py-2">ALGO</th><th className="px-3 py-2">HASHRATE</th><th className="px-3 py-2">WATTS</th><th className="px-3 py-2">J / kH</th><th className="px-3 py-2">H / W</th><th className="px-3 py-2">kWh / DAY</th><th className="px-3 py-2">COST / DAY</th>
+          </tr></thead>
+          <tbody>{rates.map((r) => {
+            const e = rigEfficiency(r.hashrate, n(watts[r.algorithm]), n(price));
+            return <tr key={r.algorithm} className="border-t border-border">
+              <td className="px-3 py-2">{r.algorithm.toUpperCase()}</td>
+              <td className="px-3 py-2 text-signal">{fmtHash(r.hashrate)}</td>
+              <td className="px-3 py-2"><input type="number" min="0" inputMode="decimal" placeholder="—" value={watts[r.algorithm] ?? ""} onChange={(ev) => setWatts((w) => ({ ...w, [r.algorithm]: ev.target.value }))} className="w-20 rounded border border-border bg-background px-2 py-1 text-right" aria-label={`${r.algorithm} rig power in watts`} /></td>
+              <td className="px-3 py-2 text-primary">{e ? fmt(e.joulesPerKh, 4) : "—"}</td>
+              <td className="px-3 py-2">{e ? fmt(e.hashPerWatt) : "—"}</td>
+              <td className="px-3 py-2">{e ? fmt(e.dailyKwh) : "—"}</td>
+              <td className="px-3 py-2">{e?.dailyCost != null ? fmt(e.dailyCost) : "—"}</td>
+            </tr>;
+          })}</tbody>
+        </table>}
+      </div>
     </section>
   );
 }
