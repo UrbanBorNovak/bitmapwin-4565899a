@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Hull } from "@/lib/shipyard";
@@ -35,6 +35,27 @@ export function ShipDetails({ f, h, bp, dock }: P) {
   const radar = useRef<THREE.Group>(null);
   useFrame((_, dt) => { if (radar.current) radar.current.rotation.y += Math.min(dt, 0.05) * 2.4; });
 
+  // Bulbous-bow body: one smooth teardrop profile revolved about the fore-aft axis, in unit
+  // length/breadth/depth so the caller can scale it to the hull. Fat aft (fairs into the stem),
+  // rounded nose forward, widest just aft of the stem plane.
+  const bulbGeo = useMemo(() => {
+    const pts: THREE.Vector2[] = [];
+    const N = 30;
+    const a = 0.46, c = -0.12, R = 0.5;   // body ellipse: full aft, tapering forward
+    const rn = 0.17, xc = 0.55 - rn;      // rounded nose
+    const blend = (p: number, q: number) => 0.5 * (p + q + Math.hypot(p - q, 0.03));
+    for (let i = 0; i <= N; i++) {
+      const x = -0.58 + (i / N) * 1.13;
+      const e = 1 - ((x - c) / a) ** 2;
+      const g = 1 - ((x - xc) / rn) ** 2;
+      pts.push(new THREE.Vector2(blend(e > 0 ? R * Math.sqrt(e) : 0, g > 0 ? rn * Math.sqrt(g) : 0), x));
+    }
+    const g = new THREE.LatheGeometry(pts, 32);
+    g.rotateZ(-Math.PI / 2);
+    return g;
+  }, []);
+  useEffect(() => () => bulbGeo.dispose(), [bulbGeo]);
+
   if (pwc) {
     return (
       <>
@@ -64,15 +85,16 @@ export function ShipDetails({ f, h, bp, dock }: P) {
     <>
       {!bp && <lineSegments geometry={seams}><lineBasicMaterial color="#000000" transparent opacity={0.18} /></lineSegments>}
 
-      {/* Bulbous bow: hydrodynamic teardrop projecting ahead of the forefoot, below the waterline */}
+      {/* Bulbous bow: hydrodynamic teardrop projecting ahead of the forefoot, below the waterline.
+          Width follows the hull's own breadth at the stem, so large hulls get a bulb that reads. */}
       {h.keel === "bulb" && (() => {
-        const bl = Math.max(f.L * 0.05, f.T * 0.9), bh = f.T * 0.34, bwid = Math.max(f.B * 0.09, bh * 0.8);
+        const hullW = f.B * f.hb(1, tz * 0.42); // hull width at the stem, at bulb depth
+        const bl = Math.max(f.L * 0.065, f.T * 1.25), bh = f.T * 0.45, bwid = Math.max(hullW, bh * 0.9);
         const stem = pt(f, 1, tz * 0.4, 1)[0];
         const anti = h.type === "naval" ? "#3a2a2a" : "#7c2622";
         return (
-          <group name="bulbous-bow" position={[stem - bl * 0.35, f.T * 0.4, 0]}>
-            <mesh scale={[bl, bh, bwid]} castShadow><sphereGeometry args={[0.5, 28, 18]} />{m(anti, 0.55, 0.3)}</mesh>
-            <mesh position={[-bl * 0.45, 0, 0]} scale={[bl * 0.9, bh * 0.95, bwid * 0.9]}><sphereGeometry args={[0.5, 24, 14]} />{m(anti, 0.55, 0.3)}</mesh>
+          <group name="bulbous-bow" position={[stem - bl * 0.05, f.T * 0.42, 0]}>
+            <mesh geometry={bulbGeo} scale={[bl, bh, bwid]} castShadow>{m(anti, 0.55, 0.3)}</mesh>
           </group>
         );
       })()}
