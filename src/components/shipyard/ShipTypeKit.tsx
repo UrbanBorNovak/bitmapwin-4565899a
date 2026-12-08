@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Hull } from "@/lib/shipyard";
 import { mastLayout, pt, sheer, superLen, type Frame } from "./ship-frame";
+import { CruiseAmenities } from "./CruiseAmenities";
 
 /** Role-specific deck outfitting drawn on top of the shared hull (naval, merchant, fishing, cruise, yacht, jet ski). */
 type P = { f: Frame; h: Hull; bp: boolean; omitPropulsion?: boolean };
@@ -222,13 +223,7 @@ function Cruise({ f, h, bp }: P) {
       {/* Lido pool + sun deck */}
       <mesh position={[cx - len * 0.12, topY + 0.02, 0]}><boxGeometry args={[len * 0.18, 0.05, w * 0.4]} />{bp ? WIRE : <meshStandardMaterial color="#26c6e8" emissive="#0aa3c8" emissiveIntensity={0.35} roughness={0.05} />}</mesh>
       <mesh position={[cx + len * 0.12, topY + 0.02, 0]}><boxGeometry args={[len * 0.22, 0.04, w * 0.8]} />{m("#a7845a", 0.9, 0)}</mesh>
-      {/* Water slide */}
-      <mesh position={[cx - len * 0.3, topY + t * 0.6, w * 0.25]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[t * 0.6, t * 0.07, 8, 28, Math.PI * 1.6]} />{m("#f7931a", 0.4, 0.1)}</mesh>
-      {/* Lifeboat rows along the promenade */}
-      {[1, -1].flatMap((s) => Array.from({ length: 8 }, (_, i) => {
-        const u = u0 - 0.24 + i * 0.065;
-        return <mesh key={`${s}${i}`} position={[X(f, u), deckY(f, u) + t * 1.2, s * (half(f, u) * 0.9)]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.55]}><capsuleGeometry args={[t * 0.22, t * 0.9, 4, 8]} />{m("#f26b1d", 0.6, 0)}</mesh>;
-      }))}
+      <CruiseAmenities f={f} h={h} bp={bp} />
       {/* Glass atrium at the bridge front */}
       <mesh position={[cx + len * 0.46, topY - t * 0.5, 0]}><boxGeometry args={[t * 0.5, t * 0.9, w * 0.7]} />{bp ? WIRE : <meshStandardMaterial color="#1a3550" metalness={0.8} roughness={0.08} />}</mesh>
     </>

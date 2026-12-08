@@ -1,5 +1,10 @@
 # Roadmap
 
+## Cruise liner fit and lighting
+- [x] Replace the floating slide hoop with a descending flume, tower, stairs, handrails and roof supports.
+- [x] Mount the promenade lifeboats on deck-connected davits and cradles; remove duplicate generic cruise boats.
+- [x] Balance lighting with explicit ACES exposure; 57 tests pass and desktop/phone Solid and Sea Trial render without page errors. Hull calculations unchanged; real-device lighting remains unverified.
+
 ## Directory maturity tagging
 - [x] Share editorial Live/Beta/Labs classification across tools, homepage and desktop/mobile navigation; preserve access and protocol warnings and leave external publishers unclassified.
 - [x] Pass six tests; verify combined filters/counts/reset, empty states, Shipyard launch, desktop/mobile labels, 44px filter targets and enlarged dark-mode readability without page exceptions. Existing tools-page sales-backdrop document overflow remains unchanged; new controls and cards fit.

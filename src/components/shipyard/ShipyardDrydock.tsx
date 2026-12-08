@@ -306,7 +306,7 @@ function Outfitting({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const anchorU = 0.93;
   const ap = pt(f, anchorU, Math.min(0.95, f.T / f.D + 0.25), 1);
   const aSize = Math.max(0.6 * f.s, f.D * 0.05);
-  const boats = !sail && h.decks > 0 && h.loa > 30 && h.type !== "yacht";
+  const boats = !sail && h.decks > 0 && h.loa > 30 && h.type !== "yacht" && h.type !== "cruise";
   const bridgeX = (h.bridgeAt - 0.5) * f.L;
   const halfW = (f.B / 2) * f.hb(h.bridgeAt, 1);
   const boatLift = tierHeight(f) * 1.3;
@@ -488,16 +488,17 @@ export function ShipyardDrydock({ hull, mode, exploded = false }: { hull: Hull; 
       className="h-full w-full"
       camera={{ position: [30, 15, 30], fov: 40 }}
       dpr={[1, 1.75]}
+      gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.85 }}
       fallback={<p className="font-mono text-xs text-muted-foreground">3D drydock needs WebGL. The specs and blueprint still work.</p>}
       onCreated={({ gl }) => gl.domElement.parentElement?.parentElement?.setAttribute("data-scene-ready", "true")}
     >
       <color attach="background" args={[bp ? "#061423" : "#9db4c4"]} />
       {!bp && <fog attach="fog" args={["#9db4c4", 160, 450]} />}
-      <ambientLight intensity={bp ? 1 : 0.7} />
-      {!bp && <hemisphereLight args={["#ffffff", "#3a5a6a", 0.9]} />}
-      <directionalLight position={[25, 30, 12]} intensity={2.2} color="#fff4e2" />
-      <directionalLight position={[-20, 10, -15]} intensity={1.1} color="#cfe6ff" />
-      <directionalLight position={[0, -12, 20]} intensity={0.6} color="#ffffff" />
+      <ambientLight intensity={bp ? 1 : 0.3} />
+      {!bp && <hemisphereLight args={["#ffffff", "#3a5a6a", 0.5]} />}
+      <directionalLight position={[25, 30, 12]} intensity={1.5} color="#fff4e2" />
+      <directionalLight position={[-20, 10, -15]} intensity={0.45} color="#cfe6ff" />
+      <directionalLight position={[0, -12, 20]} intensity={0.25} color="#ffffff" />
       {!bp && (
         <Environment resolution={64}>
           <Lightformer intensity={2} position={[0, 8, 0]} scale={[20, 20, 1]} rotation-x={Math.PI / 2} />
