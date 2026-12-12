@@ -306,10 +306,9 @@ export function GuidedTour() {
   return (
     <div className="pointer-events-none fixed inset-0 z-[90]" role="dialog" aria-label="Guided tour">
       <div
-        className="absolute border-2 border-bitcoin transition-all duration-200"
+        className="absolute left-0 top-0 border-2 border-bitcoin transition-transform duration-200"
         style={{
-          top: box.top - pad,
-          left: box.left - pad,
+          transform: `translate(${box.left - pad}px, ${box.top - pad}px)`,
           width: box.width + pad * 2,
           height: box.height + pad * 2,
           boxShadow: "0 0 0 9999px color-mix(in oklab, var(--color-background) 72%, transparent)",
@@ -317,8 +316,8 @@ export function GuidedTour() {
       />
       <div
         ref={cardRef}
-        className="pointer-events-auto absolute border-2 border-border-strong bg-background p-4 shadow-[6px_6px_0_0_var(--color-border)] transition-all duration-200"
-        style={{ top, left, width: cardWidth }}
+        className="pointer-events-auto absolute border-2 border-border-strong bg-background p-4 shadow-[6px_6px_0_0_var(--color-border)] left-0 top-0 transition-transform duration-200"
+        style={{ transform: `translate(${left}px, ${top}px)`, width: cardWidth }}
       >
         <div className="flex items-start justify-between gap-3">
           <span className="label text-bitcoin">

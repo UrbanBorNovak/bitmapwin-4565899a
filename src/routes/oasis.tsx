@@ -27,6 +27,8 @@ const OasisActivities = lazy(() => import("@/components/game/OasisActivities").t
 
 export const Route = createFileRoute("/oasis")({
   ssr: false,
+  // Reserves the world's space while it loads in the browser, so the footer never jumps.
+  pendingComponent: () => <div className="min-h-[100svh]" aria-hidden />,
   validateSearch: (search: Record<string, unknown>): { height?: number } => {
     const height = Number(search["height"]);
     return Number.isInteger(height) && height >= 0 && height < 1_000_000 ? { height } : {};

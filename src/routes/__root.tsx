@@ -12,7 +12,10 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { applyUiScale, loadUiScale } from "@/graphics/ui-scale";
+import { applyUiScale, loadUiScale, UI_SCALE_KEY, UI_SCALES, DEFAULT_UI_SCALE, MIN_LAYOUT_WIDTH } from "@/graphics/ui-scale";
+
+// Applies the saved page size before first paint so the layout never jumps after load.
+const UI_SCALE_BOOT = `(function(){try{var r=localStorage.getItem(${JSON.stringify(UI_SCALE_KEY)}),v=Number(r),a=${JSON.stringify(UI_SCALES)},s=r!==null&&a.indexOf(v)>=0?v:${DEFAULT_UI_SCALE};s=Math.max(1,Math.min(s,innerWidth/${MIN_LAYOUT_WIDTH}));if(s!==1)document.documentElement.style.zoom=String(Math.round(s*1000)/1000)}catch(e){}})()`;
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteTickerTape } from "@/components/SiteTickerTape";
 
@@ -140,6 +143,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "BitmapWin" },
     ],
     scripts: [
+      { children: UI_SCALE_BOOT },
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -181,7 +185,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
