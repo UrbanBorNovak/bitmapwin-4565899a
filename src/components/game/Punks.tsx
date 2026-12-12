@@ -27,11 +27,11 @@ import { groundY } from "@/lib/world-terrain";
 const PUNK_URL = `https://ordinals.com/content/${PUNK_INSCRIPTION}`;
 
 /** how many mobs roam near the visitor, and how big a mob gets */
-const MOBS = 2;
-const MOB_MIN = 3;
-const MOB_MAX = 5;
+const MOBS = 1;
+const MOB_MIN = 1;
+const MOB_MAX = 2;
 /** how long a provoked mob keeps coming for you — they cool down quickly now */
-const RAGE_MS = 10_000;
+export const RAGE_MS = 10_000;
 /** Extra height above the terrain so punks stand proud of the sand. */
 const PUNK_LIFT = 0.12;
 
@@ -241,7 +241,7 @@ export function Punks({
       const node = groups.current?.[index];
       if (!node) return;
       if (farFromPlayer(player, punk.x, punk.z, unit)) return;
-      const angry = now - (rage.current[punk.mob] ?? 0) < RAGE_MS;
+      const angry = false; // Punks stay peaceful even when struck
       punk.hostile = angry;
 
       if (punk.deadUntil) {

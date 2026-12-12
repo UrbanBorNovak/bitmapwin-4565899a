@@ -199,7 +199,7 @@ function makeRaid(walkerId: WalkerId, index: number, unit: number): Raid {
   return {
     id: 9_700 + index,
     label: "IRON WALKER",
-    hostile: true,
+    hostile: false,
     hp: MAX_HP,
     maxHp: MAX_HP,
     x: 0,

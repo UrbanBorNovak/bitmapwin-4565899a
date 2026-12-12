@@ -3159,7 +3159,7 @@ const WorldScene = memo(function WorldScene({
           <ChunkStreamer pose={pose} />
           <TerrainField pose={pose} />
           {streamStage >= 2 ? <Suspense fallback={null}>
-          <DesertLife unit={AVATAR_U} colors={colors} pose={pose} active onBite={onBite} />
+          <DesertLife unit={AVATAR_U} colors={colors} pose={pose} active />
           <SeaMasses unit={AVATAR_U} pose={pose} />
           <Whales unit={AVATAR_U} pose={pose} />
           <SeaShips unit={AVATAR_U} pose={pose} />
@@ -3172,14 +3172,14 @@ const WorldScene = memo(function WorldScene({
           <BitField unit={AVATAR_U} pose={pose} />
           <CastleDistrict />
           <MarioBros unit={AVATAR_U} pose={pose} />
-          <IronWalkers unit={AVATAR_U} pose={pose} onBite={onBite} />
+          <IronWalkers unit={AVATAR_U} pose={pose} />
           <EpicBossMonsters unit={AVATAR_U} />
-          <FlyCreatures unit={AVATAR_U} pose={pose} onBite={onBite} onSighted={onSighted} />
+          <FlyCreatures unit={AVATAR_U} pose={pose} onSighted={onSighted} />
           <MysteryBoxes unit={AVATAR_U} pose={pose} onPrize={onPrize} />
 
 
 
-          <Punks unit={AVATAR_U} pose={pose} onBite={onBite} />
+          <Punks unit={AVATAR_U} pose={pose} />
           <TrapField
             unit={AVATAR_U}
             pose={pose}

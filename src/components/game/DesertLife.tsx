@@ -503,7 +503,7 @@ type Critter = BeastEntity & {
 };
 
 // Wildlife is thin on the ground, with a few visible jackals so their model is findable.
-const CRITTER_COUNT = 12;
+const CRITTER_COUNT = 4;
 
 
 /**

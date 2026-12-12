@@ -67,7 +67,7 @@ function makeBot(plan: BotPlan, unit: number): Bot {
   return {
     ...plan,
     label: `${plan.name} · ${BOT_ROLES[plan.role].label}`,
-    hostile: plan.role === "raider",
+    hostile: false,
     hp,
     maxHp: hp,
     x: 0,
@@ -259,7 +259,7 @@ export function OasisBots({
           workDistance: vein ? Math.hypot(vein.x - bot.x, vein.z - bot.z) / unit : null,
           workAngle: vein ? Math.atan2(vein.x - bot.x, vein.z - bot.z) : 0,
           worker: bot.role === "miner",
-          hostile: bot.role === "raider",
+          hostile: false,
           vendor: bot.role === "trader",
         },
         delta,

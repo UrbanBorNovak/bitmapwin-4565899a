@@ -115,7 +115,7 @@ export function qualitySettings(
     plotGlow: touch ? false : stored.overrides.plotGlow ?? defaults.plotGlow,
     effects: resolved === "high" ? "half" : "off",
     propDetail: resolved === "low" ? "cheap" : resolved === "medium" ? "mid" : "full",
-    npcLimit: resolved === "low" ? 8 : resolved === "medium" ? 16 : 64,
+    npcLimit: resolved === "low" ? 3 : resolved === "medium" ? 6 : 10,
     animationStride: resolved === "low" ? 3 : resolved === "medium" ? 2 : 1,
     fpsCap: 60,
     adaptive: stored.overrides.adaptive ?? defaults.adaptive,
