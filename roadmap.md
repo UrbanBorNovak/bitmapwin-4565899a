@@ -291,6 +291,7 @@
 - [x] Display live per-coin mined balances, referral earnings, withdrawal progress and separate algorithm hashrates; six live coins verified on desktop/phone, missing amounts tested. 116 tests pass; provider outage UI not exercised.
 
 ## BRC-420 creator launchpad
-- [ ] Add a premium marketplace entry and creator workspace with exact deploy payload review and inscription export.
-- [ ] Add live deployment inspection, recursive mint review, and existing wallet-signed secondary trading.
-- [ ] Verify protocol validation, factual unavailable states, and desktop/phone flows; do not claim external index compatibility without proof.
+- [x] Add a premium marketplace entry and creator workspace with exact deploy payload review and text-file export; inscription completion is handed to the visitor's provider, with no keys or payments handled by the launchpad.
+- [x] Add confirmed-payload catalogue, live source/deployment inspection, exact recursive mint review, and the existing inscription trading desk; real legacy deployment imported and read back through the public UI.
+- [x] Pass 21 tests; verify exact deploy/mint downloads, sign-in-protected catalogue import, marketplace navigation, and phone/desktop layouts without page exceptions. A real wallet sale was not signed or purchased.
+- [ ] Enable paid BRC-420 minting only after a complete canonical deployment/mint index proves first-deployment validity, original royalty receiver, remaining supply, and commit-transaction payment correctness. Blocker: no verified canonical index integration is available; current catalogue observations cannot establish those rights.

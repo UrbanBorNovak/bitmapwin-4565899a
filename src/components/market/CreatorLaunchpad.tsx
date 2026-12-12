@@ -47,7 +47,7 @@ export function CreatorLaunchpad() {
   const catalog = useQuery({ queryKey: ["brc420", "catalog", page], queryFn: () => list({ data: { page } }), staleTime: 30_000 });
   const rows = (catalog.data?.rows ?? []).filter((r) => `${r.name} ${r.source_id} ${r.inscription_id}`.toLowerCase().includes(search.toLowerCase()));
   const openMint = (row: Brc420Observation) => { setSelected(row); setMode("mint"); };
-  return <main className="@container/launch mx-auto min-w-0 max-w-[1600px] px-4 py-6 md:px-8 md:py-8">
+  return <div className="@container/launch mx-auto min-w-0 max-w-[1600px] bg-background px-4 py-6 md:px-8 md:py-8" data-testid="creator-launchpad">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"><Link to="/marketplace" className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground hover:text-primary"><ArrowLeft className="size-3" />BITMAP MARKET</Link><a href={BRC420_DOCS} target="_blank" rel="noreferrer" className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground hover:text-signal">ORIGINAL PROTOCOL<ExternalLink className="size-3" /></a></div>
     <header className="flex flex-wrap items-end justify-between gap-6 py-7">
       <div className="min-w-0"><p className="mb-3 flex items-center gap-2 font-mono text-[10px] text-signal"><Layers className="size-4" />CREATION / BITCOIN L1 / BRC-420</p><h1 className="display text-3xl md:text-5xl">CREATOR LAUNCHPAD</h1><p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Original inscriptions. Recursive editions. Wallet-signed markets.</p></div>
@@ -71,8 +71,8 @@ export function CreatorLaunchpad() {
     </>}
     {mode === "deploy" && <DeployStudio />}
     {mode === "mint" && <MintStudio selected={selected} onSelect={setSelected} />}
-    {mode === "trade" && <TradeStudio selected={selected} />}
-  </main>;
+    {mode === "trade" && <TradeStudio />}
+  </div>;
 }
 
 function DeployStudio() {
@@ -100,23 +100,22 @@ function DeployStudio() {
   </section>;
 }
 
-function ImportDeployment({ onSaved, onInspect }: { onSaved: () => void; onInspect: (row: Brc420Observation) => void }) {
+function ImportDeployment({ onSaved, onInspect }: { onSaved?: () => void; onInspect: (row: Brc420Observation) => void }) {
   const [id, setId] = useState(""); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
   const register = useServerFn(registerBrc420Fn); const inspect = useServerFn(inspectBrc420Fn);
-  const run = async (save: boolean) => { setBusy(true); setMessage(""); try { const result = await (save ? register({ data: { id } }) : inspect({ data: { id } })); if (result.ok) { if (save) { onSaved(); setMessage("Confirmed deployment payload added. License validity remains unverified."); } else onInspect(result.observation); } else setMessage(result.reason); } catch { setMessage(save ? "Sign in to add a deployment, then retry. No payment was sent." : "Inspection unavailable. Retry."); } finally { setBusy(false); } };
-  return <section className="border-t border-border py-6"><h3 className="display text-lg">IMPORT A CONFIRMED DEPLOYMENT</h3><div className="mt-4 flex flex-wrap gap-3"><input aria-label="Deployment inscription ID" className={`${inputClass} flex-1 basis-72`} placeholder="Deployment inscription ID" value={id} onChange={(e) => { setId(e.target.value.trim()); setMessage(""); }} /><Button variant="outline" disabled={busy || !BRC420_ID.test(id)} onClick={() => void run(false)}><Search />Inspect</Button><Button disabled={busy || !BRC420_ID.test(id)} onClick={() => void run(true)}><Plus />Add to directory</Button></div><p className="mt-3 text-xs text-muted-foreground">Adding to the public directory requires sign-in. Only confirmed on-chain deploy payloads are accepted.</p>{message && <p role="status" className="mt-3 text-xs text-primary">{message}</p>}</section>;
+  const run = async (save: boolean) => { setBusy(true); setMessage(""); try { const result = await (save ? register({ data: { id } }) : inspect({ data: { id } })); if (result.ok) { if (save) { onSaved?.(); setMessage("Confirmed deployment payload added. License validity remains unverified."); } else onInspect(result.observation); } else setMessage(result.reason); } catch { setMessage(save ? "Sign in to add a deployment, then retry. No payment was sent." : "Inspection unavailable. Retry."); } finally { setBusy(false); } };
+  return <section className="border-t border-border py-6"><h3 className="display text-lg">{onSaved ? "IMPORT A CONFIRMED DEPLOYMENT" : "INSPECT A CONFIRMED DEPLOYMENT"}</h3><div className="mt-4 flex flex-wrap gap-3"><input aria-label="Deployment inscription ID" className={`${inputClass} flex-1 basis-72`} placeholder="Deployment inscription ID" value={id} onChange={(e) => { setId(e.target.value.trim()); setMessage(""); }} /><Button variant="outline" disabled={busy || !BRC420_ID.test(id)} onClick={() => void run(false)}>{busy ? <Loader2 className="animate-spin" /> : <Search />}Inspect</Button>{onSaved && <Button disabled={busy || !BRC420_ID.test(id)} onClick={() => void run(true)}><Plus />Add to directory</Button>}</div>{onSaved && <p className="mt-3 text-xs text-muted-foreground">Adding to the public directory requires sign-in. Only confirmed on-chain deploy payloads are accepted.</p>}{message && <p role="status" className="mt-3 text-xs text-primary">{message}</p>}</section>;
 }
 
 function MintStudio({ selected, onSelect }: { selected: Brc420Observation | null; onSelect: (row: Brc420Observation) => void }) {
-  const [id, setId] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
-  const inspect = useServerFn(inspectBrc420Fn); const gate = mintAvailability();
-  return <section><p className="font-mono text-[10px] text-signal">MINT / RECURSIVE EDITION</p><h2 className="display mt-3 text-2xl">REVIEW A MINT</h2><div className="mt-6"><ImportDeployment onSaved={() => {}} onInspect={onSelect} /></div>
+  const gate = mintAvailability();
+  return <section><p className="font-mono text-[10px] text-signal">MINT / RECURSIVE EDITION</p><h2 className="display mt-3 text-2xl">REVIEW A MINT</h2><div className="mt-6"><ImportDeployment onInspect={onSelect} /></div>
     {selected ? <div className="mt-5 grid gap-8 @min-[850px]/launch:grid-cols-2"><div><SourcePreview key={selected.source_id} id={selected.source_id} mime={selected.source_mime} /><h3 className="display mt-4 text-xl">{selected.name}</h3><dl className="mt-4 space-y-3 text-xs"><div><dt className="text-muted-foreground">Source</dt><dd className="mt-1 break-all font-mono" data-no-translate>{selected.source_id}</dd></div><div><dt className="text-muted-foreground">Original MIME type</dt><dd className="mt-1 break-all font-mono">{selected.source_mime}</dd></div><div><dt className="text-muted-foreground">Declared royalty</dt><dd className="mt-1 font-mono text-primary">{selected.price_sats.toLocaleString("en-US")} sats · commit transaction</dd></div><div><dt className="text-muted-foreground">Minted / remaining</dt><dd className="mt-1 text-primary">Unknown — not a supply count</dd></div></dl></div><div><Payload body={brc420MintBody(selected.source_id)} mime={selected.source_mime} filename="brc420-mint-payload.txt" /><div className="my-5"><Notice>{gate.reason} The royalty recipient cannot be inferred from today’s holder. Never pay royalties in a separate transfer or the reveal transaction.</Notice></div><Button disabled className="w-full"><ShieldAlert />Paid mint unavailable</Button><p className="mt-4 text-xs leading-relaxed text-muted-foreground">This download is the original recursive payload only, not a minted edition. Its inscription must use the source MIME type and the correct royalty output in the same commit transaction.</p></div></div>
       : <p className="py-8 text-sm text-muted-foreground">Choose a directory release or inspect its deployment inscription above.</p>}
   </section>;
 }
 
-function TradeStudio({ selected }: { selected: Brc420Observation | null }) {
+function TradeStudio() {
   const [id, setId] = useState(""); const [asset, setAsset] = useState<{ id: string; address: string | null; mime: string; satpoint: string } | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const inspect = useServerFn(inspectBrc420SourceFn);
   return <section><p className="font-mono text-[10px] text-signal">TRADE / SECONDARY MARKET</p><h2 className="display mt-3 text-2xl">INSCRIPTION TRADING DESK</h2><div className="my-5"><Notice>Trade actual inscription UTXOs, not license claims. A recursive reference alone does not prove a valid BRC-420 mint. Existing Bitcoin checkout reservations and wallet signing apply.</Notice></div><form className="flex flex-wrap gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(""); setAsset(null); try { const result = await inspect({ data: { id } }); if (result.ok) setAsset(result.source); else setError(result.reason); } catch { setError("Inscription check unavailable. Retry."); } finally { setBusy(false); } }}><input aria-label="Trade inscription ID" className={`${inputClass} flex-1 basis-72`} placeholder="Inscription ID to buy or list" value={id} onChange={(e) => { setId(e.target.value.trim()); setAsset(null); }} /><Button disabled={!BRC420_ID.test(id) || busy}>{busy ? <Loader2 className="animate-spin" /> : <Search />}Open trading desk</Button></form>{error && <p role="alert" className="mt-4 text-xs text-destructive">{error}</p>}{asset && <InscriptionCollectionMarket key={asset.id} pool={`BRC420 ${asset.id.slice(0, 16).toUpperCase()}`} title="INSCRIPTION ORDER BOOK" blurb="Actual inscription sale · BRC-420 license validity unverified" items={[{ id: asset.id, label: short(asset.id), sub: "LICENSE UNVERIFIED" }]} preview={() => <SourcePreview id={asset.id} mime={asset.mime} />} />}</section>;

@@ -1,0 +1,2 @@
+- CreatorLaunchpad is a preparation and confirmed-payload observation workspace, not a canonical BRC-420 index; mint payment stays disabled until precedence, original royalty receiver and remaining supply are proven. Why: current custody cannot establish license validity.
+- Creator deployment exports retain the original BRC-420 JSON, and recursive mint exports contain only `/content/<source id>` with the original MIME type; secondary trading reuses InscriptionCollectionMarket. Why: preserve protocol bytes without inventing mint operations or alternate settlement.
