@@ -289,3 +289,8 @@
 ## Shipyard clearance and mining metrics
 - [x] Fit deckhouse widths and bases to the deck and terminate rails outside its footprint; cruise liner and destroyer visually checked in Solid/Sea Trial. Funnels and radar bases grounded; other vessel visuals not checked.
 - [x] Display live per-coin mined balances, referral earnings, withdrawal progress and separate algorithm hashrates; six live coins verified on desktop/phone, missing amounts tested. 116 tests pass; provider outage UI not exercised.
+
+## BRC-420 creator launchpad
+- [ ] Add a premium marketplace entry and creator workspace with exact deploy payload review and inscription export.
+- [ ] Add live deployment inspection, recursive mint review, and existing wallet-signed secondary trading.
+- [ ] Verify protocol validation, factual unavailable states, and desktop/phone flows; do not claim external index compatibility without proof.

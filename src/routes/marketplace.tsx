@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { InfoTip } from "@/components/InfoTip";
+import { Button } from "@/components/ui/button";
+import { ArrowUpRight, Layers } from "lucide-react";
 import { LiveTradesFeed } from "@/components/market/LiveTradesFeed";
 import { MarketTerminal } from "@/components/market/MarketTerminal";
 import { TraitMatrix } from "@/components/market/TraitMatrix";
@@ -77,17 +79,17 @@ const SORTS: { id: Sort; label: string }[] = [
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
     meta: [
-      { title: "Marketplace — On-Chain Bitmap Trades" },
+      { title: "Marketplace & Creator Launchpad — BITMAPWIN" },
       {
         name: "description",
         content:
-          "Buy and sell BITMAPs with your own wallet signing. Filter by clubs, traits and Bitmon patterns, see fair-value price guides and confirmed sale history.",
+          "Trade BITMAPs with wallet-signed Bitcoin checkout and explore the BRC-420 creator launchpad for deployment preparation and recursive mint review.",
       },
-      { property: "og:title", content: "Marketplace — On-Chain Bitmap Trades" },
+      { property: "og:title", content: "Marketplace & Creator Launchpad — BITMAPWIN" },
       {
         property: "og:description",
         content:
-          "Buy and sell BITMAPs with your own wallet signing. Filter by clubs, traits and Bitmon patterns, see fair-value price guides and confirmed sale history.",
+          "Wallet-signed BITMAP trades and a BRC-420 creator workspace for original inscriptions, deployment payloads, and recursive edition review.",
       },
       { property: "og:type", content: "website" }, { property: "og:url", content: "https://bitmapwin.app/marketplace" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -450,8 +452,10 @@ function Marketplace() {
           </div>
         </div>
       </header>
-
-
+      <section className="my-5 flex flex-wrap items-center justify-between gap-4 border-y border-border bg-secondary/20 px-4 py-5" aria-label="BRC-420 creator launchpad">
+        <div className="flex min-w-0 items-start gap-3"><Layers className="mt-1 size-5 shrink-0 text-signal" /><div className="min-w-0"><p className="font-mono text-[9px] text-signal">CREATION / RECURSIVE ASSETS</p><h2 className="display mt-2 text-xl">BRC-420 CREATOR LAUNCHPAD</h2><p className="mt-2 text-xs text-muted-foreground">Deploy originals. Review recursive mints. Trade inscriptions.</p></div></div>
+        <Button asChild variant="outline"><Link to="/marketplace/launchpad">Open launchpad<ArrowUpRight /></Link></Button>
+      </section>
       {section === "land" && (<>
       {/* Sticky control bar */}
       <div className="z-20 mt-4 border border-border bg-background/90 p-2 backdrop-blur-md lg:sticky lg:top-16">

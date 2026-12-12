@@ -150,6 +150,7 @@ import { Route as ExtendersSlugRouteImport } from './routes/extenders.$slug'
 import { Route as ExtendersAdrenalineRouteImport } from './routes/extenders.adrenaline'
 import { Route as LabsL2BridgeRouteImport } from './routes/labs.l2-bridge'
 import { Route as MapBlockRouteImport } from './routes/map_.$block'
+import { Route as MarketplaceLaunchpadRouteImport } from './routes/marketplace_.launchpad'
 import { Route as PetIdRouteImport } from './routes/pet.$id'
 import { Route as PlayIndexRouteImport } from './routes/play.index'
 import { Route as PlayAtlasRouteImport } from './routes/play.atlas'
@@ -912,6 +913,11 @@ const MapBlockRoute = MapBlockRouteImport.update({
   path: '/map/$block',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MarketplaceLaunchpadRoute = MarketplaceLaunchpadRouteImport.update({
+  id: '/marketplace_/launchpad',
+  path: '/marketplace/launchpad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PetIdRoute = PetIdRouteImport.update({
   id: '/pet/$id',
   path: '/pet/$id',
@@ -1336,6 +1342,7 @@ export interface FileRoutesByFullPath {
   '/extenders/adrenaline': typeof ExtendersAdrenalineRoute
   '/labs/l2-bridge': typeof LabsL2BridgeRoute
   '/map/$block': typeof MapBlockRoute
+  '/marketplace/launchpad': typeof MarketplaceLaunchpadRoute
   '/pet/$id': typeof PetIdRoute
   '/play/atlas': typeof PlayAtlasRoute
   '/play/cards': typeof PlayCardsRoute
@@ -1530,6 +1537,7 @@ export interface FileRoutesByTo {
   '/extenders/adrenaline': typeof ExtendersAdrenalineRoute
   '/labs/l2-bridge': typeof LabsL2BridgeRoute
   '/map/$block': typeof MapBlockRoute
+  '/marketplace/launchpad': typeof MarketplaceLaunchpadRoute
   '/pet/$id': typeof PetIdRoute
   '/play/atlas': typeof PlayAtlasRoute
   '/play/cards': typeof PlayCardsRoute
@@ -1729,6 +1737,7 @@ export interface FileRoutesById {
   '/extenders/adrenaline': typeof ExtendersAdrenalineRoute
   '/labs/l2-bridge': typeof LabsL2BridgeRoute
   '/map_/$block': typeof MapBlockRoute
+  '/marketplace_/launchpad': typeof MarketplaceLaunchpadRoute
   '/pet/$id': typeof PetIdRoute
   '/play/atlas': typeof PlayAtlasRoute
   '/play/cards': typeof PlayCardsRoute
@@ -1929,6 +1938,7 @@ export interface FileRouteTypes {
     | '/extenders/adrenaline'
     | '/labs/l2-bridge'
     | '/map/$block'
+    | '/marketplace/launchpad'
     | '/pet/$id'
     | '/play/atlas'
     | '/play/cards'
@@ -2123,6 +2133,7 @@ export interface FileRouteTypes {
     | '/extenders/adrenaline'
     | '/labs/l2-bridge'
     | '/map/$block'
+    | '/marketplace/launchpad'
     | '/pet/$id'
     | '/play/atlas'
     | '/play/cards'
@@ -2321,6 +2332,7 @@ export interface FileRouteTypes {
     | '/extenders/adrenaline'
     | '/labs/l2-bridge'
     | '/map_/$block'
+    | '/marketplace_/launchpad'
     | '/pet/$id'
     | '/play/atlas'
     | '/play/cards'
@@ -2511,6 +2523,7 @@ export interface RootRouteChildren {
   EmbedOasisRoute: typeof EmbedOasisRoute
   LabsL2BridgeRoute: typeof LabsL2BridgeRoute
   MapBlockRoute: typeof MapBlockRoute
+  MarketplaceLaunchpadRoute: typeof MarketplaceLaunchpadRoute
   PetIdRoute: typeof PetIdRoute
   ProfileAddressRoute: typeof ProfileAddressRoute
   SlabsAddressRoute: typeof SlabsAddressRoute
@@ -3516,6 +3529,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapBlockRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/marketplace_/launchpad': {
+      id: '/marketplace_/launchpad'
+      path: '/marketplace/launchpad'
+      fullPath: '/marketplace/launchpad'
+      preLoaderRoute: typeof MarketplaceLaunchpadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pet/$id': {
       id: '/pet/$id'
       path: '/pet/$id'
@@ -4196,6 +4216,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedOasisRoute: EmbedOasisRoute,
   LabsL2BridgeRoute: LabsL2BridgeRoute,
   MapBlockRoute: MapBlockRoute,
+  MarketplaceLaunchpadRoute: MarketplaceLaunchpadRoute,
   PetIdRoute: PetIdRoute,
   ProfileAddressRoute: ProfileAddressRoute,
   SlabsAddressRoute: SlabsAddressRoute,

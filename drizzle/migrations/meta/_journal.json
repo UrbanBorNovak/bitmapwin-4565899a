@@ -393,6 +393,13 @@
       "when": 1796527437163,
       "tag": "0055_expand_supported_punk_traits",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797051437902,
+      "tag": "0056_brc420_observed_deployments",
+      "breakpoints": true
     }
   ]
 }

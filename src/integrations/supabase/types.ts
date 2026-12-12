@@ -1149,6 +1149,43 @@ export type Database = {
         }
         Relationships: []
       }
+      brc420_deployments: {
+        Row: {
+          block_height: number
+          created_at: string
+          inscription_id: string
+          max_supply: number
+          name: string
+          price_btc: string
+          price_sats: number
+          source_id: string
+          source_mime: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_height: number
+          created_at?: string
+          inscription_id: string
+          max_supply: number
+          name: string
+          price_btc: string
+          price_sats: number
+          source_id: string
+          source_mime: string
+        }
+        Update: {
+          block_height?: number
+          created_at?: string
+          inscription_id?: string
+          max_supply?: number
+          name?: string
+          price_btc?: string
+          price_sats?: number
+          source_id?: string
+          source_mime?: string
+        }
+        Relationships: []
+      }
       broadcast_sponsorships: {
         Row: {
           created_at: string
