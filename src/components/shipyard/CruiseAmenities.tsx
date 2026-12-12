@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { Hull } from "@/lib/shipyard";
 import type { Frame } from "./ship-frame";
-import { cruiseBoatMount, cruiseRoof } from "./cruise-fit";
+import { cruiseBoatMount, cruisePool, cruiseRoof, cruiseSlideLayout } from "./cruise-fit";
 import { usvPalette } from "./UsvKit";
 
 type Point = [number, number, number];
@@ -17,15 +17,8 @@ function Beam({ a, b, r, color, bp }: { a: Point; b: Point; r: number; color: TH
 function CruiseSlide({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
   const c = useMemo(usvPalette, []);
   const roof = cruiseRoof(f, h), { t, length, width } = roof;
-  const radius = Math.min(t * 0.18, width * 0.065);
-  const z = -width * 0.35, x = -length * 0.32, height = t * 1.6;
-  const curve = useMemo(() => new THREE.CatmullRomCurve3([
-    new THREE.Vector3(x + t * 0.35, height + radius, z),
-    new THREE.Vector3(-length * 0.15, t * 1.35, z - width * 0.04),
-    new THREE.Vector3(length * 0.02, t * 0.75, z + width * 0.03),
-    new THREE.Vector3(length * 0.16, radius + t * 0.08, z),
-    new THREE.Vector3(length * 0.23, radius + t * 0.08, z),
-  ]), [length, width, t, radius, x, height, z]);
+  const { radius, x, z, height } = cruiseSlideLayout(roof);
+  const curve = useMemo(() => new THREE.CatmullRomCurve3(cruiseSlideLayout({ ...roof, length, width, t }).points.map(p => new THREE.Vector3(...p))), [length, width, t]);
   const geometry = useMemo(() => {
     const positions: number[] = [], indices: number[] = [];
     for (let i = 0; i <= 64; i++) {
@@ -52,7 +45,7 @@ function CruiseSlide({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
       {box([x + a * t * 0.29, t * 0.025, z + b * t * 0.26], [t * 0.13, t * 0.05, t * 0.13], c.deck)}
     </group>))}
     {/* Stair treads and continuous stringers climb aft to the launch platform. */}
-    {Array.from({ length: 10 }, (_, i) => box([x - t * 1.45 + (i + 0.5) * t * 0.11, (i + 1) / 10 * (height - t * 0.08), z], [t * 0.12, t * 0.04, t * 0.48], c.deck))}
+    {Array.from({ length: 10 }, (_, i) => <group key={`stair-${i}`}>{box([x - t * 1.45 + (i + 0.5) * t * 0.11, (i + 1) / 10 * (height - t * 0.08), z], [t * 0.12, t * 0.04, t * 0.48], c.deck)}</group>)}
     {[-1, 1].map(s => <Beam key={s} a={[x - t * 1.45, 0, z + s * t * 0.22]} b={[x - t * 0.35, height - t * 0.08, z + s * t * 0.22]} r={t * 0.025} color={c.metal} bp={bp} />)}
     {[-1, 1].map(s => <group key={`rail-${s}`}>
       <Beam a={[x - t * 1.45, t * 0.5, z + s * t * 0.26]} b={[x - t * 0.35, height + t * 0.5, z + s * t * 0.26]} r={t * 0.018} color={c.metal} bp={bp} />
@@ -60,8 +53,26 @@ function CruiseSlide({ f, h, bp }: { f: Frame; h: Hull; bp: boolean }) {
       <Beam a={[x - t * 0.35, height + t * 0.5, z + s * t * 0.26]} b={[x + t * 0.35, height + t * 0.5, z + s * t * 0.26]} r={t * 0.018} color={c.metal} bp={bp} />
       <Beam a={[x + t * 0.35, height, z + s * t * 0.26]} b={[x + t * 0.35, height + t * 0.5, z + s * t * 0.26]} r={t * 0.018} color={c.metal} bp={bp} />
     </group>)}
-    {[0.2, 0.45, 0.7, 0.9].map(u => { const p = curve.getPoint(u); return <Beam key={u} a={[p.x, 0, p.z]} b={[p.x, p.y - radius, p.z]} r={t * 0.045} color={c.metal} bp={bp} />; })}
-    {box([length * 0.22, t * 0.04, z], [length * 0.12, t * 0.08, radius * 2.5], c.sensor)}
+    {[0.2, 0.4, 0.58].map(u => { const p = curve.getPoint(u); return <Beam key={u} a={[p.x, 0, p.z]} b={[p.x, p.y - radius, p.z]} r={t * 0.045} color={c.metal} bp={bp} />; })}
+    <CruisePool roof={roof} bp={bp} />
+  </group>;
+}
+
+function CruisePool({ roof, bp }: { roof: ReturnType<typeof cruiseRoof>; bp: boolean }) {
+  const c = useMemo(usvPalette, []), p = cruisePool(roof), { t } = roof;
+  const box = (position: Point, size: Point) => <mesh position={position}><boxGeometry args={size} />{bp ? <meshBasicMaterial color={c.sensor} wireframe /> : <meshStandardMaterial color={c.shell} roughness={0.4} />}</mesh>;
+  return <group name="cruise-splashdown-pool" position={[p.x, 0, p.z]}>
+    {box([0, p.floor, 0], [p.length, p.bottom, p.width])}
+    {[-1, 1].map(s => <group key={s}>
+      {box([s * (p.length - p.wall) / 2, (p.rim + p.bottom) / 2, 0], [p.wall, p.rim - p.bottom, p.width])}
+      {box([0, (p.rim + p.bottom) / 2, s * (p.width - p.wall) / 2], [p.length - p.wall * 2, p.rim - p.bottom, p.wall])}
+      {box([s * (p.length - p.wall) / 2, p.rim, 0], [p.wall * 1.5, t * 0.05, p.width + p.wall * 0.5])}
+      {box([0, p.rim, s * (p.width - p.wall) / 2], [p.length - p.wall * 2, t * 0.05, p.wall * 1.5])}
+    </group>)}
+    <mesh name="pool-water" position={[0, p.water, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[p.length - p.wall * 2, p.width - p.wall * 2]} />{bp ? <meshBasicMaterial color={c.sensor} wireframe /> : <meshStandardMaterial color={c.sensor} emissive={c.sensor} emissiveIntensity={0.12} roughness={0.16} metalness={0.15} transparent opacity={0.85} side={THREE.DoubleSide} />}</mesh>
+    {/* Ladder is on the opposite end from the flume's splashdown. */}
+    {[-1, 1].map(s => <Beam key={s} a={[p.length * 0.3, p.bottom, s * t * 0.16]} b={[p.length * 0.3, p.rim + t * 0.28, s * t * 0.16]} r={t * 0.018} color={c.metal} bp={bp} />)}
+    {[0.18, 0.35, 0.52].map(y => <Beam key={y} a={[p.length * 0.3, t * y, -t * 0.16]} b={[p.length * 0.3, t * y, t * 0.16]} r={t * 0.018} color={c.metal} bp={bp} />)}
   </group>;
 }
 

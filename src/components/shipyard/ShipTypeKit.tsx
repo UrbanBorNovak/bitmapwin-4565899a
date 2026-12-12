@@ -205,7 +205,6 @@ function Fishing({ f, h, bp }: P) {
 }
 
 function Cruise({ f, h, bp }: P) {
-  const m = mk(bp);
   const t = tierH(f);
   const u0 = h.bridgeAt;
   const topY = deckY(f, u0) + h.decks * t;
@@ -220,9 +219,7 @@ function Cruise({ f, h, bp }: P) {
           <boxGeometry args={[len * (1 - i * 0.12) * 0.96, t * 0.08, 0.02]} /><meshStandardMaterial color="#c9d4dc" metalness={0.6} roughness={0.2} />
         </mesh>
       )))}
-      {/* Lido pool + sun deck */}
-      <mesh position={[cx - len * 0.12, topY + 0.02, 0]}><boxGeometry args={[len * 0.18, 0.05, w * 0.4]} />{bp ? WIRE : <meshStandardMaterial color="#26c6e8" emissive="#0aa3c8" emissiveIntensity={0.35} roughness={0.05} />}</mesh>
-      <mesh position={[cx + len * 0.12, topY + 0.02, 0]}><boxGeometry args={[len * 0.22, 0.04, w * 0.8]} />{m("#a7845a", 0.9, 0)}</mesh>
+      {/* One roof-fitted lido basin, shared with the slide splashdown. */}
       <CruiseAmenities f={f} h={h} bp={bp} />
       {/* Glass atrium at the bridge front */}
       <mesh position={[cx + len * 0.46, topY - t * 0.5, 0]}><boxGeometry args={[t * 0.5, t * 0.9, w * 0.7]} />{bp ? WIRE : <meshStandardMaterial color="#1a3550" metalness={0.8} roughness={0.08} />}</mesh>

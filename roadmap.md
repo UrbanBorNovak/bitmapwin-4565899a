@@ -1,5 +1,9 @@
 # Roadmap
 
+## Cruise pool and slide splashdown
+- [x] Replace the flat pool decal with a raised roof-fitted basin and route the flume into its water; remove duplicate lido surfaces.
+- [x] Pass four grounding tests and inspect the Solstice Cruise Liner in Solid and Sea Trial; real-device graphics remain unverified.
+
 ## Cruise liner fit and lighting
 - [x] Replace the floating slide hoop with a descending flume, tower, stairs, handrails and roof supports.
 - [x] Mount the promenade lifeboats on deck-connected davits and cradles; remove duplicate generic cruise boats.
