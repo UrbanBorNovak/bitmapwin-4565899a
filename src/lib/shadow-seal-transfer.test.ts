@@ -234,7 +234,9 @@ describe("two tabs, one anchor coin", () => {
     await expect(tab(mockWallet)).resolves.toBeTruthy();
   });
   it("without a lock manager it refuses rather than risk a race", async () => {
-    await expect(withAnchorLock(coin, async () => 1, undefined)).rejects.toThrow(/CAN'T PREVENT TWO TABS/);
+    vi.stubGlobal("navigator", {}); // runtimes such as Node 24 ship navigator.locks
+    try { await expect(withAnchorLock(coin, async () => 1, undefined)).rejects.toThrow(/CAN'T PREVENT TWO TABS/); }
+    finally { vi.unstubAllGlobals(); }
   });
 });
 
@@ -714,7 +716,9 @@ describe("restore under storage failures, reloads, tab races and wallet switches
   });
   it("without a lock manager restore refuses rather than race", async () => {
     reset();
-    await expect(restoreBackup(old, { outspend: unspent, address })).rejects.toThrow(/TWO TABS/);
+    vi.stubGlobal("navigator", {});
+    try { await expect(restoreBackup(old, { outspend: unspent, address })).rejects.toThrow(/TWO TABS/); }
+    finally { vi.unstubAllGlobals(); }
     done();
   });
 });

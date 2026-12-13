@@ -120,6 +120,13 @@ async function call(path: string, body: unknown, from = `10.0.0.${ip}`) {
 }
 
 const now = () => new Date().toISOString();
+/** Unsigned stand-in for the seller's listing: output 0 is the signed price payout. */
+function sellerListingPsbt() {
+  const p = new bitcoin.Psbt();
+  p.addInput({ hash: "ab".repeat(32), index: 0 });
+  p.addOutput({ script: Buffer.from(addressToScriptPubKey(SELLER.address)), value: BigInt(50_000) } as any);
+  return p.toBase64();
+}
 const OFFER_ID = "11111111-1111-4111-8111-111111111111";
 const BID_ID = "22222222-2222-4222-8222-222222222222";
 
@@ -129,7 +136,7 @@ beforeEach(() => {
   state.sigs.clear();
   state.tables = {
     offers: [
-      { id: OFFER_ID, status: "open", seller_address: SELLER.address, price_sats: 50_000, psbt_base64: "x", outpoint: `${"ab".repeat(32)}:0` },
+      { id: OFFER_ID, status: "open", seller_address: SELLER.address, price_sats: 50_000, psbt_base64: sellerListingPsbt(), outpoint: `${"ab".repeat(32)}:0` },
     ],
     bids: [{ id: BID_ID, bitmap_height: 840000, bidder_address: BUYER.address, price_sats: 20_000, status: "open" }],
     activity: [],
