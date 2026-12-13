@@ -1151,40 +1151,118 @@ export type Database = {
       }
       brc420_deployments: {
         Row: {
+          audit_generation: number
+          audit_next_page: number
+          audit_target: number
           block_height: number
           created_at: string
+          indexed_tip: number | null
           inscription_id: string
           max_supply: number
           name: string
+          ownership_verified: boolean
+          precedence_verified: boolean
           price_btc: string
           price_sats: number
+          royalty_receiver: string | null
           source_id: string
           source_mime: string
+          source_unmoved: boolean
+          verification_reason: string | null
+          verification_status: string
+          verified_at: string | null
+          verified_supply: number
         }
         ComputedFields: never
         Insert: {
+          audit_generation?: number
+          audit_next_page?: number
+          audit_target?: number
           block_height: number
           created_at?: string
+          indexed_tip?: number | null
           inscription_id: string
           max_supply: number
           name: string
+          ownership_verified?: boolean
+          precedence_verified?: boolean
           price_btc: string
           price_sats: number
+          royalty_receiver?: string | null
           source_id: string
           source_mime: string
+          source_unmoved?: boolean
+          verification_reason?: string | null
+          verification_status?: string
+          verified_at?: string | null
+          verified_supply?: number
         }
         Update: {
+          audit_generation?: number
+          audit_next_page?: number
+          audit_target?: number
           block_height?: number
           created_at?: string
+          indexed_tip?: number | null
           inscription_id?: string
           max_supply?: number
           name?: string
+          ownership_verified?: boolean
+          precedence_verified?: boolean
           price_btc?: string
           price_sats?: number
+          royalty_receiver?: string | null
           source_id?: string
           source_mime?: string
+          source_unmoved?: boolean
+          verification_reason?: string | null
+          verification_status?: string
+          verified_at?: string | null
+          verified_supply?: number
         }
         Relationships: []
+      }
+      brc420_mints: {
+        Row: {
+          audit_generation: number
+          block_height: number
+          commit_royalty_sats: number
+          commit_txid: string
+          deployment_id: string
+          inscription_id: string
+          inscription_index: number
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audit_generation: number
+          block_height: number
+          commit_royalty_sats: number
+          commit_txid: string
+          deployment_id: string
+          inscription_id: string
+          inscription_index: number
+          verified_at?: string
+        }
+        Update: {
+          audit_generation?: number
+          block_height?: number
+          commit_royalty_sats?: number
+          commit_txid?: string
+          deployment_id?: string
+          inscription_id?: string
+          inscription_index?: number
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brc420_mints_deployment_id_fkey"
+            columns: ["deployment_id"]
+            isOneToOne: false
+            referencedRelation: "brc420_deployments"
+            referencedColumns: ["inscription_id"]
+          },
+        ]
       }
       broadcast_sponsorships: {
         Row: {

@@ -1,10 +1,31 @@
 /** Original BRC-420 wire format. Observed payloads are not canonical licenses. */
 export const BRC420_ID = /^[0-9a-f]{64}i\d+$/;
 export const BRC420_DOCS = "https://docs.merlinchain.io/brc-420/brc-420-royalty-standard/2.1-deploy-license-and-mint-copies";
+export const BRC420_INDEX = "https://api.0rdinals.com";
 export type Brc420Deploy = { p: "brc-420"; op: "deploy"; id: string; name: string; max: string; price: string };
 export type Brc420Observation = {
   inscription_id: string; source_id: string; name: string; max_supply: number;
   price_sats: number; price_btc: string; source_mime: string; block_height: number; created_at: string;
+};
+export type Brc420VerificationStatus = "observed" | "audit_required" | "verified" | "rejected" | "unavailable";
+export type Brc420Deployment = Brc420Observation & {
+  verification_status: Brc420VerificationStatus;
+  verification_reason: string | null;
+  royalty_receiver: string | null;
+  indexed_tip: number | null;
+  audit_target: number;
+  audit_generation: number;
+  audit_next_page: number;
+  verified_supply: number;
+  verified_at: string | null;
+  source_unmoved: boolean;
+  precedence_verified: boolean;
+  ownership_verified: boolean;
+};
+export type Brc420MintProof = {
+  deployment_id: string; audit_generation: number; inscription_id: string;
+  block_height: number; inscription_index: number; commit_txid: string;
+  commit_royalty_sats: number; verified_at?: string;
 };
 export function btcDecimalToSats(value: string): number {
   if (!/^(0|[1-9]\d*)(\.\d{1,8})?$/.test(value)) throw new Error("Use a BTC decimal with at most eight decimal places.");
@@ -27,7 +48,15 @@ export function brc420MintBody(sourceId: string): string {
   if (!BRC420_ID.test(sourceId)) throw new Error("Invalid source inscription ID.");
   return `/content/${sourceId}`;
 }
-/** No browser claim, catalogue row or current-holder snapshot can unlock a paid mint. */
-export function mintAvailability(): { enabled: false; reason: string } {
-  return { enabled: false, reason: "Paid minting is locked: the first valid deployment, original royalty receiver, and remaining supply need a complete canonical index." };
+export function remainingSupply(row: Pick<Brc420Deployment, "max_supply" | "verified_supply">): number {
+  return Math.max(0, row.max_supply - row.verified_supply);
+}
+/** Only a fresh server verification can return a row that unlocks payment. */
+export function mintAvailability(row?: Brc420Deployment): { enabled: boolean; reason: string } {
+  if (!row) return { enabled: false, reason: "Inspect and verify a deployment before minting." };
+  if (row.verification_status !== "verified" || !row.precedence_verified || !row.ownership_verified || !row.royalty_receiver || row.indexed_tip === null) {
+    return { enabled: false, reason: row.verification_reason ?? "Deployment precedence, historical ownership and complete supply must be verified first." };
+  }
+  if (remainingSupply(row) <= 0) return { enabled: false, reason: "This verified collection is minted out." };
+  return { enabled: true, reason: `Verified supply at Bitcoin block ${row.indexed_tip.toLocaleString("en-US")}. Competing mints can still race before confirmation.` };
 }

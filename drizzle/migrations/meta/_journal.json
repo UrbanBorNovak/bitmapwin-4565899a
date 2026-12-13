@@ -400,6 +400,13 @@
       "when": 1797051437902,
       "tag": "0056_brc420_observed_deployments",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797123578700,
+      "tag": "0057_brc420_canonical_verification",
+      "breakpoints": true
     }
   ]
 }

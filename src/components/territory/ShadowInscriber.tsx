@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { resolveWallet } from "@/components/BuyButton";
-import { refreshWalletKeys, sendBitcoinFromWallet, signParentInputsPsbt, xOnlyPubKeyHex } from "@/lib/browser-wallet";
+import { refreshWalletKeys, sendBitcoinFromWallet, signParentInputsPsbt, signPaymentPsbt, xOnlyPubKeyHex } from "@/lib/browser-wallet";
 import { mintParentsFn, signCollectionParentFn, heldParentSpendFn } from "@/lib/ord-parents.functions";
 import type { ParentSpend } from "@/lib/ord-parents";
 import {
@@ -21,6 +21,7 @@ import {
   type InscribeJob,
   type ParentSigners,
   listUnrevealedJobs,
+  commitTotalSats,
 } from "@/lib/shadow-inscribe";
 
 /**
@@ -49,6 +50,10 @@ export type ArtifactVariant = {
   tribute?: { address: string; sats: number };
   /** Creator payouts (Land Forge contributors), one output each inside the reveal. */
   tributes?: { address: string; sats: number }[];
+  /** BRC-420 royalty outputs paid by the wallet in the commit transaction. */
+  commitPayments?: { address: string; sats: number }[];
+  /** Canonical deployment used by the server to rebuild and verify commit outputs. */
+  brc420DeploymentId?: string;
   /** Tag 5 metadata (with a delegate: the build's own bytes). */
   metadata?: Record<string, unknown>;
   /** Brotli-pack the source and inscribe it with tag 9 `content-encoding: br`. */
@@ -95,6 +100,8 @@ export function ShadowInscriber(props: {
   autoStart?: boolean;
   /** Start with this file (e.g. dropped into Block Drive) instead of the default art. */
   initialFile?: { type: string; bytes: Uint8Array } | undefined;
+  /** Hide the generic artifact preview for recursive text payloads. */
+  showPreview?: boolean;
 }) {
   const [job, setJob] = useState<InscribeJob | null>(null);
   const [file, setFile] = useState<{ type: string; bytes: Uint8Array; url: string } | null>(null);
@@ -338,6 +345,7 @@ export function ShadowInscriber(props: {
         ...(!file && variant?.metadata ? { metadata: variant.metadata } : {}),
         ...(!file && variant?.tribute ? { tribute: variant.tribute } : {}),
         ...(!file && variant?.tributes?.length ? { tributes: variant.tributes } : {}),
+        ...(!file && variant?.commitPayments?.length ? { commitPayments: variant.commitPayments } : {}),
         ...(chosenFee !== undefined ? { feeRate: chosenFee } : {}),
         ...((!file || props.reinscribeOnBitmap) && variant?.postage !== undefined ? { postage: variant.postage } : {}),
         ...(contentEncoding ? { contentEncoding } : {}),
@@ -349,7 +357,29 @@ export function ShadowInscriber(props: {
         await props.onPrepared(prepared);
       }
       setBusy("APPROVE IN YOUR WALLET…");
-      const commitTxid = await sendBitcoinFromWallet(wallet.provider, prepared.commitAddress, prepared.commitAmount);
+      let commitTxid: string;
+      if (prepared.commitPayments?.length) {
+        if (!variant?.brc420DeploymentId) throw new Error("CANONICAL DEPLOYMENT MISSING — NOTHING WAS SIGNED OR PAID");
+        const fundedWallet = await refreshWalletKeys(wallet);
+        const { buildBrc420CommitFn, submitBrc420CommitFn } = await import("@/lib/brc420.functions");
+        const quote = await buildBrc420CommitFn({ data: {
+          deploymentId: variant.brc420DeploymentId,
+          commitAddress: prepared.commitAddress,
+          commitAmount: prepared.commitAmount,
+          payerAddress: fundedWallet.paymentAddress,
+          ...(xOnlyPubKeyHex(fundedWallet.paymentPublicKey) ? { tapInternalKeyHex: xOnlyPubKeyHex(fundedWallet.paymentPublicKey) } : {}),
+          ...(fundedWallet.paymentPublicKey ? { paymentPublicKeyHex: [fundedWallet.paymentPublicKey, fundedWallet.publicKey].filter((k): k is string => !!k) } : {}),
+        } });
+        const signed = await signPaymentPsbt(fundedWallet.provider, quote.psbtBase64, fundedWallet.paymentAddress, quote.signIndices, "Mint a verified BRC-420 recursive edition");
+        setBusy("BROADCASTING THE COMMIT…");
+        const submitted = await submitBrc420CommitFn({ data: {
+          deploymentId: variant.brc420DeploymentId, commitAddress: prepared.commitAddress,
+          commitAmount: prepared.commitAmount, psbtBase64: signed,
+        } });
+        commitTxid = submitted.txid;
+      } else {
+        commitTxid = await sendBitcoinFromWallet(wallet.provider, prepared.commitAddress, prepared.commitAmount);
+      }
       const paid = { ...prepared, commitTxid };
       saveJob(paid);
       setJob(paid);
@@ -417,7 +447,7 @@ export function ShadowInscriber(props: {
   return (
     <div className="border border-bitcoin/40 bg-bitcoin/5 p-3 space-y-2">
       <p className="label text-bitcoin">◆ {props.artifactLabel ?? "INSCRIBE AN ARTIFACT BESIDE THIS NOTE"}</p>
-      {liveArtifact ? (
+      {props.showPreview !== false ? (liveArtifact ? (
         <iframe
           title="Live artifact preview"
           srcDoc={offlinePreview(artifactSource)}
@@ -428,7 +458,7 @@ export function ShadowInscriber(props: {
         <img src={preview} alt="Artifact preview" className="w-full max-w-[220px] border border-border/40 [image-rendering:pixelated]" />
       ) : (
         <p className="font-mono text-[11px] text-muted-foreground">{file.type} · {file.bytes.length} BYTES</p>
-      )}
+      )) : null}
       {variants.length > 1 && !file && !job?.commitTxid ? (
         <div className="space-y-1">
           <div className="flex flex-wrap gap-1">
@@ -523,7 +553,8 @@ export function ShadowInscriber(props: {
         </>
       ) : (
         <div className="space-y-1 font-mono text-[11px]">
-          <p>PAID {job.commitAmount.toLocaleString("en-US")} SATS · {job.feeRate} SAT/VB · 546 STAY ON YOUR ARTIFACT</p>
+          <p>PAID {commitTotalSats(job).toLocaleString("en-US")} SATS · {job.feeRate} SAT/VB · 546 STAY ON YOUR ARTIFACT</p>
+          {job.commitPayments?.map((p) => <p key={`${p.address}:${p.sats}`} className="text-bitcoin">COMMIT ROYALTY · {p.sats.toLocaleString("en-US")} SATS → {p.address}</p>)}
           <a className="text-signal underline" target="_blank" rel="noreferrer" href={`https://mempool.space/tx/${job.commitTxid}`}>
             STEP 1 · PAYMENT ↗
           </a>

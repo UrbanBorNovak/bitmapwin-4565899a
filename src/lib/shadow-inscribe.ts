@@ -35,6 +35,8 @@ export type InscribeJob = {
   tribute?: { address: string; sats: number };
   /** extra creator payouts inside the reveal (Land Forge contributors), after the tribute */
   tributes?: { address: string; sats: number }[];
+  /** Additional outputs in the wallet-funded commit (BRC-420 royalties), never in the reveal. */
+  commitPayments?: { address: string; sats: number }[];
   /** tag 2: sat offset in the reveal inputs; set to the BITMAP's own sat for a reinscription */
   pointer?: number;
   /** tag 5 CBOR metadata (Land Forge delegate builds carry their voxel bytes here) */
@@ -184,6 +186,8 @@ export async function prepareJob(input: {
   /** pays this output inside the reveal, after the inscription output */
   tribute?: { address: string; sats: number };
   tributes?: { address: string; sats: number }[];
+  /** Additional outputs in the wallet-funded commit (BRC-420 royalties), never in the reveal. */
+  commitPayments?: { address: string; sats: number }[];
   /** land the inscription on this sat offset (reinscription onto a parent's sat) */
   pointer?: number;
   metadata?: Record<string, unknown>;
@@ -198,6 +202,7 @@ export async function prepareJob(input: {
   const delegate = input.delegate?.trim() || undefined;
   const tribute = input.tribute && input.tribute.sats > 0 ? input.tribute : undefined;
   const tributes = (input.tributes ?? []).filter((t) => t.sats >= 546).slice(0, 8);
+  const commitPayments = (input.commitPayments ?? []).filter((t) => t.sats >= 420).slice(0, 8);
   const extraSats = tributes.reduce((n, t) => n + t.sats, 0);
   const body = delegate ? new Uint8Array(0) : input.body;
   const priv = btc.utils.randomPrivateKeyBytes();
@@ -232,6 +237,7 @@ export async function prepareJob(input: {
     ...(delegate ? { delegate } : {}),
     ...(tribute ? { tribute } : {}),
     ...(tributes.length ? { tributes } : {}),
+    ...(commitPayments.length ? { commitPayments } : {}),
     ...(pointer !== undefined ? { pointer } : {}),
     ...(metadata ? { metadata } : {}),
     ...(contentEncoding ? { contentEncoding } : {}),
@@ -241,6 +247,9 @@ export async function prepareJob(input: {
   return job;
 }
 
+
+/** Total wallet spend: commit output plus any protocol royalties in that same transaction. */
+export const commitTotalSats = (job: InscribeJob) => job.commitAmount + (job.commitPayments ?? []).reduce((sum, p) => sum + p.sats, 0);
 
 /** Finds the commit output once it has reached a public mempool. */
 export async function findCommitOutput(job: InscribeJob): Promise<{ txid: string; vout: number; value: number } | null> {

@@ -469,6 +469,28 @@ function describeXverseSignError(error?: { code?: unknown; message?: string }): 
 }
 
 
+/** Signs and finalizes only the payer's funding inputs in a plain payment PSBT. */
+export async function signPaymentPsbt(
+  provider: WalletProviderId,
+  psbtBase64: string,
+  payerAddress: string,
+  signIndices: number[],
+  message = "Write Shadow pass note onto Bitcoin",
+): Promise<string> {
+  if (signIndices.length === 0) throw new Error("NOTHING TO SIGN IN THIS PAYMENT");
+  if (provider === "unisat") {
+    const unisat = getUnisat();
+    if (!unisat) throw new Error("UNISAT NOT DETECTED");
+    const signed = await unisat.signPsbt(base64ToHex(psbtBase64), {
+      autoFinalized: true,
+      toSignInputs: signIndices.map((index) => ({ index, address: payerAddress })),
+    });
+    if (typeof signed !== "string" || signed.length < 20) throw new Error("UNISAT RETURNED NO SIGNED PSBT");
+    return /^[0-9a-fA-F]+$/.test(signed.trim()) ? hexToBase64(signed) : signed.trim();
+  }
+  return xverseSignPaymentPsbt(psbtBase64, payerAddress, signIndices, message);
+}
+
 /**
  * Signs the buyer half of a purchase PSBT: only the buyer's funding inputs are
  * signed, and the wallet is asked to finalize them so the transaction can be
@@ -480,20 +502,7 @@ export async function signPurchasePsbt(
   buyerPaymentAddress: string,
   signIndices: number[],
 ): Promise<string> {
-  if (signIndices.length === 0) throw new Error("NOTHING TO SIGN IN THIS PURCHASE");
-  if (provider === "unisat") {
-    const unisat = getUnisat();
-    if (!unisat) throw new Error("UNISAT NOT DETECTED");
-    const signed = await unisat.signPsbt(base64ToHex(psbtBase64), {
-      autoFinalized: true,
-      toSignInputs: signIndices.map((index) => ({ index, address: buyerPaymentAddress })),
-    });
-    if (typeof signed !== "string" || signed.length < 20) {
-      throw new Error("UNISAT RETURNED NO SIGNED PSBT");
-    }
-    return /^[0-9a-fA-F]+$/.test(signed.trim()) ? hexToBase64(signed) : signed.trim();
-  }
-  return xverseSignPaymentPsbt(psbtBase64, buyerPaymentAddress, signIndices);
+  return signPaymentPsbt(provider, psbtBase64, buyerPaymentAddress, signIndices);
 }
 
 /**
