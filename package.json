@@ -2,7 +2,7 @@
   "name": "tanstack_start_ts",
   "version": "0.9.0-beta.2",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": ["./src/lib/gltf-resilience.ts"],
   "type": "module",
   "scripts": {
     "dev": "vite dev",

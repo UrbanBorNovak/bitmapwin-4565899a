@@ -115,6 +115,8 @@ function InscribedSkyscraper({
 
   useEffect(() => () => parts.forEach((geometry) => geometry.dispose()), [parts]);
 
+  if (!parts.length) return <SkylineFallback placements={placements} />;
+
   return (
     <>
       {placements.map(([x, y, z, height, yaw], placementIndex) => (
