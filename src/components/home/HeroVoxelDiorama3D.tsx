@@ -6,6 +6,42 @@ import * as THREE from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { ForgeBuild3D } from "@/components/game/ForgeBuild3D";
 import { forgeDirectoryQuery } from "@/lib/builds";
+import { blockSizeMapQuery } from "@/lib/block-bytes";
+import { parcelTiles } from "@/lib/forge-parcels";
+import { FORGE_SPAN } from "@/lib/voxel-populate";
+
+const PARCEL_ORANGE = new THREE.Color("#f7931a");
+
+/** The BITMAP's real transaction parcels in Bitcoin orange, on the same tile and scale as its voxel build. */
+function OrangeParcels({ height, position }: { height: number; position: [number, number, number] }) {
+  const sizes = useQuery({ ...blockSizeMapQuery(height), staleTime: Infinity });
+  const tiles = useMemo(() => parcelTiles(sizes.data?.classes, FORGE_SPAN), [sizes.data]);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const k = PLOT / FORGE_SPAN;
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    tiles.forEach((t, i) => {
+      const w = t.w * k, gap = Math.min(w * 0.12, 0.08);
+      o.position.set((t.x + t.w / 2 - FORGE_SPAN / 2) * k, 0.03, (t.z + t.w / 2 - FORGE_SPAN / 2) * k);
+      o.scale.set(Math.max(0.02, w - gap), 0.06, Math.max(0.02, w - gap));
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [tiles, k]);
+  if (!tiles.length) return null;
+  return (
+    <group position={position}>
+      <instancedMesh key={tiles.length} ref={ref} args={[undefined, undefined, tiles.length]} raycast={() => null}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={PARCEL_ORANGE} emissive={PARCEL_ORANGE} emissiveIntensity={0.25} roughness={0.6} />
+      </instancedMesh>
+    </group>
+  );
+}
 
 const SPIN = 0.05; // rad/s
 const PLOT = 8; // world units per BITMAP plot (64 blocks × cell 5/40)
@@ -74,7 +110,7 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
         <Suspense fallback={null}>
           {towers.map((b, i) => {
             const spot = spots[i];
-            return spot ? <ForgeBuild3D key={b.height} height={b.height} cell={5} position={[spot[0], 0, spot[1]]} /> : null;
+            return spot ? <group key={b.height}><OrangeParcels height={b.height} position={[spot[0], 0, spot[1]]} /><ForgeBuild3D height={b.height} cell={5} position={[spot[0], 0, spot[1]]} /></group> : null;
           })}
         </Suspense>
       </Turntable>
