@@ -407,6 +407,13 @@
       "when": 1797123578700,
       "tag": "0057_brc420_canonical_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797284576456,
+      "tag": "0058_cafe_club_stamps",
+      "breakpoints": true
     }
   ]
 }

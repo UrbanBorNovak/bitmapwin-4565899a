@@ -27,6 +27,7 @@ import { Route as BuildRouteImport } from './routes/build'
 import { Route as BuildersRouteImport } from './routes/builders'
 import { Route as BuildsRouteImport } from './routes/builds'
 import { Route as BulkRouteImport } from './routes/bulk'
+import { Route as CafeClubRouteImport } from './routes/cafe-club'
 import { Route as CharacterRouteImport } from './routes/character'
 import { Route as ChargeRouteImport } from './routes/charge'
 import { Route as ChurchRouteImport } from './routes/church'
@@ -295,6 +296,11 @@ const BuildsRoute = BuildsRouteImport.update({
 const BulkRoute = BulkRouteImport.update({
   id: '/bulk',
   path: '/bulk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CafeClubRoute = CafeClubRouteImport.update({
+  id: '/cafe-club',
+  path: '/cafe-club',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CharacterRoute = CharacterRouteImport.update({
@@ -1222,6 +1228,7 @@ export interface FileRoutesByFullPath {
   '/builders': typeof BuildersRoute
   '/builds': typeof BuildsRoute
   '/bulk': typeof BulkRoute
+  '/cafe-club': typeof CafeClubRoute
   '/character': typeof CharacterRoute
   '/charge': typeof ChargeRoute
   '/church': typeof ChurchRoute
@@ -1421,6 +1428,7 @@ export interface FileRoutesByTo {
   '/builders': typeof BuildersRoute
   '/builds': typeof BuildsRoute
   '/bulk': typeof BulkRoute
+  '/cafe-club': typeof CafeClubRoute
   '/character': typeof CharacterRoute
   '/charge': typeof ChargeRoute
   '/church': typeof ChurchRoute
@@ -1617,6 +1625,7 @@ export interface FileRoutesById {
   '/builders': typeof BuildersRoute
   '/builds': typeof BuildsRoute
   '/bulk': typeof BulkRoute
+  '/cafe-club': typeof CafeClubRoute
   '/character': typeof CharacterRoute
   '/charge': typeof ChargeRoute
   '/church': typeof ChurchRoute
@@ -1818,6 +1827,7 @@ export interface FileRouteTypes {
     | '/builders'
     | '/builds'
     | '/bulk'
+    | '/cafe-club'
     | '/character'
     | '/charge'
     | '/church'
@@ -2017,6 +2027,7 @@ export interface FileRouteTypes {
     | '/builders'
     | '/builds'
     | '/bulk'
+    | '/cafe-club'
     | '/character'
     | '/charge'
     | '/church'
@@ -2212,6 +2223,7 @@ export interface FileRouteTypes {
     | '/builders'
     | '/builds'
     | '/bulk'
+    | '/cafe-club'
     | '/character'
     | '/charge'
     | '/church'
@@ -2412,6 +2424,7 @@ export interface RootRouteChildren {
   BuildersRoute: typeof BuildersRoute
   BuildsRoute: typeof BuildsRoute
   BulkRoute: typeof BulkRoute
+  CafeClubRoute: typeof CafeClubRoute
   CharacterRoute: typeof CharacterRoute
   ChargeRoute: typeof ChargeRoute
   ChurchRoute: typeof ChurchRoute
@@ -2666,6 +2679,13 @@ declare module '@tanstack/react-router' {
       path: '/bulk'
       fullPath: '/bulk'
       preLoaderRoute: typeof BulkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cafe-club': {
+      id: '/cafe-club'
+      path: '/cafe-club'
+      fullPath: '/cafe-club'
+      preLoaderRoute: typeof CafeClubRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/character': {
@@ -4104,6 +4124,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuildersRoute: BuildersRoute,
   BuildsRoute: BuildsRoute,
   BulkRoute: BulkRoute,
+  CafeClubRoute: CafeClubRoute,
   CharacterRoute: CharacterRoute,
   ChargeRoute: ChargeRoute,
   ChurchRoute: ChurchRoute,

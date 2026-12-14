@@ -1505,6 +1505,28 @@ export type Database = {
         }
         Relationships: []
       }
+      cafe_club_stamps: {
+        Row: {
+          created_at: string
+          id: string
+          stamp_day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          stamp_day: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          stamp_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       cities: {
         Row: {
           banner_inscription_id: string | null

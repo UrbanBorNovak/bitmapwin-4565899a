@@ -97,3 +97,4 @@
 - Extender source preparation uses Sucrase's type-only transform (extender-source.ts) before generation returns and sandbox startup; JavaScript ES transforms stay disabled and execution remains in the existing worker. Why: accidental TypeScript must not break previews or mutate strings through regex cleanup.
 
 - Mining metrics expose only allowlisted pool balance components and per-algorithm rates; unavailable reads stay unavailable, and balances are never labelled lifetime production or summed across coins. Why: public telemetry must not reveal private account fields or invent earnings.
+- Cafe Club (src/lib/cafe-club*.ts, /cafe-club): stamps are server-written to cafe_club_stamps (deny-all, unique per user per UTC day) only when the HMAC daily code from CAFE_CLUB_CODE_SECRET matches; admins see the code via has_role. Why: a stamp must prove a bar visit, never a browser claim.
