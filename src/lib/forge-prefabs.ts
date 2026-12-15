@@ -426,6 +426,14 @@ export function rotatePrefab(blocks: TplBlock[], turns: number): TplBlock[] {
 export const cellKey = (x: number, y: number, z: number) => `${x},${y},${z}`;
 
 /** Places a prefab at (x, y, z), dropping blocks that fall outside the 64³ canvas. */
+/** Offset that centres a piece on the ground of a square canvas (never negative). */
+export function centreOffset(blocks: TplBlock[], span: number): [number, number] {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const b of blocks) { x0 = Math.min(x0, b.dx); x1 = Math.max(x1, b.dx); z0 = Math.min(z0, b.dz); z1 = Math.max(z1, b.dz); }
+  if (!blocks.length) return [0, 0];
+  return [Math.max(0, Math.floor((span - (x1 - x0 + 1)) / 2)) - x0, Math.max(0, Math.floor((span - (z1 - z0 + 1)) / 2)) - z0];
+}
+
 export function stampInto(world: Map<string, TplBlock>, blocks: TplBlock[], x: number, y: number, z: number) {
   const next = new Map(world);
   for (const p of blocks) {

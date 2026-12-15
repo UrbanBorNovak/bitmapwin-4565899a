@@ -25,6 +25,14 @@ export const MEMORIAL = {
   /** The tribute widely shared after her death, and its translation. */
   tributeSr: "Njeno telo im je dva puta dalo život.",
   tributeEn: "Her body gave them life twice.",
+  /**
+   * The BITMAP her statue stands on: the first block mined after 03:00 Belgrade
+   * time on 12 December 2026 (header time 03:04:30). The hour is as reported by
+   * the press ("around 3"); the block time is chain fact, the link between them
+   * is our choice.
+   */
+  block: 979_741,
+  blockTime: 1_797_041_070,
   /** Offset from the genesis plaza, in BITMAPS — a quiet spot west of the centre. */
   cell: [-5, -4] as [number, number],
   /** Collision radius, in BITMAPS. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOUSE_PREFABS, housePresetPrice } from "@/lib/forge-prefabs";
+import { HOUSE_PREFABS, centreOffset, housePresetPrice, stampInto } from "@/lib/forge-prefabs";
 import { MEMORIAL_STATUE_ID, memorialStatue } from "@/lib/memorial-statue";
 import { FORGE_SPAN, decodeBuild, encodeBuildBest } from "@/lib/voxel-populate";
 import { BLOCK_IDS } from "@/lib/voxel-world";
@@ -44,5 +44,15 @@ describe("memorial statue", () => {
     const back = decodeBuild(packed.data);
     const sort = (list: typeof blocks) => list.map((b) => `${key(b.dx, b.dy, b.dz)}:${b.k}`).sort();
     expect(sort(back)).toEqual(sort(blocks));
+  });
+  it("stands whole in the middle of a standard BITMAP canvas", () => {
+    const [ox, oz] = centreOffset(blocks, FORGE_SPAN);
+    const placed = stampInto(new Map(), blocks, ox, 0, oz);
+    expect(placed.size).toBe(blocks.length);
+    const xs = [...placed.values()].map((b) => b.dx), zs = [...placed.values()].map((b) => b.dz);
+    expect(Math.min(...xs) + Math.max(...xs)).toBeGreaterThanOrEqual(FORGE_SPAN - 2);
+    expect(Math.min(...xs) + Math.max(...xs)).toBeLessThanOrEqual(FORGE_SPAN);
+    expect(Math.min(...zs) + Math.max(...zs)).toBeGreaterThanOrEqual(FORGE_SPAN - 2);
+    expect(Math.min(...zs) + Math.max(...zs)).toBeLessThanOrEqual(FORGE_SPAN);
   });
 });

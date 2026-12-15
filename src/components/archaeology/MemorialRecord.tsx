@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MEMORIAL, fetchMemorialStatus, memorialPortraitUrl } from "@/lib/memorial";
+import { MEMORIAL_STATUE_ID } from "@/lib/memorial-statue";
 
 /**
  * IN MEMORIAM record: chain facts (read live) kept apart from the attributed
@@ -68,9 +69,13 @@ export function MemorialRecord() {
               <p className="font-mono text-[12px] italic text-foreground" lang="sr" data-no-translate>„{MEMORIAL.tributeSr}“</p>
               <p className="mt-1 font-mono text-[11px] text-muted-foreground">“{MEMORIAL.tributeEn}”</p>
             </blockquote>
+            <p className="mt-3 max-w-3xl font-mono text-[11px] leading-relaxed text-muted-foreground">
+              Her statue is set on {MEMORIAL.block}.BITMAP. Block {MEMORIAL.block.toLocaleString("en-US")} carries the header time {new Date(MEMORIAL.blockTime * 1000).toUTCString()} (03:04 in Belgrade), the first block after the hour the explosions were reported, around 3 in the morning of 12 December 2026. The block time is chain fact; tying it to that night is our choice, and the statue itself is not inscribed.
+            </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <a href={`https://ordinals.com/tx/${MEMORIAL.txid}`} target="_blank" rel="noreferrer" className="btn-term-ghost">VIEW ON ORDINALS.COM ↗</a>
               <Link to="/oasis" className="btn-term-ghost">VISIT THE MEMORIAL IN THE OASIS →</Link>
+              <Link to="/forge" search={{ height: MEMORIAL.block, piece: MEMORIAL_STATUE_ID }} className="btn-term-ghost" data-testid="memorial-statue-link">SEE HER STATUE ON {MEMORIAL.block}.BITMAP →</Link>
             </div>
           </div>
         </div>

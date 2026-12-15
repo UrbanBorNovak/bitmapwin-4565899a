@@ -20,7 +20,7 @@ import { RegistryDrawer } from "@/components/forge/RegistryDrawer";
 import { BountiesDrawer } from "@/components/forge/BountiesDrawer";
 import { ARCHETYPES, FORGE_MAX_BLOCKS, FORGE_RENDER_MAX, FORGE_SPAN, FORGE_SPAN_XL, type ForgeSpan, decodeBuild, encodeBuild, encodeBuildBest, FORGE_UNPACK_JS, forgeInscriptionHtml, generateBuild, type ArchetypeId } from "@/lib/voxel-populate";
 import { forgeBuildQuery } from "@/lib/forge";
-import { HOUSE_PREFABS, SPHERES, cellKey, normaliseModule, rotatePrefab, stampInto, tributeSplit, type Contributor, type Prefab, type Sphere } from "@/lib/forge-prefabs";
+import { HOUSE_PREFABS, SPHERES, cellKey, centreOffset, prefabById, normaliseModule, rotatePrefab, stampInto, tributeSplit, type Contributor, type Prefab, type Sphere } from "@/lib/forge-prefabs";
 import { BLUEPRINTS, blueprintBlocks, nextDropAt, weekNumber, weeklyBlueprint, type Blueprint } from "@/lib/forge-blueprints";
 import { BEHAVIOR_CARDS, KITS, isKit, kitManifest, type BehaviorCard } from "@/lib/forge-kits";
 import { KitBox } from "@/components/forge/KitBox";
@@ -47,10 +47,11 @@ import { guardianDnaQuery } from "@/lib/bitmon-queries";
 import { OnchainGuardianBody } from "@/components/bitmon/OnchainGuardianBody";
 
 export const Route = createFileRoute("/forge")({
-  validateSearch: (s: Record<string, unknown>): { height?: number; parcel?: number; proposal?: string } => {
+  validateSearch: (s: Record<string, unknown>): { height?: number; parcel?: number; proposal?: string; piece?: string } => {
     const h = Number(s["height"]);
     const p = Number(s["parcel"]);
-    const out: { height?: number; parcel?: number; proposal?: string } = {};
+    const out: { height?: number; parcel?: number; proposal?: string; piece?: string } = {};
+    if (typeof s["piece"] === "string" && /^[a-z0-9-]{1,40}$/.test(s["piece"])) out.piece = s["piece"];
     if (typeof s["proposal"] === "string" && /^[0-9a-f-]{36}$/i.test(s["proposal"])) out.proposal = s["proposal"];
     if (s["height"] !== undefined && Number.isInteger(h) && h >= 0) out.height = h;
     if (s["parcel"] !== undefined && Number.isInteger(p) && p >= 0) out.parcel = p;
@@ -266,22 +267,25 @@ type ViewId = "iso" | "top" | "front" | "side";
 const VIEW_LABELS: [ViewId, string][] = [["iso", "ISO"], ["top", "TOP"], ["front", "FRONT"], ["side", "SIDE"]];
 
 /** Projection + view presets: swaps the default camera and frames the canvas from a fixed angle. */
-function ForgeCamera({ proj, view, span }: { proj: "persp" | "ortho"; view: { id: ViewId; n: number }; span: number }) {
+function ForgeCamera({ proj, view, span, top }: { proj: "persp" | "ortho"; view: { id: ViewId; n: number }; span: number; top: { current: number } }) {
   const { camera, controls, size } = useThree();
   useEffect(() => {
-    const d = span * 1.4;
+    // Tall builds (over a third of the canvas) are framed around their middle, from further back; low ones as before.
+    const lift = view.id !== "top" && top.current > span * 0.35 ? top.current / 2 : 0;
+    const back = 1 + (lift / span) * 1.1;
+    const d = span * 1.4 * back;
     const pos: Record<ViewId, [number, number, number]> = {
-      iso: [d * 0.72, d * 0.68, d * 0.72], top: [0, d * 1.3, 0.001], front: [0, span * 0.3, d * 1.2], side: [d * 1.2, span * 0.3, 0],
+      iso: [d * 0.72, d * 0.68 + lift, d * 0.72], top: [0, d * 1.3, 0.001], front: [0, span * 0.3 + lift, d * 1.2], side: [d * 1.2, span * 0.3 + lift, 0],
     };
     camera.position.set(...pos[view.id]);
     camera.up.set(0, 1, 0);
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(0, lift, 0);
     if (camera instanceof THREE.OrthographicCamera) {
-      camera.zoom = Math.min(size.width, size.height) / (span * 1.5);
+      camera.zoom = Math.min(size.width, size.height) / (span * 1.5 * back);
       camera.updateProjectionMatrix();
     }
     const c = controls as unknown as { target?: THREE.Vector3; update?: () => void } | null;
-    c?.target?.set(0, 0, 0); c?.update?.();
+    c?.target?.set(0, lift, 0); c?.update?.();
   }, [camera, controls, view.id, view.n, proj, span]); // eslint-disable-line react-hooks/exhaustive-deps
   return proj === "ortho"
     ? <OrthographicCamera makeDefault near={-1000} far={4000} position={[span, span, span]} />
@@ -342,6 +346,7 @@ function ForgePage() {
   const publishFn = useServerFn(publishForgeModuleFn);
 
   const [world, setWorld] = useState<Map<string, TplBlock>>(new Map());
+  useEffect(() => { let t = 0; for (const b of world.values()) if (b.dy >= t) t = b.dy + 1; buildTop.current = t; }, [world]);
   const [history, setHistory] = useState<Map<string, TplBlock>[]>([]);
   const [used, setUsed] = useState<Prefab[]>([]);
   const [sphere, setSphere] = useState<Sphere>("bricks");
@@ -359,6 +364,8 @@ function ForgePage() {
   const [proj, setProj] = useState<"persp" | "ortho">("persp");
   const [view, setView] = useState<{ id: ViewId; n: number }>({ id: "iso", n: 0 });
   const pickView = (id: ViewId) => setView((v) => ({ id, n: v.n + 1 }));
+  /** Height of the tallest block, read when a view preset is applied. */
+  const buildTop = useRef(0);
   useEffect(() => {
     const stage = stageRef.current;
     if (!full) {
@@ -471,6 +478,24 @@ function ForgePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chainBuild?.inscriptionId]);
   useEffect(() => { setPerch(null); setBoxStart(null); }, [height]);
+  /** A free house piece named in the link (?piece=) is set in the middle of an empty canvas, once. Nothing is inscribed. */
+  const pieceLoaded = useRef(false);
+  useEffect(() => {
+    if (pieceLoaded.current || !search.piece || height === null || chainQ.isPending || search.proposal) return;
+    pieceLoaded.current = true;
+    const piece = prefabById(search.piece);
+    if (!piece || (piece.bitCost ?? 0) > 0 || chainBuild || world.size > 0) return;
+    // House pieces face −z; a half turn brings the front toward the default camera.
+    const turned = rotatePrefab(piece.blocks, 2);
+    const [ox, oz] = centreOffset(turned, FORGE_SPAN);
+    setWorld(stampInto(new Map(), turned, ox, 0, oz));
+    buildTop.current = Math.max(0, ...piece.blocks.map((b) => b.dy + 1));
+    pickView("iso");
+    setSphere(piece.sphere);
+    setPicked(piece);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.piece, height, chainQ.isPending]);
+
   /** Agent build proposal (owner-only read via RLS) loaded straight onto the canvas for review. */
   const proposalLoaded = useRef<string | null>(null);
   useEffect(() => {
@@ -1083,7 +1108,7 @@ function ForgePage() {
               <meshStandardMaterial color="#1b1f26" transparent opacity={layer ? 0.25 : 1} />
             </mesh>
             <gridHelper args={[SPAN, SPAN, "#2c3440", "#222831"]} position={[0, layer + 0.01, 0]} />
-            <ForgeCamera proj={proj} view={view} span={SPAN} />
+            <ForgeCamera proj={proj} view={view} span={SPAN} top={buildTop} />
             <OrbitControls key={proj} enablePan={full} makeDefault maxPolarAngle={view.id === "top" ? Math.PI / 2 : Math.PI / 2.1} />
           </SafeCanvas>
           <div className="pointer-events-none absolute left-3 top-3 rounded border border-border bg-background/70 px-2 py-1 text-[11px] text-accent backdrop-blur">

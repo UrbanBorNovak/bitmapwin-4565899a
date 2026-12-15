@@ -299,4 +299,5 @@
 ## Milica Tešić memorial
 - [x] Oasis stele west of the plaza and an Archaeology record; portrait drawn only after the inscription confirms.
 - [x] Free voxel statue piece in Land Forge (Nature & Civic).
+- [x] Statue set on 979741.BITMAP (first block after 03:00 Belgrade, 12 Dec 2026) via the Land Forge link; shown, not inscribed.
 - [ ] Portrait display waits on the Bitcoin transaction confirming (fee is far below the going rate).
