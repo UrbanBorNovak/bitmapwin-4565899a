@@ -11,7 +11,7 @@ import { parcelTiles } from "@/lib/forge-parcels";
 import { FORGE_SPAN } from "@/lib/voxel-populate";
 import { GuardianBody } from "@/components/bitmon/GuardianBody";
 import { allGuardiansQuery } from "@/lib/bitmon-queries";
-import { adventDay, adventVoxels, GUARDIAN_PLOTS } from "@/lib/advent-voxels";
+import { adventDay, adventVoxels, GUARDIAN_PLOTS, TREE_PLOTS } from "@/lib/advent-voxels";
 
 const PARCEL_ORANGE = new THREE.Color("#f7931a");
 
@@ -83,10 +83,21 @@ function Festive({ day }: { day: number }) {
   );
 }
 
+/** Plots that carry neither a build nor a Guardian; they show the land of the next summoned Guardians' BITMAPs. */
+const OPEN_PLOTS: readonly (readonly [number, number])[] = [...TREE_PLOTS, [0, -1]];
+
+/** Real summoned Guardians, inscribed first; the first three stand on the district, the rest only lend their BITMAP's land. */
+function useGuardianPicks() {
+  const all = useQuery({ ...allGuardiansQuery(), refetchInterval: false as const, refetchOnWindowFocus: false });
+  return useMemo(() => {
+    const seen = new Set<number>();
+    return [...(all.data ?? [])].sort((a, b) => Number(!!b.inscriptionId) - Number(!!a.inscriptionId)).filter((g) => (seen.has(g.height) ? false : (seen.add(g.height), true)));
+  }, [all.data]);
+}
+
 /** Up to three real summoned Guardians (inscribed first) standing on plots without a build. */
 function Sentinels() {
-  const all = useQuery({ ...allGuardiansQuery(), refetchInterval: false as const, refetchOnWindowFocus: false });
-  const picks = useMemo(() => [...(all.data ?? [])].sort((a, b) => Number(!!b.inscriptionId) - Number(!!a.inscriptionId)).slice(0, GUARDIAN_PLOTS.length), [all.data]);
+  const picks = useGuardianPicks().slice(0, GUARDIAN_PLOTS.length);
   return (
     <>
       {picks.map((g, i) => {
@@ -155,6 +166,13 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
   }, [builds.data]);
   const day = useMemo(() => adventDay(new Date(), window.location.search), []);
   const spots: [number, number][] = [[0, 0], [-(PLOT + 0.4), PLOT + 0.4], [PLOT + 0.4, -(PLOT + 0.4)]];
+  const guardians = useGuardianPicks();
+  // Every remaining plot shows the real parcels of one BITMAP: the Guardian standing on it, then the next summoned Guardians' BITMAPs.
+  const lands = useMemo(() => {
+    const used = new Set(towers.map((b) => b.height));
+    const free = guardians.filter((g) => !used.has(g.height));
+    return [...GUARDIAN_PLOTS, ...OPEN_PLOTS].map((p, i) => ({ plot: p, height: free[i]?.height })).filter((l): l is { plot: readonly [number, number]; height: number } => l.height != null);
+  }, [guardians, towers]);
 
   return (
     <SafeCanvas dpr={1} frameloop={still ? "demand" : "always"} orthographic camera={{ position: [45, 38, 45], zoom: 10, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: false, alpha: true }}
@@ -166,6 +184,7 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
       <Turntable still={still}>
         <Plots ground={palette.ground} />
         <Sentinels />
+        {lands.map((l) => <OrangeParcels key={`land-${l.plot[0]}:${l.plot[1]}`} height={l.height} position={[l.plot[0] * (PLOT + 0.4), 0, l.plot[1] * (PLOT + 0.4)]} />)}
         {day > 0 && <Festive day={day} />}
         <Suspense fallback={null}>
           {towers.map((b, i) => {
