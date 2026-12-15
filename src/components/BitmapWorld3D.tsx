@@ -143,6 +143,7 @@ import { ISLAND_INSCRIPTION, SeaIslands } from "@/components/game/SeaIslands";
 import { OnChainFlows } from "@/components/game/OnChainFlows";
 import { BitField } from "@/components/game/BitField";
 import { Landmarks } from "@/components/game/Landmarks";
+import { MilicaMemorial } from "@/components/game/MilicaMemorial";
 import { CastleDistrict } from "@/components/game/CastleDistrict";
 import { MarioBros } from "@/components/game/MarioBros";
 import { IronWalkers } from "@/components/game/IronWalkers";
@@ -3147,6 +3148,7 @@ const WorldScene = memo(function WorldScene({
           hills and mountains. They stand in the same fixed spots in every
           view, so the overview map shows the same world you walk in. */}
       <Landmarks boost={cameraMode === "map" ? 8 : 1} />
+      {cameraMode === "map" ? null : <MilicaMemorial />}
       {streamStage >= 2 ? <Suspense fallback={null}>
       <QuestNpcs unit={AVATAR_U} />
       <ColonyCitizens unit={AVATAR_U} />

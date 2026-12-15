@@ -295,3 +295,7 @@
 - [x] Add confirmed-payload catalogue, live source/deployment inspection, exact recursive mint review, and the existing inscription trading desk; real legacy deployment imported and read back through the public UI.
 - [x] Pass 21 tests; verify exact deploy/mint downloads, sign-in-protected catalogue import, marketplace navigation, and phone/desktop layouts without page exceptions. A real wallet sale was not signed or purchased.
 - [ ] Enable paid BRC-420 minting only after a complete canonical deployment/mint index proves first-deployment validity, original royalty receiver, remaining supply, and commit-transaction payment correctness. Blocker: no verified canonical index integration is available; current catalogue observations cannot establish those rights.
+
+## Milica Tešić memorial
+- [x] Oasis stele west of the plaza and an Archaeology record; portrait drawn only after the inscription confirms.
+- [ ] Portrait display waits on the Bitcoin transaction confirming (fee is far below the going rate).

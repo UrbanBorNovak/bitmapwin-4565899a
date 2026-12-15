@@ -6,6 +6,7 @@ import { ArchaeologyLedger } from "@/components/ArchaeologyLedger";
 import { InscribedSpacesArchive } from "@/components/archaeology/InscribedSpacesArchive";
 import { FieldNotesDesk } from "@/components/archaeology/FieldNotesDesk";
 import { BlockRecords } from "@/components/archaeology/BlockRecords";
+import { MemorialRecord } from "@/components/archaeology/MemorialRecord";
 
 const TAB_IDS = ["timeline", "spaces", "traits", "ledger"] as const;
 type ArchTab = (typeof TAB_IDS)[number];
@@ -195,6 +196,8 @@ function ArchaeologyFacts() {
           })}
         </ol>
       </section>
+
+      <MemorialRecord />
 
       </>)}
 
