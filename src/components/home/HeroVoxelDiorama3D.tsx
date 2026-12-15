@@ -1,4 +1,4 @@
-/** Isometric micro-district behind the homepage hero: three real inscribed Forge builds on dark parcel tiles, slowly turning. */
+/** Isometric micro-district behind the homepage hero: three real inscribed Forge builds on dark parcel tiles, summoned Guardians on the free plots and the Guardians' December scene, slowly turning. */
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +9,9 @@ import { forgeDirectoryQuery } from "@/lib/builds";
 import { blockSizeMapQuery } from "@/lib/block-bytes";
 import { parcelTiles } from "@/lib/forge-parcels";
 import { FORGE_SPAN } from "@/lib/voxel-populate";
+import { GuardianBody } from "@/components/bitmon/GuardianBody";
+import { allGuardiansQuery } from "@/lib/bitmon-queries";
+import { adventDay, adventVoxels, GUARDIAN_PLOTS } from "@/lib/advent-voxels";
 
 const PARCEL_ORANGE = new THREE.Color("#f7931a");
 
@@ -45,6 +48,60 @@ function OrangeParcels({ height, position }: { height: number; position: [number
 
 const SPIN = 0.05; // rad/s
 const PLOT = 8; // world units per BITMAP plot (64 blocks × cell 5/40)
+
+const FESTIVE_MAX = 520;
+
+/** The Guardians' own December scene (same UTC-day schedule), drawn as one instanced voxel mesh. */
+function Festive({ day }: { day: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const tools = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color(), w: new THREE.Color(1, 1, 1) }), []);
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    let n = 0;
+    const { o, c, w } = tools;
+    adventVoxels((x, y, z, sx, sy, sz, color, glow) => {
+      if (n >= FESTIVE_MAX) return;
+      o.position.set(x, y, z);
+      o.scale.set(Math.max(0.01, sx), Math.max(0.01, sy), Math.max(0.01, sz));
+      o.updateMatrix();
+      m.setMatrixAt(n, o.matrix);
+      c.set(color);
+      if (glow > 0) c.lerp(w, Math.min(0.45, glow * 0.18));
+      m.setColorAt(n, c);
+      n++;
+    }, day, clock.elapsedTime, PLOT + 0.4, PLOT);
+    m.count = n;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, FESTIVE_MAX]} frustumCulled={false} raycast={() => null}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial roughness={0.6} metalness={0.1} />
+    </instancedMesh>
+  );
+}
+
+/** Up to three real summoned Guardians (inscribed first) standing on plots without a build. */
+function Sentinels() {
+  const all = useQuery({ ...allGuardiansQuery(), refetchInterval: false as const, refetchOnWindowFocus: false });
+  const picks = useMemo(() => [...(all.data ?? [])].sort((a, b) => Number(!!b.inscriptionId) - Number(!!a.inscriptionId)).slice(0, GUARDIAN_PLOTS.length), [all.data]);
+  return (
+    <>
+      {picks.map((g, i) => {
+        const p = GUARDIAN_PLOTS[i];
+        return p ? (
+          <group key={g.height} position={[p[0] * (PLOT + 0.4), 0, p[1] * (PLOT + 0.4)]} rotation={[0, Math.PI / 4, 0]} scale={2.6}>
+            <Suspense fallback={null}>
+              <GuardianBody species={g.species} rarity={g.rarity} body={g.body} accent={g.accent} height={g.height} inscribed={!!g.inscriptionId} />
+            </Suspense>
+          </group>
+        ) : null;
+      })}
+    </>
+  );
+}
 
 function Framing() {
   const { camera, size, invalidate } = useThree();
@@ -96,6 +153,7 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
     const seen = new Set<number>();
     return (builds.data ?? []).filter((b) => (seen.has(b.height) ? false : (seen.add(b.height), true))).slice(0, 3);
   }, [builds.data]);
+  const day = useMemo(() => adventDay(new Date(), window.location.search), []);
   const spots: [number, number][] = [[0, 0], [-(PLOT + 0.4), PLOT + 0.4], [PLOT + 0.4, -(PLOT + 0.4)]];
 
   return (
@@ -107,6 +165,8 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
       <pointLight position={[-20, 12, -10]} intensity={60} distance={60} color={palette.signal} />
       <Turntable still={still}>
         <Plots ground={palette.ground} />
+        <Sentinels />
+        {day > 0 && <Festive day={day} />}
         <Suspense fallback={null}>
           {towers.map((b, i) => {
             const spot = spots[i];

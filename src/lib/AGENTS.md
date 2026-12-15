@@ -98,3 +98,4 @@
 
 - Mining metrics expose only allowlisted pool balance components and per-algorithm rates; unavailable reads stay unavailable, and balances are never labelled lifetime production or summed across coins. Why: public telemetry must not reveal private account fields or invent earnings.
 - Cafe Club (src/lib/cafe-club*.ts, /cafe-club): stamps are server-written to cafe_club_stamps (deny-all, unique per user per UTC day) only when the HMAC daily code from CAFE_CLUB_CODE_SECRET matches; admins see the code via has_role. Why: a stamp must prove a bar visit, never a browser claim.
+- Homepage Advent scene (src/lib/advent-voxels.ts): a TypeScript port of the V8 Guardian Advent schedule (UTC day, ?advent=DD preview) laid out on the hero's free plots; builds, Guardians (real bitmon_guardians rows, inscribed first) and trees each own separate plots. Why: the homepage matches the Guardians' calendar and nothing overlaps or hangs over plot gaps.

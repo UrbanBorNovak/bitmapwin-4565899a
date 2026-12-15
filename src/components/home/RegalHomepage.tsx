@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Boxes, Compass, Globe, Hammer, Search, Shield
 import { Button } from "@/components/ui/button";
 import { parseOmnibar } from "@/components/home/OmnibarTerminal";
 import { chainTipQuery } from "@/lib/block-props";
+import { adventDay } from "@/lib/advent-voxels";
 import { LABS, MORE_GROUPS } from "@/lib/site-directory";
 
 import { MaturityBadge, MaturityFilters } from "@/components/navigation/Maturity";
@@ -33,6 +34,8 @@ export function RegalHomepage() {
   const [visible, setVisible] = useState(true);
   const heroRef = useRef<HTMLElement>(null);
   const tip = useQuery(chainTipQuery());
+  const [advent, setAdvent] = useState(0);
+  useEffect(() => { setAdvent(adventDay(new Date(), window.location.search)); }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -58,7 +61,7 @@ export function RegalHomepage() {
   return (
     <div className="regal-home">
       <section ref={heroRef} className="oasis-home-hero tk-hub @container" aria-labelledby="realm-title">
-        <div className="oasis-home-scene" role="img" aria-label="Oasis preview with real inscribed community builds on BITMAP display tiles">
+        <div className="oasis-home-scene" role="img" aria-label="Oasis preview with real inscribed community builds and summoned Guardians on BITMAP display tiles">
           <ClientOnly fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
             <Suspense fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
               <WorldPreview still={paused || reduced || !visible} />
@@ -81,7 +84,7 @@ export function RegalHomepage() {
           <p className="mt-3 font-mono text-[10px] text-muted-foreground">Free to explore · No wallet required</p>
         </div>
         <div className="oasis-home-caption regal-content">
-          <div className="min-w-0"><p className="font-mono text-[10px] text-signal">INSCRIBED COMMUNITY BUILDS</p><p className="mt-1 text-xs text-muted-foreground">On-chain creations · Browser-rendered preview</p></div>
+          <div className="min-w-0"><p className="font-mono text-[10px] text-signal">{advent ? `❄ ${advent >= 24 ? "CHRISTMAS EVE" : `ADVENT DAY ${advent}`} · ` : ""}INSCRIBED BUILDS & GUARDIANS</p><p className="mt-1 text-xs text-muted-foreground">On-chain creations · Browser-rendered preview</p></div>
           <Button variant="terminalGhost" size="icon" aria-label={paused ? "Play world preview" : "Pause world preview"} title={paused ? "Play world preview" : "Pause world preview"} aria-pressed={paused} disabled={reduced} onClick={() => setPaused((value) => !value)} className="size-11 shrink-0 border-2">
             {paused || reduced ? <Play /> : <Pause />}
           </Button>
