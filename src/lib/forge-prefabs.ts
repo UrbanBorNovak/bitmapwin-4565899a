@@ -6,6 +6,7 @@
 import type { BlockId } from "@/lib/voxel-world";
 import type { TplBlock } from "@/lib/voxel-templates";
 import { FORGE_SPAN } from "@/lib/voxel-populate";
+import { MEMORIAL_STATUE_ID, MEMORIAL_STATUE_NAME, memorialStatue } from "@/lib/memorial-statue";
 
 export type Sphere = "bricks" | "kingdom" | "cyber" | "casino" | "nature" | "community";
 export const SPHERES: { id: Sphere; name: string }[] = [
@@ -128,6 +129,7 @@ export const HOUSE_PREFABS: Prefab[] = [
   { id: "fountain", name: "Plaza Fountain", sphere: "nature", blocks: fountain() },
   { id: "circle", name: "Stone Circle", sphere: "nature", blocks: stoneCircle() },
   ...biomePresets(),
+  { id: MEMORIAL_STATUE_ID, name: MEMORIAL_STATUE_NAME, sphere: "nature", blocks: memorialStatue() },
   { id: "parthenon", name: "The Parthenon", sphere: "kingdom", blocks: dedupe(parthenon()) },
   { id: "tholos", name: "Tholos of Delphi", sphere: "kingdom", blocks: dedupe(tholos()) },
   { id: "kremlin-plaza", name: "Kremlin · Plaza Ground", sphere: "kingdom", blocks: kremlin("plaza") },

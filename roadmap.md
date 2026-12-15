@@ -298,4 +298,5 @@
 
 ## Milica Tešić memorial
 - [x] Oasis stele west of the plaza and an Archaeology record; portrait drawn only after the inscription confirms.
+- [x] Free voxel statue piece in Land Forge (Nature & Civic).
 - [ ] Portrait display waits on the Bitcoin transaction confirming (fee is far below the going rate).
