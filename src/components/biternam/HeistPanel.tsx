@@ -8,9 +8,9 @@ import { useWalletSession } from "@/lib/wallet-session";
 import { playSfx } from "@/lib/retro-sfx";
 
 /** CH.4 objective card shown in every interior; acts only when this room is the current link. */
-export function HeistPanel({ room, ready = true }: { room: HeistRoom; ready?: boolean }) {
+export function HeistPanel({ room, ready = true, docked = false }: { room: HeistRoom; ready?: boolean; docked?: boolean }) {
   const stage = useHeistStage();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!docked);
   const [line, setLine] = useState<string | null>(null);
   const [boom, setBoom] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -79,8 +79,8 @@ export function HeistPanel({ room, ready = true }: { room: HeistRoom; ready?: bo
           <div className="font-mono text-2xl tracking-widest text-primary">◎ THE VOID IS OPEN ◎</div>
         </div>
       )}
-      <div data-testid="heist-panel" className="absolute right-3 top-14 z-30 w-72 max-w-[calc(100vw-1.5rem)] border border-primary/40 bg-card/85 p-3 font-mono text-[11px] backdrop-blur">
-        <button className="flex w-full justify-between text-primary" onClick={() => setOpen((o) => !o)}>
+      <div data-testid="heist-panel" className={`${docked ? "relative w-full max-h-48 overflow-y-auto" : "absolute right-3 top-14 z-30 w-72 max-w-[calc(100vw-1.5rem)]"} border border-primary/40 bg-card/85 p-3 font-mono text-[11px] backdrop-blur`}>
+        <button aria-expanded={open} className="flex min-h-6 w-full items-center justify-between gap-3 text-primary" onClick={() => setOpen((o) => !o)}>
           <span>CH.4 · THE VOID HEIST {stage}/{HEIST_STEPS.length}</span><span>{open ? "−" : "+"}</span>
         </button>
         {open && (

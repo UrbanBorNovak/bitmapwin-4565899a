@@ -263,7 +263,7 @@ function RootComponent() {
         </div>
       </div>
       <PillarDock />
-      <BitTransitBar />
+      {routeKey !== "/biternam/cafe" && <BitTransitBar />}
       <BitmapLotteryWidget />
       <GuidedTour />
       <TradeCrawlerDriver />

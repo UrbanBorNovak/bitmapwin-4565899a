@@ -1,7 +1,6 @@
 /** Retro 2.5D Bit-Café interior: fixed high-angle camera, low-res voxel props, verb-bar hotspots. */
 import { OnChainExhibit } from "@/components/biternam/OnChainExhibit";
 import { GearShelf } from "@/components/biternam/GearShelf";
-import { GearLocker } from "@/components/biternam/GearLocker";
 import { CafeStreamTV } from "@/components/biternam/CafeStreamTV";
 import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
@@ -164,7 +163,6 @@ export function CafeInterior({ onHit, onHover, hover, hasCoin, distracted, falli
         {/* Booth TV on the side wall above Dabber's bench, inside the fixed camera frame */}
         <CafeStreamTV position={[-3.86, 1.9, 1.2]} rotationY={Math.PI / 2} width={1.5} />
       </SafeCanvas>
-      <GearLocker />
     </div>
   );
 }

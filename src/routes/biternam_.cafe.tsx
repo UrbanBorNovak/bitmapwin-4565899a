@@ -2,6 +2,7 @@ import { HeistPanel } from "@/components/biternam/HeistPanel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { CafeInterior } from "@/components/biternam/CafeInterior";
+import { GearLocker } from "@/components/biternam/GearLocker";
 import { TracyCom } from "@/components/game/TracyCom";
 import { useServerFn } from "@tanstack/react-start";
 import { heldItems, missionScript, missionStepFor, npcById, questStore, stepKey } from "@/lib/biternam-quests";
@@ -112,25 +113,37 @@ function CafePage() {
   const sentence =  item ? `USE SAT TOKEN ON ${hover ? CAFE_HOTSPOT_NAMES[hover] : "…"}` : `${VERBS.find((v) => v.id === verb)!.label} ${hover ? CAFE_HOTSPOT_NAMES[hover] : ""}`;
 
   return (
-    <main ref={mainRef} style={{ height: fitH ?? undefined }} className="relative flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-background">
-      <div className="relative min-h-0 flex-1">
-        <HeistPanel room="cafe" ready={true} />
-        <CafeInterior onHit={hit} onHover={(h) => { if (h) playSfx("hover"); setHover(h); }} hover={hover} hasCoin={held.includes("coin") || distracted} distracted={distracted} falling={falling} />
-        <div className="pointer-events-none absolute left-4 top-4 font-mono">
+    <main ref={mainRef} style={{ height: fitH ?? undefined }} className="@container relative flex h-[calc(100dvh-4rem)] min-h-[360px] flex-col bg-background">
+      <header className="shrink-0 border-b border-border bg-card px-3 py-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @min-[750px]:grid-cols-[minmax(0,1fr)_auto] @min-[750px]:items-center">
+        <div className="min-w-0 font-mono">
           <div className="text-[11px] tracking-[0.3em] text-signal">BITERNAM · CHAPTER 2</div>
-          <div className="font-display text-2xl text-foreground">BIT-CAFÉ · DABBER'S BOOTH</div>
+          <h1 className="font-display text-lg text-foreground @min-[650px]:text-2xl">BIT-CAFÉ · DABBER'S BOOTH</h1>
           {distracted ? <div className="mt-1 text-[11px] text-primary">★ DROID DISTRACTED · BOOTH OPEN</div> : null}
         </div>
+        <nav aria-label="Café destinations" className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+          <Link to="/biternam" className="rounded border border-border px-2 py-2 hover:border-signal">[ STORY ]</Link>
+          <button onClick={() => { playSfx("verb"); setTipOpen(true); }} className="rounded border border-primary/60 px-2 py-2 text-primary hover:border-primary">[ ⚡ TIP {QUICK_TIP_SATS.toLocaleString("en-US")} SATS ]</button>
+          <details className="relative">
+            <summary className="cursor-pointer list-none rounded border border-border px-2 py-2 text-signal">[ GO TO + ]</summary>
+            <div className="absolute right-0 top-full z-40 mt-1 grid w-48 gap-1 rounded border border-border bg-card p-2 shadow-lg">
+              <Link to="/biternam/lounge" onClick={() => playSfx("door")} className="rounded px-2 py-2 text-primary hover:bg-primary/10">VIP LOUNGE</Link>
+              <Link to="/launch" onClick={() => playSfx("door")} className="rounded px-2 py-2 text-signal hover:bg-signal/10">GRANDSTAND</Link>
+              <Link to="/toon" hash="episode-machine" onClick={() => playSfx("door")} className="rounded px-2 py-2 hover:bg-primary/10">EPISODE MACHINE</Link>
+              <Link to="/oasis" className="rounded px-2 py-2 text-signal hover:bg-signal/10">OASIS</Link>
+            </div>
+          </details>
+        </nav>
+        </div>
+      </header>
+      <div className="shrink-0"><HeistPanel room="cafe" ready={true} docked /></div>
+      <div data-testid="cafe-room" className="relative min-h-[180px] flex-1 overflow-hidden">
+        <CafeInterior onHit={hit} onHover={(h) => { if (h) playSfx("hover"); setHover(h); }} hover={hover} hasCoin={held.includes("coin") || distracted} distracted={distracted} falling={falling} />
         {falling ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/70">
             <div className="animate-bounce font-display text-5xl tracking-widest text-primary">RE-ORG!</div>
           </div>
         ) : null}
-        <Link to="/biternam/lounge" onClick={() => playSfx("door")} className="absolute right-4 top-14 rounded border border-primary bg-background/70 px-3 py-1 font-mono text-[11px] text-primary hover:bg-primary hover:text-primary-foreground">[ ⟟ VIP LOUNGE ]</Link>
-        <Link to="/launch" onClick={() => playSfx("door")} className="absolute right-4 top-24 rounded border border-signal bg-background/70 px-3 py-1 font-mono text-[11px] text-signal hover:bg-signal hover:text-background">[ → GRANDSTAND ]</Link>
-        <Link to="/toon" hash="episode-machine" onClick={() => playSfx("door")} className="absolute right-4 top-[8.5rem] rounded border border-primary bg-background/70 px-3 py-1 font-mono text-[11px] text-primary hover:bg-primary hover:text-primary-foreground">[ ✎ EPISODE MACHINE ]</Link>
-        <Link to="/biternam" className="absolute right-4 top-4 rounded border border-border bg-background/70 px-3 py-1 font-mono text-[11px] hover:border-signal">[ STORY ]</Link>
-        <button onClick={() => { playSfx("verb"); setTipOpen(true); }} className="absolute right-24 top-4 rounded border border-primary/60 bg-background/70 px-3 py-1 font-mono text-[11px] text-primary hover:border-primary">[ ⚡ TIP {QUICK_TIP_SATS.toLocaleString("en-US")} SATS ]</button>
         <ZapDialog open={tipOpen} onOpenChange={setTipOpen} to="THE BIT-CAFÉ TV" address={CAFE_TIP_ADDRESS} comment="Tip from the Bit-Café · BITMAPWIN"
           defaultSats={QUICK_TIP_SATS} presets={[1000, 2100, 5000]} onchainAddress={DONATION_ADDRESS} askName
           onPaid={(s, who) => { celebrateTip(who, s, "cafe"); setSay(`dev9: "${s} sats? The house thanks you, Blockrunner."`); }} />
@@ -143,17 +156,19 @@ function CafePage() {
           </div>
         ) : null}
       </div>
-      <div className="relative z-10 shrink-0 border-t border-border bg-card/90 p-2 font-mono backdrop-blur sm:p-3" style={{ paddingBottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}>
-        <Link to="/cafe-club" aria-label="Meet Urban at Cafe Club" className="mx-auto mb-2 grid w-fit max-w-full grid-cols-[40px_minmax(0,1fr)] items-center gap-2 rounded border border-primary/30 bg-background/70 px-2 py-1.5 hover:border-primary">
-          <img src={urbanPortrait.url} alt="Urban's AI-styled voxel bartender portrait" width={40} height={40} className="size-10 rounded object-cover" />
+      <div data-testid="cafe-controls" className="relative z-10 grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-border bg-card/90 p-2 font-mono backdrop-blur @min-[500px]:grid-cols-[180px_minmax(0,1fr)]" style={{ paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}>
+        <Link to="/cafe-club" aria-label="Meet Urban at Cafe Club" className="grid max-w-full grid-cols-[48px_minmax(0,1fr)] items-center gap-2 rounded border border-primary/30 bg-background/70 px-2 py-1.5 hover:border-primary @min-[650px]:grid-cols-[56px_minmax(0,1fr)]">
+          <img src={urbanPortrait.url} alt="Urban's AI-styled voxel bartender portrait" width={56} height={56} className="size-12 rounded object-cover @min-[650px]:size-14" />
           <span className="min-w-0 text-[10px] leading-normal"><span className="block text-primary">URBAN · RESIDENT BARTENDER</span><span className="block text-muted-foreground">Made Urban by Aroma · Cafe Club →</span></span>
         </Link>
-        <div className="mb-2 text-center text-[12px] tracking-widest text-signal">{sentence}</div>
-        <div className="mb-2 min-h-[1.25rem] text-center text-[13px] text-foreground">{say}</div>
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="min-w-0">
+        <div className="mb-1 text-center text-[11px] tracking-widest text-signal">{sentence}</div>
+        <div aria-live="polite" className="mb-2 min-h-[1.25rem] text-center text-[12px] leading-normal text-foreground">{say}</div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <GearLocker inline />
           {VERBS.map((v) => (
             <button key={v.id} onClick={() => { playSfx("verb"); setVerb(v.id); setItem(null); }}
-              className={`rounded border px-3 py-1.5 text-[12px] tracking-widest ${verb === v.id && !item ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:border-signal hover:text-foreground"}`}>
+              aria-pressed={verb === v.id && !item} className={`min-h-8 rounded border px-2 py-1.5 text-[11px] tracking-widest ${verb === v.id && !item ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:border-signal hover:text-foreground"}`}>
               [ {v.label} ]
             </button>
           ))}
@@ -165,6 +180,7 @@ function CafePage() {
               ◉ SAT TOKEN
             </button>
           ) : <span className="text-[11px] text-muted-foreground">EMPTY</span>}
+        </div>
         </div>
       </div>
     </main>

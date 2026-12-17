@@ -23,7 +23,7 @@ export function BitmapLotteryWidget() {
       return (a.chain_stats.funded_txo_sum - a.chain_stats.spent_txo_sum) / 1e8;
     },
   });
-  if (path.startsWith("/embed")) return null;
+  if (path.startsWith("/embed") || (path === "/biternam/cafe" && !s.found)) return null;
   const pot = jackpot.data != null ? `${jackpot.data.toFixed(2)} BTC` : "7.10 BTC";
 
   return (
