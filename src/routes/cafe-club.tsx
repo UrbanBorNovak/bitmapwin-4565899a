@@ -13,9 +13,11 @@ export const Route = createFileRoute("/cafe-club")({
   head: () => ({
     meta: [
       { title: "Cafe Club · Secret Menu & Loyalty Card | BITMAPWIN" },
-      { name: "description", content: "Check in at the bar, fill your punch card and unlock off-menu cocktails from the Vault and the Black Book." },
+      { name: "description", content: "Collect visit stamps and discover Made Urban by Aroma cinnamon tequila at five stamps, plus the Vault and Black Book." },
       { property: "og:title", content: "Cafe Club · Secret Menu & Loyalty Card" },
       { property: "og:description", content: "One stamp per visit. Three stamps open the Vault, a full card opens the Black Book." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:url", content: "https://bitmapwin.app/cafe-club" },
     ],
     links: [{ rel: "canonical", href: "https://bitmapwin.app/cafe-club" }],
@@ -43,6 +45,7 @@ function CafeClub() {
         <p className="font-mono text-xs tracking-widest text-primary">CAFE CLUB</p>
         <h1 className="font-display text-3xl sm:text-4xl">Secret Menu & Loyalty Card</h1>
         <p className="text-muted-foreground max-w-2xl">Scan the code at the bar once per visit. Three stamps open the Vault, five open the next pour, and a full card of {CARD_SIZE} opens the Black Book. Show your card to the bartender to order.</p>
+        <p className="text-sm text-muted-foreground max-w-2xl">Made Urban by Aroma: discover Urban's off-menu cinnamon tequila at five stamps. Menu access is not a free-drink voucher; ask staff about price and availability. Alcohol service is for adults of legal drinking age only.</p>
       </header>
 
       <section className="rounded-lg border border-border bg-card/70 backdrop-blur-sm p-5 space-y-4" aria-label="Punch card">
@@ -86,6 +89,8 @@ function CafeClub() {
                     <ul className="text-sm list-disc pl-4">{r.spec.map((s) => <li key={s}>{s}</li>)}</ul>
                     <p className="text-sm"><span className="text-muted-foreground">Garnish:</span> {r.garnish}</p>
                     <p className="text-xs text-muted-foreground italic">{r.note}</p>
+                    {r.pairing ? <p className="text-sm border-t border-border pt-2">{r.pairing}</p> : null}
+                    {r.orderPhrase ? <p className="text-sm text-primary">Show your card and ask: “{r.orderPhrase}”</p> : null}
                   </>
                 ) : <p className="text-sm text-muted-foreground">Unlocks at {r.unlockAt} stamps.</p>}
               </article>
@@ -108,7 +113,7 @@ function StaffPanel({ code, day }: { code: string; day: string | null }) {
       <div className="space-y-2 min-w-0">
         <p className="font-mono text-xs tracking-widest text-primary">BEHIND THE BAR · ADMINS ONLY</p>
         <p className="font-mono text-4xl tracking-[0.3em]">{code}</p>
-        <p className="text-sm text-muted-foreground">Today's code ({day}, UTC). Print it on coasters or show the QR at the bar. It changes at midnight UTC; each guest can stamp once per day.</p>
+        <p className="text-sm text-muted-foreground">Today's code ({day}, UTC). Show this QR after a guest's visit; it changes at midnight UTC and each guest can stamp once per day. Permanent table cards should link to /cafe-club without this daily code.</p>
       </div>
     </section>
   );

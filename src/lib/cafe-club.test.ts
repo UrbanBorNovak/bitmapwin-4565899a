@@ -20,4 +20,13 @@ describe("cafe club", () => {
     expect(codeMatches(a.toLowerCase(), "2026-12-14", "s")).toBe(true);
     expect(codeMatches(b, "2026-12-14", "s")).toBe(false);
   });
+  it("the owner's cinnamon tequila opens at five stamps, not before", () => {
+    const pour = RECIPES.find((r) => r.id === "made-urban");
+    expect(pour).toBeDefined();
+    if (!pour) throw new Error("Signature pour missing");
+    expect(isUnlocked(pour, 4)).toBe(false);
+    expect(isUnlocked(pour, 5)).toBe(true);
+    expect(isUnlocked(pour, CARD_SIZE)).toBe(true);
+    expect(nextUnlock(3)?.id).toBe("made-urban");
+  });
 });

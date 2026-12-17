@@ -1,5 +1,10 @@
 # Roadmap
 
+## Made Urban Cafe Club
+- [x] Add the owner's off-menu cinnamon tequila at five stamps, no recipe disclosure and clearly labelled Meat Point pairing suggestions.
+- [x] Create and visually inspect a printable A4 permanent QR card sheet; QR opens the menu and never grants a stamp.
+- [x] Add the owner's sweet, cinnamon-forward, refreshing tasting description without inventing ABV; three tests pass and signed-out desktop/phone views checked. Real guest stamping and the signed-in unlocked view were not exercised.
+
 ## Cruise pool and slide splashdown
 - [x] Replace the flat pool decal with a raised roof-fitted basin and route the flume into its water; remove duplicate lido surfaces.
 - [x] Pass four grounding tests and inspect the Solstice Cruise Liner in Solid and Sea Trial; real-device graphics remain unverified.
