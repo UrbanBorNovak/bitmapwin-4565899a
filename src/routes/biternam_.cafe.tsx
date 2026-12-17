@@ -12,6 +12,7 @@ import { CAFE_HOTSPOT_NAMES, resolveCafeVerb, type CafeHotspot } from "@/lib/caf
 import { ZapDialog } from "@/components/lightning/ZapDialog";
 import { DONATION_ADDRESS } from "@/lib/donations";
 import { CAFE_TIP_ADDRESS, QUICK_TIP_SATS, celebrateTip } from "@/lib/tip-banner";
+import urbanPortrait from "@/assets/urban-voxel-bartender.webp.asset.json";
 
 export const Route = createFileRoute("/biternam_/cafe")({
   ssr: false,
@@ -143,6 +144,10 @@ function CafePage() {
         ) : null}
       </div>
       <div className="relative z-10 shrink-0 border-t border-border bg-card/90 p-2 font-mono backdrop-blur sm:p-3" style={{ paddingBottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}>
+        <Link to="/cafe-club" aria-label="Meet Urban at Cafe Club" className="mx-auto mb-2 grid w-fit max-w-full grid-cols-[40px_minmax(0,1fr)] items-center gap-2 rounded border border-primary/30 bg-background/70 px-2 py-1.5 hover:border-primary">
+          <img src={urbanPortrait.url} alt="Urban's AI-styled voxel bartender portrait" width={40} height={40} className="size-10 rounded object-cover" />
+          <span className="min-w-0 text-[10px] leading-normal"><span className="block text-primary">URBAN · RESIDENT BARTENDER</span><span className="block text-muted-foreground">Made Urban by Aroma · Cafe Club →</span></span>
+        </Link>
         <div className="mb-2 text-center text-[12px] tracking-widest text-signal">{sentence}</div>
         <div className="mb-2 min-h-[1.25rem] text-center text-[13px] text-foreground">{say}</div>
         <div className="flex flex-wrap items-center justify-center gap-2">

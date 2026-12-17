@@ -1,5 +1,9 @@
 # Roadmap
 
+## Urban's voxel resident branding
+- [x] Generate a recognizable voxel bartender portrait from the owner's supplied image and feature it on Cafe Club and Biternam Cafe without changing room characters or loyalty rules.
+- [x] Verify both portraits load and café links work in both directions on desktop and phone; inspect presentation and confirm clean app checks. Portrait is illustrative, not a new playable 3D character.
+
 ## Made Urban Cafe Club
 - [x] Add the owner's off-menu cinnamon tequila at five stamps, no recipe disclosure and clearly labelled Meat Point pairing suggestions.
 - [x] Create and visually inspect a printable A4 permanent QR card sheet; QR opens the menu and never grants a stamp.

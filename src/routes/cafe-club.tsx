@@ -7,6 +7,7 @@ import { z } from "zod";
 import { useAuthSession } from "@/lib/auth";
 import { CARD_SIZE, RECIPES, cardPunches, isUnlocked, nextUnlock, type Recipe } from "@/lib/cafe-club";
 import { cafeCardFn, cafeStaffCodeFn, claimCafeStampFn } from "@/lib/cafe-club.functions";
+import urbanPortrait from "@/assets/urban-voxel-bartender.webp.asset.json";
 
 export const Route = createFileRoute("/cafe-club")({
   validateSearch: z.object({ code: z.string().optional() }),
@@ -47,6 +48,20 @@ function CafeClub() {
         <p className="text-muted-foreground max-w-2xl">Scan the code at the bar once per visit. Three stamps open the Vault, five open the next pour, and a full card of {CARD_SIZE} opens the Black Book. Show your card to the bartender to order.</p>
         <p className="text-sm text-muted-foreground max-w-2xl">Made Urban by Aroma: discover Urban's off-menu cinnamon tequila at five stamps. Menu access is not a free-drink voucher; ask staff about price and availability. Alcohol service is for adults of legal drinking age only.</p>
       </header>
+
+      <section aria-label="Meet Urban" className="grid gap-5 rounded-lg border border-primary/30 bg-card/70 p-4 backdrop-blur-sm sm:grid-cols-[180px_minmax(0,1fr)] sm:items-center sm:p-5">
+        <figure className="mx-auto w-full max-w-[240px] sm:max-w-none">
+          <img src={urbanPortrait.url} alt="Urban smiling behind the bar, reimagined as a voxel bartender" width={768} height={768} fetchPriority="high" className="aspect-square w-full rounded-md border border-border object-cover" />
+          <figcaption className="mt-2 font-mono text-[10px] text-muted-foreground">AI-STYLED PORTRAIT · OASIS RESIDENT</figcaption>
+        </figure>
+        <div className="min-w-0 space-y-3">
+          <p className="font-mono text-xs tracking-widest text-primary">MADE URBAN BY AROMA</p>
+          <h2 className="font-display text-3xl">Meet Urban. Behind the pour.</h2>
+          <p className="text-sm leading-normal text-muted-foreground">Hospitality since childhood. Behind the bar at Aroma and Meat Point, and creator of Domača Cimetova Tequila — sweet, cinnamon-forward and refreshing.</p>
+          <p className="text-sm leading-normal">My house recipe stays behind the bar. Discover the cinnamon tequila in the five-stamp Vault, then ask staff about the current serve.</p>
+          <Link to="/biternam/cafe" className="inline-flex min-h-11 items-center rounded-md border border-primary/50 px-3 py-2 font-mono text-xs text-primary hover:bg-primary/10">VISIT THE BITERNAM CAFÉ →</Link>
+        </div>
+      </section>
 
       <section className="rounded-lg border border-border bg-card/70 backdrop-blur-sm p-5 space-y-4" aria-label="Punch card">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
