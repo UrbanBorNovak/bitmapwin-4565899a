@@ -142,7 +142,7 @@ function CafePage() {
       </header>
       <div className="shrink-0"><HeistPanel room="cafe" ready={true} docked /></div>
       <div data-testid="cafe-room" className="relative min-h-[180px] flex-1 overflow-hidden">
-        <CafeInterior onHit={hit} onHover={(h) => { if (h) playSfx("hover"); setHover(h); }} hover={hover} hasCoin={held.includes("coin") || distracted} distracted={distracted} falling={falling} />
+        <CafeInterior onHit={hit} onHover={(h) => { if (h) playSfx("hover"); setHover(h); }} hover={hover} hasCoin={held.includes("coin") || distracted} distracted={distracted} falling={falling} focusUrban={urbanOpen} />
         {falling ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/70">
             <div className="animate-bounce font-display text-5xl tracking-widest text-primary">RE-ORG!</div>

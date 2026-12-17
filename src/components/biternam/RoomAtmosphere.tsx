@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { InstancedMesh, Object3D, Vector3 } from "three";
+import { focusOn, type RoomViewControl } from "@/lib/room-zoom";
 
 /** Motion preferences: reduced-motion users get a still camera and slow dust; touch devices skip pointer sway. */
 export function useMotionPrefs() {
@@ -28,18 +29,43 @@ export function fitCamera(camera: { zoom: number; updateProjectionMatrix(): void
   const z = fitZoom(aspect, base);
   if (Math.abs(camera.zoom - z) > 0.005) { camera.zoom = z; camera.updateProjectionMatrix(); }
 }
-export function DioramaCam({ home, at, zoom = ROOM_ZOOM }: { home: [number, number, number]; at: [number, number, number]; zoom?: number }) {
+/** `view` (optional) adds screen-space zoom and pan: only part of the full room view is drawn, at full
+ *  sharpness, through the camera's view offset — so picking and labels follow without any extra maths. */
+export function DioramaCam({ home, at, zoom = ROOM_ZOOM, view }: { home: [number, number, number]; at: [number, number, number]; zoom?: number; view?: { current: RoomViewControl } }) {
   const off = useRef(new Vector3());
+  const probe = useRef(new Vector3());
+  const applied = useRef("");
   const { reduced, coarse } = useMotionPrefs();
   const still = reduced || coarse;
   useFrame(({ camera, pointer, size }, dt) => {
     fitCamera(camera, size.width / Math.max(1, size.height), zoom);
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
-    const px = still ? 0 : pointer.x, py = still ? 0 : pointer.y;
+    const ctl = view?.current;
+    const scale = ctl?.current.s ?? 1;
+    // Sway less the closer you are, so a zoomed-in view stays steady under the pointer.
+    const px = still ? 0 : pointer.x / scale, py = still ? 0 : pointer.y / scale;
     off.current.x += (px * PARALLAX - off.current.x) * k;
     off.current.y += (py * PARALLAX * 0.5 - off.current.y) * k;
     camera.position.set(home[0] + off.current.x, home[1] + off.current.y, home[2] - off.current.x * 0.6);
     camera.lookAt(at[0], at[1], at[2]);
+    if (!ctl) return;
+    if (ctl.focus) {
+      // Where the requested world point sits in the full room view, from its place in the current one.
+      camera.updateMatrixWorld();
+      const n = probe.current.set(...ctl.focus.at).project(camera);
+      const c = ctl.current;
+      ctl.target = focusOn(c.x + (n.x + 1) / 2 / c.s, c.y + (1 - n.y) / 2 / c.s, ctl.focus.s);
+      ctl.focus = null;
+    }
+    const kz = reduced ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 9);
+    const c = ctl.current, t = ctl.target;
+    c.s += (t.s - c.s) * kz; c.x += (t.x - c.x) * kz; c.y += (t.y - c.y) * kz;
+    if (Math.abs(t.s - c.s) < 0.001) { c.s = t.s; c.x = t.x; c.y = t.y; }
+    const key = `${c.s.toFixed(4)}|${c.x.toFixed(4)}|${c.y.toFixed(4)}|${size.width}|${size.height}`;
+    if (key === applied.current) return;
+    applied.current = key;
+    if (c.s <= 1.0005) camera.clearViewOffset();
+    else camera.setViewOffset(size.width, size.height, c.x * size.width, c.y * size.height, size.width / c.s, size.height / c.s);
   });
   return null;
 }

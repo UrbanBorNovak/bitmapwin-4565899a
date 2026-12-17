@@ -1,26 +1,31 @@
-/** Retro 2.5D Bit-Café interior: fixed high-angle camera, low-res voxel props, verb-bar hotspots. */
+/** Bit-Café interior: fixed high-angle camera drawn at full sharpness, zoom and pan over the room, verb-bar hotspots. */
 import { OnChainExhibit } from "@/components/biternam/OnChainExhibit";
 import { GearShelf } from "@/components/biternam/GearShelf";
 import { CafeStreamTV } from "@/components/biternam/CafeStreamTV";
-import { useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
 import { Html } from "@react-three/drei";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { DioramaCam, DustMotes } from "@/components/biternam/RoomAtmosphere";
 import type { CafeHotspot } from "@/lib/cafe-verbs";
+import { ROOM_ZOOM_MAX, ROOM_ZOOM_MIN, newRoomViewControl, panBy, wheelScale, zoomTo, type RoomView } from "@/lib/room-zoom";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { CREW_PIXEL_AVATAR } from "@/lib/biternam-quests";
 import { CafePatrons, CafeSmoke } from "@/components/biternam/CafeLife";
 const still = { current: false };
 
 const WALL = "#2f2622", WOOD = "#7a5233", DARK = "#4d321f", TRIM = "#f7931a", NEON = "#28e0ff";
+/** Pointer travel (px) past which a press counts as dragging the view, not clicking a hotspot. */
+const DRAG_PX = 6;
+/** How close the view comes when a guest talks to Urban, and the point it centres on. */
+const URBAN_FOCUS = { at: [-1.25, 1.15, -3.35] as [number, number, number], s: 2.4 };
 type HP = { onHit: (h: CafeHotspot) => void; onHover: (h: CafeHotspot | null) => void };
 
 function Hot({ id, onHit, onHover, children, ...rest }: HP & { id: CafeHotspot; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -77,15 +82,77 @@ function Jukebox({ playing, hot }: { playing: boolean; hot: boolean }) {
 }
 type THREE_Mesh = { material: { emissiveIntensity: number } };
 
-export function CafeInterior({ onHit, onHover, hover, hasCoin, distracted, falling }: HP & {
-  hover: CafeHotspot | null; hasCoin: boolean; distracted: boolean; falling: boolean;
+export function CafeInterior({ onHit, onHover, hover, hasCoin, distracted, falling, focusUrban = false }: HP & {
+  hover: CafeHotspot | null; hasCoin: boolean; distracted: boolean; falling: boolean; focusUrban?: boolean;
 }) {
   const hp = { onHit, onHover };
+  const view = useRef(newRoomViewControl());
+  const wrap = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const setView = useCallback((next: RoomView) => { view.current.focus = null; view.current.target = next; setScale(next.s); }, []);
+  /** Pointer position as fractions of the room, from client/rect ratios so the page-size zoom cancels out. */
+  const at = (x: number, y: number) => {
+    const r = wrap.current?.getBoundingClientRect();
+    return r && r.width && r.height ? { u: (x - r.left) / r.width, v: (y - r.top) / r.height, w: r.width, h: r.height } : { u: 0.5, v: 0.5, w: 1, h: 1 };
+  };
+
+  // Wheel and trackpad pinch zoom toward the pointer (native listener: React's wheel handler cannot stop page scroll).
+  useEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const p = at(e.clientX, e.clientY), t = view.current.target;
+      setView(zoomTo(t, wheelScale(t.s, e.deltaY, e.deltaMode), p.u, p.v));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [setView]);
+
+  // One finger or mouse drags the zoomed view; two fingers pinch around their midpoint.
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; s: number } | null>(null);
+  useEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const spread = () => { const [a, b] = [...pts.current.values()]; return a && b ? { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : null; };
+    const down = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.("[data-room-zoom]")) return;
+      pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const sp = spread(); pinch.current = sp ? { d: Math.max(1, sp.d), s: view.current.target.s } : null;
+    };
+    const move = (e: PointerEvent) => {
+      const prev = pts.current.get(e.pointerId); if (!prev) return;
+      pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const sp = spread(), t = view.current.target;
+      if (sp && pinch.current) { const p = at(sp.x, sp.y); setView(zoomTo(t, pinch.current.s * (sp.d / pinch.current.d), p.u, p.v)); return; }
+      if (t.s <= 1) return;
+      const p = at(e.clientX, e.clientY);
+      setView(panBy(t, (e.clientX - prev.x) / p.w, (e.clientY - prev.y) / p.h));
+    };
+    const up = (e: PointerEvent) => { pts.current.delete(e.pointerId); pinch.current = null; };
+    el.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+    };
+  }, [setView]);
+
+  // Talking to Urban brings the view to the bar, then returns to where the guest was looking.
+  const before = useRef<RoomView | null>(null);
+  useEffect(() => {
+    if (focusUrban) {
+      before.current = { ...view.current.target };
+      view.current.focus = URBAN_FOCUS; setScale(URBAN_FOCUS.s);
+    } else if (before.current) { setView(before.current); before.current = null; }
+  }, [focusUrban, setView]);
+
+  const step = (factor: number) => setView(zoomTo(view.current.target, view.current.target.s * factor));
+  const zoomBtn = "grid size-9 place-items-center rounded border border-border bg-card/90 text-base text-foreground hover:border-signal disabled:opacity-40";
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <div ref={wrap} data-zoom={scale.toFixed(2)} className={`relative h-full w-full touch-none ${scale > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}>
+      <SafeCanvas events={zoomSafeEvents} dpr={[1, 1.75]} shadows="percentage" gl={{ antialias: true }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
-        <DioramaCam home={[8, 9, 11]} at={[0.2, 0.9, 0.4]} />
+        <DioramaCam home={[8, 9, 11]} at={[0.2, 0.9, 0.4]} view={view} />
         <DustMotes color="#ffc980" />
         <color attach="background" args={["#100c0a"]} />
         <fog attach="fog" args={["#100c0a", 14, 26]} />
@@ -168,13 +235,19 @@ export function CafeInterior({ onHit, onHover, hover, hasCoin, distracted, falli
           <mesh position={[-0.4, 1.1, 0]}><boxGeometry args={[0.75, 1.3, 0.08]} /><meshStandardMaterial color={WOOD} emissive={NEON} emissiveIntensity={hover === "door" ? 0.4 : 0.05} /></mesh>
           <mesh position={[0.4, 1.1, 0]}><boxGeometry args={[0.75, 1.3, 0.08]} /><meshStandardMaterial color={WOOD} emissive={NEON} emissiveIntensity={hover === "door" ? 0.4 : 0.05} /></mesh>
         </Hot>
-        <CafeSmoke />
+        {/* Fainter than in the low-res rooms: at full sharpness the default haze reads as hard cubes. */}
+        <CafeSmoke opacity={0.03} />
         <CafePatrons />
         <GearShelf room="cafe" position={[-3.75, 2.2, 0.8]} rotation={Math.PI / 2} />
         <OnChainExhibit room="cafe" position={[2.6, 0, -2.4]} size={1.8} />
         {/* Booth TV on the side wall above Dabber's bench, inside the fixed camera frame */}
         <CafeStreamTV position={[-3.86, 1.9, 1.2]} rotationY={Math.PI / 2} width={1.5} />
       </SafeCanvas>
+      <div role="group" aria-label="Room zoom" data-room-zoom className="absolute bottom-2 right-2 z-10 flex items-center gap-1 font-mono">
+        <button type="button" aria-label="Zoom out" disabled={scale <= ROOM_ZOOM_MIN} onClick={() => step(1 / 1.5)} className={zoomBtn}>−</button>
+        <button type="button" aria-label="Reset zoom" disabled={scale <= ROOM_ZOOM_MIN} onClick={() => setView({ s: 1, x: 0, y: 0 })} className="h-9 min-w-14 rounded border border-border bg-card/90 px-2 text-[11px] text-signal hover:border-signal disabled:opacity-60">{Math.round(scale * 100).toLocaleString("en-US")}%</button>
+        <button type="button" aria-label="Zoom in" disabled={scale >= ROOM_ZOOM_MAX} onClick={() => step(1.5)} className={zoomBtn}>+</button>
+      </div>
     </div>
   );
 }
