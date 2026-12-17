@@ -1,5 +1,9 @@
 # Roadmap
 
+## Urban’s interactive Biternam bar
+- [x] Give Urban a larger portrait, a talkable voxel resident and a conversation with public story, tasting notes and Cafe Club discovery; preserve private recipe and existing loyalty/quest rules.
+- [x] All five conversations, room-action path, portrait button, Escape/focus return and Cafe Club navigation pass at desktop/tablet/phone sizes; 12 café/loyalty/quest tests pass, build OK. Room renders; direct 3D pointer picking and real-device sound/smoothness unverified. External on-chain exhibits show unavailable notices.
+
 ## Biternam café breathing room
 - [x] Enlarge the room view, dock the collapsible quest tracker, and separate navigation, Urban’s card and verb controls without changing interactions.
 - [x] Check desktop, tablet and phone at the enlarged default page size; quest expansion, verb selection, gear and destinations pass. Seven existing interaction tests pass; third-party on-chain model availability remains unverified.

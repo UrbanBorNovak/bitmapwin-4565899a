@@ -5,6 +5,7 @@ import { CafeStreamTV } from "@/components/biternam/CafeStreamTV";
 import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
+import { Html } from "@react-three/drei";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { DioramaCam, DustMotes } from "@/components/biternam/RoomAtmosphere";
 import type { CafeHotspot } from "@/lib/cafe-verbs";
@@ -101,6 +102,17 @@ export function CafeInterior({ onHit, onHover, hover, hasCoin, distracted, falli
         <mesh position={[0.5, 0.55, -2.6]} castShadow><boxGeometry args={[5, 1.1, 0.8]} /><meshStandardMaterial color={DARK} /></mesh>
         <mesh position={[0.5, 1.12, -2.6]}><boxGeometry args={[5.1, 0.06, 0.9]} /><meshStandardMaterial color={TRIM} metalness={0.7} roughness={0.3} /></mesh>
         <Hot id="droid" {...hp} position={[0.5, 0, -3.4]}><Droid hot={hover === "droid"} dancing={distracted} /></Hot>
+        {/* Stylized resident, distinct from the portrait and the quest-gating droid. */}
+        <Hot id="urban" {...hp} position={[-1.25, 0, -3.35]} rotation={[0, 0.35, 0]}>
+          <Person body="#171719" skin="#d9b08c" hot={hover === "urban"} />
+          <mesh position={[0, 1.52, 0]}><boxGeometry args={[0.44, 0.12, 0.41]} /><meshStandardMaterial color="#201b19" /></mesh>
+          <mesh position={[0, 1.16, 0.206]}><boxGeometry args={[0.35, 0.16, 0.02]} /><meshStandardMaterial color="#392b24" /></mesh>
+          <mesh position={[0, 0.79, 0.17]}><boxGeometry args={[0.35, 0.55, 0.025]} /><meshStandardMaterial color={DARK} /></mesh>
+          <mesh position={[0, 1.03, 0.19]}><boxGeometry args={[0.36, 0.04, 0.02]} /><meshStandardMaterial color={TRIM} /></mesh>
+          <Html position={[0, 1.9, 0]} center style={{ pointerEvents: "none" }}>
+            <span className="whitespace-nowrap rounded border border-primary/60 bg-background/90 px-2 py-1 font-mono text-[10px] text-primary">URBAN · BARTENDER</span>
+          </Html>
+        </Hot>
         {!hasCoin ? (
           <Hot id="coin" {...hp} position={[2.2, 1.18, -2.4]}>
             <mesh rotation-x={Math.PI / 2}><cylinderGeometry args={[0.14, 0.14, 0.04, 12]} /><meshStandardMaterial color={TRIM} emissive={TRIM} emissiveIntensity={hover === "coin" ? 1 : 0.5} /></mesh>

@@ -14,15 +14,16 @@ import { ZapDialog } from "@/components/lightning/ZapDialog";
 import { DONATION_ADDRESS } from "@/lib/donations";
 import { CAFE_TIP_ADDRESS, QUICK_TIP_SATS, celebrateTip } from "@/lib/tip-banner";
 import urbanPortrait from "@/assets/urban-voxel-bartender.webp.asset.json";
+import { UrbanBartender } from "@/components/biternam/UrbanBartender";
 
 export const Route = createFileRoute("/biternam_/cafe")({
   ssr: false,
   head: () => ({
     meta: [
       { title: "Bit-Café Interior · Biternam | BITMAPWIN" },
-      { name: "description", content: "Slip into the Bit-Café: a retro point-and-click room with dev9's booth, a dancing droid and a very springy VIP hatch." },
+      { name: "description", content: "Meet Urban at the Biternam Café bar, discover Made Urban by Aroma's cinnamon tequila, and explore a retro point-and-click room." },
       { property: "og:title", content: "Bit-Café Interior · Biternam" },
-      { property: "og:description", content: "A 1992-style adventure room in BITERNAM. Distract the droid, reach dev9, and mind the re-org trapdoor." },
+      { property: "og:description", content: "Talk to Urban, the resident bartender behind Made Urban by Aroma, and discover his off-menu cinnamon tequila in Biternam Café." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -37,6 +38,8 @@ function CafePage() {
   const navigate = useNavigate();
   const [call, setCall] = useState(0);
   const [tipOpen, setTipOpen] = useState(false);
+  const [urbanOpen, setUrbanOpen] = useState(false);
+  const urbanButton = useRef<HTMLButtonElement>(null);
   const [verb, setVerb] = useState<Verb>("look");
   const [item, setItem] = useState<string | null>(null);
   const [hover, setHover] = useState<CafeHotspot | null>(null);
@@ -78,7 +81,8 @@ function CafePage() {
     if (falling) return;
     const r = resolveCafeVerb(v, h, { held, distracted, item: it });
     if (r.text) setSay(r.text);
-    playSfx(r.effect === "talk" ? "talk" : r.effect === "pickup-coin" ? "pickup" : r.effect === "distract" ? "dance" : r.effect === "trapdoor" ? "fall" : r.effect === "exit" ? "door" : r.effect ? "verb" : "deny");
+    playSfx(r.effect === "talk" || r.effect === "urban-talk" ? "talk" : r.effect === "pickup-coin" ? "pickup" : r.effect === "distract" ? "dance" : r.effect === "trapdoor" ? "fall" : r.effect === "exit" ? "door" : r.effect ? "verb" : "deny");
+    if (r.effect === "urban-talk") setUrbanOpen(true);
     if (r.effect === "talk") { const p = questStore.get(); setMission({ m: missionStepFor("dev9", p), held: heldItems(p) }); setCall(Date.now()); }
     if (r.effect === "exit") navigate({ to: "/oasis" });
     if (r.effect === "pickup-coin") setHeld((p) => [...p, "coin"]);
@@ -156,11 +160,12 @@ function CafePage() {
           </div>
         ) : null}
       </div>
-      <div data-testid="cafe-controls" className="relative z-10 grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-border bg-card/90 p-2 font-mono backdrop-blur @min-[500px]:grid-cols-[180px_minmax(0,1fr)]" style={{ paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}>
-        <Link to="/cafe-club" aria-label="Meet Urban at Cafe Club" className="grid max-w-full grid-cols-[48px_minmax(0,1fr)] items-center gap-2 rounded border border-primary/30 bg-background/70 px-2 py-1.5 hover:border-primary @min-[650px]:grid-cols-[56px_minmax(0,1fr)]">
-          <img src={urbanPortrait.url} alt="Urban's AI-styled voxel bartender portrait" width={56} height={56} className="size-12 rounded object-cover @min-[650px]:size-14" />
-          <span className="min-w-0 text-[10px] leading-normal"><span className="block text-primary">URBAN · RESIDENT BARTENDER</span><span className="block text-muted-foreground">Made Urban by Aroma · Cafe Club →</span></span>
-        </Link>
+      <UrbanBartender open={urbanOpen} onOpenChange={setUrbanOpen} returnFocus={() => urbanButton.current?.focus()} />
+      <div data-testid="cafe-controls" className="relative z-10 grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-border bg-card/90 p-2 font-mono backdrop-blur @min-[650px]:grid-cols-[260px_minmax(0,1fr)]" style={{ paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}>
+        <button ref={urbanButton} onClick={() => hitAs("talk", null, "urban")} aria-label="Talk to Urban" aria-haspopup="dialog" className="grid max-w-full grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded border border-primary/40 bg-background/70 px-2 py-2 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-signal @min-[650px]:grid-cols-[88px_minmax(0,1fr)]">
+          <img src={urbanPortrait.url} alt="Urban's AI-styled voxel bartender portrait" width={88} height={88} fetchPriority="high" className="size-16 rounded object-cover @min-[650px]:size-22" />
+          <span className="min-w-0 text-[10px] leading-normal"><span className="block text-primary">URBAN · YOUR BARTENDER</span><span className="mt-1 block text-muted-foreground">Made Urban by Aroma</span><span className="mt-2 block text-xs text-signal">TALK & DISCOVER →</span></span>
+        </button>
         <div className="min-w-0">
         <div className="mb-1 text-center text-[11px] tracking-widest text-signal">{sentence}</div>
         <div aria-live="polite" className="mb-2 min-h-[1.25rem] text-center text-[12px] leading-normal text-foreground">{say}</div>

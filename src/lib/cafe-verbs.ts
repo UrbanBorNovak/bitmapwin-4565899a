@@ -1,12 +1,12 @@
 /** Eternam-style verb rules for the Bit-Café. Pure: (verb, hotspot, state) → outcome. */
 import type { Verb } from "@/lib/museum-verbs";
 
-export type CafeHotspot = "dev9" | "droid" | "jukebox" | "hatch" | "coin" | "door";
+export type CafeHotspot = "dev9" | "droid" | "jukebox" | "hatch" | "coin" | "door" | "urban";
 export const CAFE_HOTSPOT_NAMES: Record<CafeHotspot, string> = {
-  dev9: "ELEVATED DABBER", droid: "BARISTA DROID", jukebox: "MEMPOOL JUKEBOX", hatch: "VIP HATCH", coin: "SAT TOKEN", door: "SALOON DOORS",
+  dev9: "ELEVATED DABBER", droid: "BARISTA DROID", jukebox: "MEMPOOL JUKEBOX", hatch: "VIP HATCH", coin: "SAT TOKEN", door: "SALOON DOORS", urban: "URBAN · RESIDENT BARTENDER",
 };
 export type CafeState = { held: string[]; distracted: boolean; item: string | null };
-export type CafeEffect = "talk" | "exit" | "pickup-coin" | "distract" | "trapdoor" | null;
+export type CafeEffect = "talk" | "urban-talk" | "exit" | "pickup-coin" | "distract" | "trapdoor" | null;
 export type CafeOutcome = { text: string; effect: CafeEffect };
 
 const o = (text: string, effect: CafeEffect = null): CafeOutcome => ({ text, effect });
@@ -18,6 +18,10 @@ export function resolveCafeVerb(verb: Verb, h: CafeHotspot, s: CafeState): CafeO
     return o("The token doesn't fit there.");
   }
   switch (h) {
+    case "urban":
+      if (verb === "talk") return o("Urban: 'Welcome. Let's talk cinnamon tequila.'", "urban-talk");
+      if (verb === "look") return o("Urban, the resident bartender behind Made Urban by Aroma. Talk to him to discover his off-menu cinnamon tequila.");
+      return o("Urban: 'Pull up a stool and talk to me. The recipe stays behind the bar.'");
     case "dev9":
       if (verb === "talk") return s.distracted ? o("", "talk") : o("The droid steps in front of the booth: 'MEMBERS ONLY. UNCONFIRMED GUESTS WAIT.'");
       if (verb === "look") return o("Elevated Dabber holds dev9's old booth now, wrapped in summit smoke. dev9 calls in through the table CRT from his cave.");
