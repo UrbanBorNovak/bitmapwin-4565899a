@@ -11,40 +11,24 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 export const hairline = StyleSheet.hairlineWidth;
 
 // Hex mirror of the RGB channels in global.css — change a token in both places.
-export const palette = {
-  light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
-    card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
-    primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
-    destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
-  },
-  dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
-  },
-} as const;
+// Idea: your bar card and the person behind the pour, in your pocket. Dark in both appearances (used in a bar).
+const bar = {
+    background: "#14100c",
+    foreground: "#f4ede4",
+    card: "#1f1913",
+    cardForeground: "#f4ede4",
+    primary: "#f7931a",
+    primaryForeground: "#1a1206",
+    secondary: "#2a221a",
+    secondaryForeground: "#f4ede4",
+    muted: "#241d16",
+    mutedForeground: "#b0a394",
+    destructive: "#ff6961",
+    destructiveForeground: "#1a1206",
+    border: "#2e261e",
+    input: "#2e261e",
+  } as const;
+export const palette = { light: bar, dark: bar } as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];
@@ -88,3 +72,6 @@ export const navigationThemes: Record<ColorScheme, Theme> = {
   light: navigationTheme("light", DefaultTheme),
   dark: navigationTheme("dark", DarkTheme),
 };
+
+// Display face shared with the website; loaded in app/_layout.tsx.
+export const fonts = { display: "SpaceGrotesk_700Bold", displayMedium: "SpaceGrotesk_500Medium" } as const;

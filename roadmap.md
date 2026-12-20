@@ -322,3 +322,8 @@
 ## Biternam Café sharpness and zoom
 - [x] Draw the café at full sharpness; zoom by wheel, pinch, drag and on-screen buttons; the view comes to the bar while talking to Urban. Checked at tablet, desktop and phone sizes with a mouse.
 - [ ] Verify two-finger pinch and smoothness on a real phone (the sandbox browser has no touch screen or graphics card).
+
+## Phone app (iPhone and Android)
+- [x] Phone app with three places: Cafe Club card and house list, Urban's conversation, and links into the worlds on bitmapwin.app. Checked in Quick view only, not on a phone.
+- [ ] Sign-in on the phone and the live stamp count and stamping inside the app. Waits on the phone's backend connection, which is created at the start of the next run.
+- [ ] Store listing, privacy page and account deletion before submitting to the App Store and Google Play; publishing needs the owner's paid Apple and Google developer accounts.
