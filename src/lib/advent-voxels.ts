@@ -1,15 +1,25 @@
 /**
  * Homepage port of the Guardian V8 Advent engine (guardian-delegate-v8-three.ts): the same
  * December schedule by UTC day (snow → ground snow → trees → elf → gifts → reindeer → Dec 24 sleigh),
- * laid out on the hero's free plots so nothing overlaps a build or hangs over the gaps.
+ * laid out on the hero's Slovenia-shaped land so nothing overlaps a build or leaves the border.
  */
+import { insideSlovenia } from "./slovenia-outline";
+
 export type AdventPut = (x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, glow: number) => void;
 
-/** Plot coordinates (in plot steps) on the 3×3 hero district. */
-export const BUILD_PLOTS: readonly (readonly [number, number])[] = [[0, 0], [-1, 1], [1, -1]];
-export const GUARDIAN_PLOTS: readonly (readonly [number, number])[] = [[1, 0], [0, 1], [-1, 0]];
-export const TREE_PLOTS: readonly (readonly [number, number])[] = [[-1, -1], [1, 1]];
-const SNOW_PLOTS: readonly (readonly [number, number])[] = [...TREE_PLOTS, ...GUARDIAN_PLOTS, [0, -1]];
+/** Width of the hero's Slovenia-shaped land, in plot steps. */
+export const LAND_PITCHES = 6.2;
+/** Spots inside the border (in plot steps from the land's middle; x east, z south). */
+export const BUILD_PLOTS: readonly (readonly [number, number])[] = [[0.7, 0.35], [-1.3, 0.15], [0.9, -0.8]];
+export const GUARDIAN_PLOTS: readonly (readonly [number, number])[] = [[-0.25, -0.15], [2, -1.1], [-2.45, -0.45]];
+export const TREE_PLOTS: readonly (readonly [number, number])[] = [[-1.5, 1.2], [-0.25, 1.15]];
+/** Clear ground around a tree and around a Guardian, as a radius in plot steps. */
+export const TREE_CLEAR = 0.44;
+export const GUARDIAN_CLEAR = 0.357;
+const SNOW_PLOTS: readonly (readonly [number, number])[] = [...TREE_PLOTS, ...GUARDIAN_PLOTS];
+
+/** Whether a point (in plot steps) lies on the hero land. */
+export const onHeroLand = (x: number, z: number) => insideSlovenia(x / LAND_PITCHES, z / LAND_PITCHES);
 
 /** UTC December day (1–31), 0 outside December; `?advent=DD` previews a day, as on the Guardians. */
 export function adventDay(now: Date, search = ""): number {
@@ -35,11 +45,11 @@ function tree(put: AdventPut, x: number, z: number, t: number, s: number, k: num
   put(x, 9.6 * k, z, 0.7 * k, 0.7 * k, 0.7 * k, "#ffd23f", 2 + Math.sin(t * 4));
 }
 
-function gift(put: AdventPut, x: number, z: number, i: number) {
-  const s = 0.6 + hr(i) * 0.5, c = WRAP[i % 5] ?? "#d62828";
+function gift(put: AdventPut, x: number, z: number, i: number, k: number) {
+  const s = (0.6 + hr(i) * 0.5) * k, c = WRAP[i % 5] ?? "#d62828";
   put(x, s / 2, z, s, s, s, c, 0.2);
-  put(x, s / 2, z, s * 1.02, s * 1.02, 0.14, "#fff6d5", 0.4);
-  put(x, s / 2, z, 0.14, s * 1.02, s * 1.02, "#fff6d5", 0.4);
+  put(x, s / 2, z, s * 1.02, s * 1.02, 0.14 * k, "#fff6d5", 0.4);
+  put(x, s / 2, z, 0.14 * k, s * 1.02, s * 1.02, "#fff6d5", 0.4);
 }
 
 function deer(put: AdventPut, x: number, y: number, z: number, a: number, t: number, nose: boolean) {
@@ -53,11 +63,12 @@ function deer(put: AdventPut, x: number, y: number, z: number, a: number, t: num
   for (const f of [-0.4, 0.4]) for (const r of [-0.3, 0.3]) { const l = P(f + (f * r > 0 ? kk : -kk), -0.7, r); put(l[0], l[1], l[2], 0.18, 0.6, 0.18, "#5b3a1e", 0); }
 }
 
-/** Emits the day's holiday voxels. `pitch` = distance between plot centres, `plot` = plot width. */
-export function adventVoxels(put: AdventPut, day: number, t: number, pitch: number, plot: number) {
+/** Emits the day's holiday voxels. `pitch` = distance between plot centres, `plot` = plot width, `reach` = how far snow and the sky flight spread from the middle. */
+export function adventVoxels(put: AdventPut, day: number, t: number, pitch: number, plot: number, reach = pitch * 1.5) {
   const d = day;
   if (!d) return;
-  const K = 0.7, half = plot / 2, span = pitch * 1.5;
+  const k = plot / 8, K = 0.7 * k, ring = 2.9 * k, span = reach;
+  const yard = pitch * 0.25; // snow stays in a square this far around each tree and Guardian
   const flakes = Math.min(180, 8 + d * 7);
   for (let i = 0; i < flakes; i++) {
     const fx = (hr(i) - 0.5) * span * 2.6, fz = (hr(i + 99) - 0.5) * span * 2.6, sp = 1.5 + hr(i + 7) * 2;
@@ -67,9 +78,9 @@ export function adventVoxels(put: AdventPut, day: number, t: number, pitch: numb
   if (d >= 4) {
     const cov = Math.min(120, (d - 3) * 6);
     for (let i = 0; i < cov; i++) {
-      const p = SNOW_PLOTS[i % SNOW_PLOTS.length] ?? [0, -1];
-      const sx = 0.6 + hr(i + 700) * 1.2, sz = 0.6 + hr(i + 800) * 1.2;
-      put(p[0] * pitch + (hr(i + 500) * 2 - 1) * (half - sx / 2 - 0.1), 0.04, p[1] * pitch + (hr(i + 600) * 2 - 1) * (half - sz / 2 - 0.1), sx, 0.08 + d * 0.003, sz, "#eef6ff", 0.25);
+      const p = SNOW_PLOTS[i % SNOW_PLOTS.length] ?? [0, 0];
+      const sx = (0.5 + hr(i + 700) * 0.9) * k, sz = (0.5 + hr(i + 800) * 0.9) * k;
+      put(p[0] * pitch + (hr(i + 500) * 2 - 1) * (yard - sx / 2), 0.04, p[1] * pitch + (hr(i + 600) * 2 - 1) * (yard - sz / 2), sx, 0.08 + d * 0.003, sz, "#eef6ff", 0.25);
     }
   }
   const t1 = TREE_PLOTS[0] ?? [-1, -1], t2 = TREE_PLOTS[1] ?? [1, 1];
@@ -78,14 +89,14 @@ export function adventVoxels(put: AdventPut, day: number, t: number, pitch: numb
   if (d >= 12) tree(put, x2, z2, t, 3, K);
   if (d >= 15) {
     // the elf walks a ring around the second tree, inside its own plot
-    const ea = t * 0.4, ex = x2 + Math.sin(ea) * 2.9, ez = z2 + Math.cos(ea) * 2.9, bob = Math.abs(Math.sin(t * 6)) * 0.2;
+    const ea = t * 0.4, ex = x2 + Math.sin(ea) * ring, ez = z2 + Math.cos(ea) * ring, bob = Math.abs(Math.sin(t * 6)) * 0.2;
     put(ex, 0.6 + bob, ez, 0.5, 0.7, 0.36, "#2e8b3a", 0); put(ex, 1.2 + bob, ez, 0.4, 0.4, 0.4, "#f1c6a0", 0);
     put(ex, 1.55 + bob, ez, 0.36, 0.3, 0.36, "#d62828", 0); put(ex, 1.8 + bob, ez, 0.15, 0.25, 0.15, "#d62828", 0); put(ex, 1.98 + bob, ez, 0.12, 0.12, 0.12, "#ffffff", 1);
   }
   if (d >= 19) {
     // gifts ring the first tree, clear of its lowest tier
     const gn = Math.min(10, (d - 18) * 2);
-    for (let i = 0; i < gn; i++) { const a = (i / 10) * Math.PI * 2 + 0.3; gift(put, x1 + Math.sin(a) * 2.9, z1 + Math.cos(a) * 2.9, i); }
+    for (let i = 0; i < gn; i++) { const a = (i / 10) * Math.PI * 2 + 0.3; gift(put, x1 + Math.sin(a) * ring, z1 + Math.cos(a) * ring, i, k); }
   }
   const R = span + 1.5;
   if (d >= 21 && d < 24) { const a = t * 0.35; deer(put, Math.sin(a) * R, 11, Math.cos(a) * R, a + Math.PI / 2, t, d >= 22); }
