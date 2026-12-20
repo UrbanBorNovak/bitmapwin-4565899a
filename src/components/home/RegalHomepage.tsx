@@ -1,7 +1,7 @@
 import { ClientOnly, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Boxes, Compass, Globe, Hammer, Search, Shield, Pause, Play } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Boxes, Compass, Globe, Hammer, Mountain, Search, Shield, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { parseOmnibar } from "@/components/home/OmnibarTerminal";
 import { chainTipQuery } from "@/lib/block-props";
@@ -61,7 +61,7 @@ export function RegalHomepage() {
   return (
     <div className="regal-home">
       <section ref={heroRef} className="oasis-home-hero tk-hub @container" aria-labelledby="realm-title">
-        <div className="oasis-home-scene" role="img" aria-label="Oasis preview with real inscribed community builds and summoned Guardians on BITMAP display tiles">
+        <div className="oasis-home-scene" role="img" aria-label="Oasis preview with real inscribed community builds and summoned Guardians on BITMAP display tiles; the Oasis itself is Slovenia mapped in 3D">
           <ClientOnly fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
             <Suspense fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
               <WorldPreview still={paused || reduced || !visible} />
@@ -69,7 +69,7 @@ export function RegalHomepage() {
           </ClientOnly>
         </div>
         <div className="oasis-home-topline regal-content">
-          <span className="flex items-center gap-2 font-mono text-xs text-signal"><Globe className="size-4" /> THE OASIS</span>
+          <span className="flex items-center gap-2 font-mono text-xs text-signal"><Globe className="size-4" /> THE OASIS · SLOVENIA IN 3D</span>
           <span className="font-mono text-[10px] text-muted-foreground">{tip.data ? `BITCOIN BLOCK ${tip.data.height.toLocaleString("en-US")}` : "BITCOIN-NATIVE WORLDS"}</span>
         </div>
         <div className="oasis-home-copy regal-content">
@@ -77,7 +77,7 @@ export function RegalHomepage() {
           <h1 id="realm-title" className="mt-4 font-display font-bold text-foreground">
             BITCOIN IS <br />THE FOUNDATION.<br /><span className="text-bitcoin">THE WORLD <br />IS YOURS.</span>
           </h1>
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">Every Bitcoin block is a place. Explore the Oasis, discover BITMAP territory and give it a world of your own.</p>
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">Every Bitcoin block is a place. The Oasis is Slovenia mapped as a 3D digital world, from the Julian Alps to the Adriatic. Explore it, discover BITMAP territory and give it a world of your own.</p>
           <Button asChild size="lg" className="tk-press oasis-home-enter mt-6 min-h-12 border-2 text-sm">
             <Link to="/oasis" search={{ height: 367613 }} preload={false}>Enter the World<ArrowRight className="size-4" /></Link>
           </Button>
@@ -106,6 +106,17 @@ export function RegalHomepage() {
               </Link>
             ))}
           </nav>
+          <div role="region" className="tk-card mt-6 grid min-w-0 gap-4 p-4 @min-[48rem]:grid-cols-[minmax(0,1fr)_auto] @min-[48rem]:items-center" aria-labelledby="slovenia-title">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-mono text-[10px] text-signal"><Mountain className="size-4 shrink-0" aria-hidden="true" /> SLOVENIA · MAPPED IN THE OASIS</p>
+              <h3 id="slovenia-title" className="mt-2 font-display text-lg font-bold text-foreground">A real country as a 3D digital world</h3>
+              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">The Oasis ground follows Slovenia's measured relief: the Julian Alps and Triglav in the north-west, the Ljubljana basin in the middle, the Pannonian plain in the north-east, and the Karst running down to the Adriatic in the south-west. Bitcoin blocks sit on top as BITMAP territory.</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {["Julian Alps", "Ljubljana basin", "Pannonian plain", "Karst & Adriatic"].map((region) => <li key={region} className="tk-spec">{region}</li>)}
+              </ul>
+            </div>
+            <Link to="/oasis" preload={false} className="tk-btn tk-press min-h-11 shrink-0">Walk Slovenia<ArrowRight className="size-4" /></Link>
+          </div>
           <form className="mt-6" onSubmit={submit}>
             <label htmlFor="home-world-search" className="font-mono text-[10px] text-muted-foreground">FIND A BITMAP, WALLET OR INSCRIPTION</label>
             <div className="tk-field mt-2 flex items-center">
