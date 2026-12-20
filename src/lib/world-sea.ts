@@ -11,6 +11,7 @@
  */
 
 import { WORLD_CELL, WORLD_UNITS } from "./player-state";
+import { adriaticDepth } from "./slovenia-relief";
 
 /** World units across one BITMAP (one district cell). */
 const BITMAP = WORLD_CELL;
@@ -83,6 +84,43 @@ export function seaRadiusAt(sea: SeaMass, angle: number) {
 }
 
 /**
+ * The real Adriatic along the south-west of the map. It is not one of the
+ * drawn inland seas, so it never appears in `SEAS`; it only answers "is this
+ * water, and how deep".
+ */
+export const ADRIATIC: SeaMass = {
+  id: -1,
+  x: -WORLD_UNITS / 2,
+  z: WORLD_UNITS,
+  rx: WORLD_UNITS,
+  rz: WORLD_UNITS,
+  phase: 0,
+  wob3: 0,
+  wob5: 0,
+};
+
+/**
+ * The inland sea a point belongs to or stands beside. `ratio` is below 1 in
+ * the water, exactly 1 on the shoreline and grows across the banks; null once
+ * the point is further out than `reach`.
+ */
+export function seaShelfAt(x: number, z: number, reach: number): { sea: SeaMass; ratio: number } | null {
+  let best: { sea: SeaMass; ratio: number } | null = null;
+  const far = reach * 1.3;
+  for (const sea of SEAS) {
+    const dx = (x - sea.x) / sea.rx;
+    const dz = (z - sea.z) / sea.rz;
+    const spread = Math.hypot(dx, dz);
+    if (spread > far) continue;
+    const ratio = spread / seaRadiusAt(sea, Math.atan2(dz, dx));
+    // In the water the first sea wins, exactly as `seaDepthAt` decides it.
+    if (ratio < 1) return { sea, ratio };
+    if (ratio < reach && (!best || ratio < best.ratio)) best = { sea, ratio };
+  }
+  return best;
+}
+
+/**
  * How deep the water is under a point: 0 at the shoreline, 1 at the middle of
  * the sea, and null on dry land.
  */
@@ -96,6 +134,8 @@ export function seaDepthAt(x: number, z: number): { sea: SeaMass; depth: number 
     const ratio = spread / edge;
     if (ratio < 1) return { sea, depth: 1 - ratio };
   }
+  const open = adriaticDepth(x, z);
+  if (open > 0) return { sea: ADRIATIC, depth: open };
   return null;
 }
 

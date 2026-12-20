@@ -9,6 +9,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { SEAS, seaOutline } from "@/lib/world-sea";
+import { adriaticCells } from "@/lib/slovenia-relief";
 import { patchSurface, surfaceUniforms, tickSurface } from "@/lib/onchain-surface";
 import type { PlayerState } from "@/lib/player-state";
 import { waterSurfaceY } from "@/lib/world-terrain";
@@ -42,6 +43,20 @@ function sheet(points: Array<[number, number]>, grow: number) {
     geometry.scale(grow, 1, grow);
     geometry.translate(centre.x, 0, centre.z);
   }
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** The real Adriatic: one flat sheet over every stretch of open sea. */
+function adriaticSheet() {
+  const cells = adriaticCells();
+  const positions = new Float32Array(cells.length * 18);
+  cells.forEach(([x0, z0, x1, z1], index) => {
+    positions.set([x0, 0, z0, x0, 0, z1, x1, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1], index * 18);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -85,6 +100,8 @@ export const SeaMasses = memo(function SeaMasses({
       }),
     [],
   );
+  const adriatic = useMemo(adriaticSheet, []);
+  useEffect(() => () => adriatic.dispose(), [adriatic]);
   useEffect(
     () => () => {
       for (const entry of geometries) {
@@ -110,6 +127,15 @@ export const SeaMasses = memo(function SeaMasses({
   });
 
   return (
+    <>
+    <mesh
+      geometry={adriatic}
+      position={[0, waterSurfaceY() + unit * 0.012, 0]}
+      raycast={noRaycast}
+      renderOrder={-2}
+    >
+      <SeaSurfaceMaterial />
+    </mesh>
     <group ref={group}>
       {geometries.map(({ sea, water, shore }) => (
         <group key={sea.id} userData={{ seaId: sea.id }} position-y={waterSurfaceY(sea.x, sea.z)}>
@@ -132,5 +158,6 @@ export const SeaMasses = memo(function SeaMasses({
         </group>
       ))}
     </group>
+    </>
   );
 });

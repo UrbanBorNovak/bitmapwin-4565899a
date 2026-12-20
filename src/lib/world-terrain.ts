@@ -1,5 +1,9 @@
 /**
- * WORLD TERRAIN — the land shape, derived from real BITMAP block activity.
+ * WORLD TERRAIN — Slovenia's real relief, carrying real BITMAP block activity.
+ *
+ * The broad shape of the land is the real country: `slovenia-relief` holds the
+ * measured elevation and this module stands it up under the whole world. On
+ * top of that every district adds its own small rise:
  *
  * Every district's ground height comes from how busy its block actually was:
  * the transaction count in `block_stats` (real block data for heights
@@ -24,7 +28,9 @@
 import { useSyncExternalStore } from "react";
 import { STRIDE, WORLD_CELL, WORLD_GRID, WORLD_UNITS } from "./player-state";
 import { BLOCK_STATS_MAX_HEIGHT, fetchBlockStatsMany } from "./block-stats";
-import { seaDepthAt } from "./world-sea";
+import { ADRIATIC, seaDepthAt, seaShelfAt, type SeaMass } from "./world-sea";
+import { RELIEF_MAX_M, elevationMetres } from "./slovenia-relief";
+import { PLAZA } from "./world-landmarks";
 import { subscribeTerrainModels, terrainModelTop } from "./world-terrain-models";
 
 /** Spacing of the broad-relief lattice, in BITMAPs. */
@@ -42,8 +48,20 @@ const SEA_DROP = STRIDE * 1.6;
 /** Transaction count that counts as a fully busy block. */
 const BUSY_TX = 3200;
 
+/** Tallest rise the block activity alone adds on top of the real relief. */
+export const BLOCK_RELIEF = MACRO_AMP + MICRO_AMP;
+/**
+ * World units of height per real metre of Slovenian elevation. The map is
+ * about 294 m per world unit across, so this stands the mountains at roughly a
+ * third of their true steepness: the Alps tower over the plains, yet every
+ * slope stays ground you can walk and drive up.
+ */
+export const RELIEF_PER_METRE = STRIDE * 0.1;
+/** Metres of real elevation that count as fully high ground for nature. */
+const HIGH_GROUND_M = 1600;
+
 /** Highest point the land ever reaches — used for shading and map ranges. */
-export const MAX_RELIEF = MACRO_AMP + MICRO_AMP;
+export const MAX_RELIEF = RELIEF_MAX_M * RELIEF_PER_METRE + BLOCK_RELIEF;
 
 /** height → activity 0…1, real rows only. */
 const real = new Map<number, number>();
@@ -134,30 +152,81 @@ function bilinear(
   return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz;
 }
 
-/** Land relief 0…1 at a world point, before the sea is cut into it. */
-export function reliefAt(x: number, z: number) {
-  const fx = (x + WORLD_UNITS / 2) / WORLD_CELL - 0.5;
-  const fz = z / WORLD_CELL - 0.5;
-  const macro = bilinear(fx / MACRO, fz / MACRO, macroActivity);
-  const micro = bilinear(fx, fz, activityOfCell);
-  return clamp(macro * 0.78 + micro * 0.22, 0, 1);
+/** How far the flat bank around a lake reaches before the slopes resume, in lake radii. */
+const BANK_REACH = 1.6;
+/** The genesis plaza stands on a level terrace this wide (BITMAPs), easing out over the same again. */
+const PLAZA_FLAT = WORLD_CELL * 14;
+
+const lakeLevels = new Map<number, number>();
+
+/** Real ground under a point, in world units, before lakes or the plaza level it. */
+function reliefY(x: number, z: number) {
+  return elevationMetres(x, z) * RELIEF_PER_METRE;
+}
+
+/** The height a lake's water stands at: the real ground under its middle. */
+function lakeLevel(sea: SeaMass) {
+  if (sea === ADRIATIC) return 0;
+  let level = lakeLevels.get(sea.id);
+  if (level === undefined) {
+    level = reliefY(sea.x, sea.z);
+    lakeLevels.set(sea.id, level);
+  }
+  return level;
+}
+
+let plazaLevel: number | null = null;
+
+/**
+ * Slovenia's relief with the two places that must stay level cut into it: the
+ * genesis plaza, and the lakes with a flat bank around each so water never
+ * hangs on a mountainside. `depth` is 0 on land and rises into open water.
+ */
+function shapedRelief(x: number, z: number) {
+  let land = reliefY(x, z);
+  const fromPlaza = Math.hypot(x - PLAZA.x, z - PLAZA.z);
+  if (fromPlaza < PLAZA_FLAT * 2) {
+    plazaLevel ??= reliefY(PLAZA.x, PLAZA.z);
+    land = plazaLevel + (land - plazaLevel) * smooth(clamp(fromPlaza / PLAZA_FLAT - 1, 0, 1));
+  }
+  const shelf = seaShelfAt(x, z, BANK_REACH);
+  if (shelf) {
+    const level = lakeLevel(shelf.sea);
+    if (shelf.ratio < 1) return { land: level, depth: 1 - shelf.ratio };
+    const out = smooth((shelf.ratio - 1) / (BANK_REACH - 1));
+    return { land: level + (land - level) * out, depth: 0 };
+  }
+  const hit = seaDepthAt(x, z);
+  return { land, depth: hit ? clamp(hit.depth, 0, 1) : 0 };
 }
 
 /**
- * The plain block-shaped land, without the inscribed landforms on top. The
- * displaced terrain mesh draws this, so the sand never bulges up through an
- * inscribed hill.
+ * Land relief 0…1 at a world point: mostly how high the real ground stands,
+ * with the block activity as local variation. Nature reads this to turn high
+ * ground into forest and the peaks polar.
+ */
+export function reliefAt(x: number, z: number) {
+  const fx = (x + WORLD_UNITS / 2) / WORLD_CELL - 0.5;
+  const fz = z / WORLD_CELL - 0.5;
+  const micro = bilinear(fx, fz, activityOfCell);
+  const high = clamp(shapedRelief(x, z).land / (HIGH_GROUND_M * RELIEF_PER_METRE), 0, 1);
+  return clamp(high * 0.85 + micro * 0.15, 0, 1);
+}
+
+/**
+ * The land itself, without the inscribed landforms on top: Slovenia's real
+ * relief carrying the block-shaped rises. The displaced terrain mesh draws
+ * this, so the ground never bulges up through an inscribed hill.
  */
 export function baseGroundY(x: number, z: number) {
   const fx = (x + WORLD_UNITS / 2) / WORLD_CELL - 0.5;
   const fz = z / WORLD_CELL - 0.5;
   const macro = bilinear(fx / MACRO, fz / MACRO, macroActivity);
   const micro = bilinear(fx, fz, activityOfCell);
-  const land = macro * MACRO_AMP + micro * MICRO_AMP;
-  // Water sits at zero: the sea bed dips under it and the shore eases down.
-  const hit = seaDepthAt(x, z);
-  const depth = hit ? clamp(hit.depth, 0, 1) : 0;
-  return land * (1 - depth) - depth * SEA_DROP;
+  const blocks = macro * MACRO_AMP + micro * MICRO_AMP;
+  // The bed dips under each water line and the shore eases down to it.
+  const { land, depth } = shapedRelief(x, z);
+  return land + blocks * (1 - depth) - depth * SEA_DROP;
 }
 
 /**
@@ -172,12 +241,16 @@ export function groundY(x: number, z: number) {
 }
 
 /**
- * Shared liquid plane. Sea beds dip below this; boats and islands stay here.
- * Kept just above the base plane: low enough to sit inside the terrain cut,
- * but with enough separation to avoid flicker and remain visibly liquid.
+ * The liquid plane at a point. The Adriatic lies at sea level; every lake
+ * stands at the height of the real ground under it. Kept just above the bed's
+ * rim: low enough to sit inside the terrain cut, with enough separation to
+ * avoid flicker and remain visibly liquid.
  */
-export function waterSurfaceY(_x?: number, _z?: number) {
-  return STRIDE * 0.045;
+export function waterSurfaceY(x?: number, z?: number) {
+  const lift = STRIDE * 0.045;
+  if (x === undefined || z === undefined) return lift;
+  const shelf = seaShelfAt(x, z, 1.3);
+  return (shelf ? lakeLevel(shelf.sea) : 0) + lift;
 }
 
 /** Uphill steepness 0…1 at a point, for shading and footing feedback. */

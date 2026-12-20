@@ -327,3 +327,7 @@
 - [x] Phone app with three places: Cafe Club card and house list, Urban's conversation, and links into the worlds on bitmapwin.app. Checked in Quick view only, not on a phone.
 - [ ] Sign-in on the phone and the live stamp count and stamping inside the app. Waits on the phone's backend connection, which is created at the start of the next run.
 - [ ] Store listing, privacy page and account deletion before submitting to the App Store and Google Play; publishing needs the owner's paid Apple and Google developer accounts.
+
+## Oasis shaped as Slovenia
+- [x] Oasis ground follows Slovenia's real elevation with small block bumps on top; lakes and the plaza sit level; the Adriatic is real sea. Looked at the plaza, Bled, Ljubljana, Triglav and the coast near Piran in the sandbox browser.
+- [ ] Walk the Alps on a real device: buildings and scenery made for flat ground may sit tilted into steep slopes, and mountain height can be raised or lowered with one setting.

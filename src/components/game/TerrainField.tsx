@@ -23,6 +23,7 @@ import { WORLD_CELL } from "@/lib/player-state";
 import { ATLAS } from "@/lib/atlas-palette";
 import { useQuality } from "@/graphics/QualityContext";
 import {
+  BLOCK_RELIEF,
   MAX_RELIEF,
   baseGroundY,
   requestTerrainAround,
@@ -101,7 +102,7 @@ float tNoise(vec2 p) {
 #ifdef USE_FOG
 {
   float camDist = distance(cameraPosition.xz, vTerrainWorld.xz);
-  float low = 1.0 - smoothstep(-0.1 * ${relief}, 0.45 * ${relief}, vTerrainWorld.y);
+  float low = 1.0 - smoothstep(-0.02 * ${relief}, 0.1 * ${relief}, vTerrainWorld.y);
   float far = smoothstep(10.0, 90.0, camDist);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, low * far * 0.45);
 }
@@ -167,7 +168,7 @@ function rebuildRing(ring: RingState, index: number, cx: number, cz: number, inn
       let cav = 0;
       if (cavity) {
         const avg = (at(gx - 2, gz) + at(gx + 2, gz) + at(gx, gz - 2) + at(gx, gz + 2)) / 4;
-        cav = Math.max(0, Math.min(1, (avg - y) / (MAX_RELIEF * 0.12)));
+        cav = Math.max(0, Math.min(1, (avg - y) / (BLOCK_RELIEF * 0.12)));
       }
       bake.setXY(i, shade, cav);
     }
@@ -197,8 +198,11 @@ function rebuildRing(ring: RingState, index: number, cx: number, cz: number, inn
     const level = Math.max(-1, Math.min(1, heights[i]! / MAX_RELIEF));
     if (level < 0) tint.copy(GRASS).lerp(WET, Math.min(1, -level * 1.6));
     else {
-      tint.copy(GRASS).lerp(SAND, THREE.MathUtils.smoothstep(level, 0.08, 0.5));
-      tint.lerp(PEAK, THREE.MathUtils.smoothstep(level, 0.62, 0.95));
+      // Green lowlands, drier upland pasture, bare rock above the tree line
+      // and pale peaks: the real country's bands, read from real height.
+      tint.copy(GRASS).lerp(SAND, THREE.MathUtils.smoothstep(level, 0.2, 0.5) * 0.45);
+      tint.lerp(ROCK, THREE.MathUtils.smoothstep(level, 0.5, 0.68) * 0.8);
+      tint.lerp(PEAK, THREE.MathUtils.smoothstep(level, 0.66, 0.85));
     }
     const steep = 1 - Math.abs(normal.getY(i));
     tint.lerp(ROCK, THREE.MathUtils.smoothstep(steep, 0.12, 0.4) * 0.85);

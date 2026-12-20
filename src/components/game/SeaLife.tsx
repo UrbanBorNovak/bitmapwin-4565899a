@@ -180,7 +180,8 @@ export const SeaLife = memo(function SeaLife({
     const pl = pose.current;
     const range = unit * RANGE;
     const near = (x: number, z: number) => !pl || Math.hypot(pl.x - x, pl.z - z) < range;
-    const surface = waterSurfaceY();
+    // Each lake stands at its own height, so every animal reads its own water.
+    const level = (w: Swimmer) => waterSurfaceY(w.sea.x, w.sea.z);
     const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, s: number) => {
       pos.set(x, y, z);
       q.setFromEuler(eul.set(pitch, yaw, roll, "YXZ"));
@@ -208,13 +209,13 @@ export const SeaLife = memo(function SeaLife({
       const c = ((t * 0.45 + w.phase) % 3) / 3;
       if (c < 0.3) {
         const p = c / 0.3, arc = 4 * p * (1 - p);
-        return [surface - w.size * 0.1 + arc * w.size * 0.7, -(0.5 - p) * 1.6];
+        return [level(w) - w.size * 0.1 + arc * w.size * 0.7, -(0.5 - p) * 1.6];
       }
-      return [surface - w.size * 0.12 + Math.sin(t * 2 + w.phase) * w.size * 0.04, Math.sin(t * 2 + w.phase) * 0.1];
+      return [level(w) - w.size * 0.12 + Math.sin(t * 2 + w.phase) * w.size * 0.04, Math.sin(t * 2 + w.phase) * 0.1];
     });
     swim(refs.w.current, whales, (w) => {
       const breath = Math.sin(t * 0.3 + w.phase);
-      return [surface - w.size * (0.12 - Math.max(0, breath) * 0.1), breath * 0.05];
+      return [level(w) - w.size * (0.12 - Math.max(0, breath) * 0.1), breath * 0.05];
     });
     const crabMesh = refs.c.current;
     if (crabMesh) {
@@ -227,7 +228,7 @@ export const SeaLife = memo(function SeaLife({
         if (!near(x, z)) return;
         const outward = Math.atan2(x - w.sea.x, z - w.sea.z);
         const bob = Math.abs(Math.sin(t * 9 + w.phase)) * w.size * 0.05 * Math.min(1, Math.abs(cyc) * 3);
-        place(crabMesh, k++, x, Math.max(surface, groundY(x, z)) + bob, z, outward + Math.PI, 0, Math.sin(t * 9 + w.phase) * 0.06, w.size);
+        place(crabMesh, k++, x, Math.max(level(w), groundY(x, z)) + bob, z, outward + Math.PI, 0, Math.sin(t * 9 + w.phase) * 0.06, w.size);
       });
       crabMesh.count = k;
       crabMesh.instanceMatrix.needsUpdate = true;
@@ -243,7 +244,7 @@ export const SeaLife = memo(function SeaLife({
         const [nx, nz] = ringPoint(w.sea, a + 0.01 * Math.sign(w.speed), w.r);
         const yaw = Math.atan2(nx - x, nz - z);
         const swoop = Math.pow(Math.max(0, Math.sin(t * 0.2 + w.phase)), 12);
-        const y = surface + unit * (8 + Math.sin(t * 0.4 + w.phase) * 3) * (1 - swoop * 0.92);
+        const y = level(w) + unit * (8 + Math.sin(t * 0.4 + w.phase) * 3) * (1 - swoop * 0.92);
         const bank = -Math.sign(w.speed) * 0.35;
         place(gm, i, x, y, z, yaw, 0, bank, w.size);
         const flap = Math.sin(t * 6 + w.phase) * 0.55 * (0.4 + swoop);
