@@ -6,6 +6,8 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group, Mesh, MeshStandardMaterial, PointLight } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
+import { RoomViewCam } from "@/components/biternam/RoomAtmosphere";
 import type { VoidHotspot } from "@/lib/void-verbs";
 import { CafeSmoke } from "@/components/biternam/CafeLife";
 
@@ -15,7 +17,7 @@ type HP = { onHit: (h: VoidHotspot) => void; onHover: (h: VoidHotspot | null) =>
 function Hot({ id, onHit, onHover, children, ...rest }: HP & { id: VoidHotspot; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -108,9 +110,10 @@ export function VoidInterior({ onHit, onHover, hover, hasBlock, confirmed, shaki
   const hp = { onHit, onHover };
   const shake = useRef<Group>(null);
   function Shaker() { useFrame(({ clock }) => { if (shake.current) shake.current.position.x = shaking ? Math.sin(clock.elapsedTime * 60) * 0.06 : 0; }); return null; }
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} gl={{ antialias: false }} camera={{ position: [8, 8, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} gl={ROOM_GL} camera={{ position: [8, 8, 11], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
         <FixedCam />
         <Shaker />
@@ -161,8 +164,9 @@ export function VoidInterior({ onHit, onHover, hover, hasBlock, confirmed, shaki
         </group>
         <GearShelf room="void" position={[-3.4, 1.8, 0.8]} rotation={Math.PI / 2} />
         <OnChainExhibit room="void" position={[2.6, 0, -2.4]} size={1.8} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
       <GearLocker />
-    </div>
+    </RoomZoomFrame>
   );
 }

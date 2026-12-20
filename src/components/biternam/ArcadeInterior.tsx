@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
 import { DioramaCam, DustMotes } from "@/components/biternam/RoomAtmosphere";
 import type { ArcadeHotspot } from "@/lib/arcade-verbs";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
@@ -26,7 +27,7 @@ type HP = { onHit: (h: ArcadeHotspot) => void; onHover: (h: ArcadeHotspot | null
 function Hot({ id, onHit, onHover, children, ...rest }: HP & { id: ArcadeHotspot; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -114,11 +115,12 @@ export function ArcadeInterior({ onHit, onHover, hover, feeWon, hashWon, prize, 
   hover: ArcadeHotspot | null; feeWon: boolean; hashWon: boolean; prize: boolean; zapped: boolean;
 }) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
-        <DioramaCam home={[8, 9, 11]} at={[0.3, 1.0, 0.3]} />
+        <DioramaCam home={[8, 9, 11]} at={[0.3, 1.0, 0.3]} view={zoom.view} />
         <DustMotes count={50} color="#ff6ec7" />
         <color attach="background" args={["#0a0812"]} />
         <fog attach="fog" args={["#0a0812", 14, 26]} />
@@ -161,6 +163,6 @@ export function ArcadeInterior({ onHit, onHover, hover, feeWon, hashWon, prize, 
         <OnChainExhibit room="arcade" position={[2.6, 0, -2.4]} size={1.8} />
       </SafeCanvas>
       <GearLocker />
-    </div>
+    </RoomZoomFrame>
   );
 }

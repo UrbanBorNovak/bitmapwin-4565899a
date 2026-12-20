@@ -6,6 +6,8 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group, Mesh, MeshStandardMaterial, PointLight } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
+import { RoomViewCam } from "@/components/biternam/RoomAtmosphere";
 import type { SafehouseHotspot } from "@/lib/safehouse-verbs";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { CREW_PIXEL_AVATAR } from "@/lib/biternam-quests";
@@ -21,7 +23,7 @@ type HP = { onHit: (h: SafehouseHotspot) => void; onHover: (h: SafehouseHotspot 
 function Hot({ id, onHit, onHover, children, ...rest }: HP & { id: SafehouseHotspot; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -119,9 +121,10 @@ export function SafehouseInterior({ onHit, onHover, hover, hasTorch, revealed, o
   hover: SafehouseHotspot | null; hasTorch: boolean; revealed: boolean; opened: boolean; dyed: boolean;
 }) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
         <FixedCam />
         <color attach="background" args={["#0c0909"]} />
@@ -194,8 +197,9 @@ export function SafehouseInterior({ onHit, onHover, hover, hasTorch, revealed, o
         <Patron skin={COURIER} start={[1.8, 2.2]} seed={4.4} bounds={C_BOUNDS} isBlocked={() => false} home={[1.6, 1.8]} />
         <GearShelf room="safehouse" position={[-3.75, 2.2, 0.8]} rotation={Math.PI / 2} />
         <OnChainExhibit room="safehouse" position={[-2.6, 0, 2.4]} size={1.8} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
       <GearLocker />
-    </div>
+    </RoomZoomFrame>
   );
 }

@@ -6,6 +6,8 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
+import { RoomViewCam } from "@/components/biternam/RoomAtmosphere";
 import type { StudioHotspot } from "@/lib/studio-verbs";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { CafeSmoke, Patron } from "@/components/biternam/CafeLife";
@@ -20,7 +22,7 @@ type HP = { onHit: (h: StudioHotspot) => void; onHover: (h: StudioHotspot | null
 function Hot({ id, onHit, onHover, children, ...rest }: HP & { id: StudioHotspot; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -96,9 +98,10 @@ export function StudioInterior({ onHit, onHover, hover, wireRead, headline, onAi
   hover: StudioHotspot | null; wireRead: boolean; headline: boolean; onAir: boolean; blind: boolean;
 }) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
         <FixedCam />
         <color attach="background" args={["#0c0b10"]} />
@@ -173,8 +176,9 @@ export function StudioInterior({ onHit, onHover, hover, wireRead, headline, onAi
         <Patron skin={CREW} start={[2.2, 2.4]} seed={4.4} bounds={{ x0: 0.2, x1: 3.2, z0: 1.2, z1: 3.2 }} isBlocked={(x, z) => Math.hypot(x - 1, z - 2.2) < 0.6} home={[2.4, 2.6]} />
         <GearShelf room="studio" position={[-3.75, 2.2, 0.8]} rotation={Math.PI / 2} />
         <OnChainExhibit room="studio" position={[2.6, 0, -2.4]} size={1.8} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
       <GearLocker />
-    </div>
+    </RoomZoomFrame>
   );
 }

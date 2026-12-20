@@ -60,6 +60,8 @@ export function CafePatrons() {
 }
 
 /** Slowly rising, swirling smoke voxels plus a low floor mist layer. */
+/** Rooms are drawn sharp, where full-strength haze reads as hard cubes: every room's haze is thinned by this. */
+const SHARP_HAZE = 0.55;
 export function CafeSmoke({ count = 90, color = "#d8c4b0", opacity = 0.07, mist = ["#a8b8c8", "#ffb070"] }: { count?: number; color?: string; opacity?: number; mist?: [string, string] }) {
   const m = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
@@ -81,7 +83,7 @@ export function CafeSmoke({ count = 90, color = "#d8c4b0", opacity = 0.07, mist 
     <>
       <instancedMesh ref={m} args={[undefined, undefined, count]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color={color} transparent opacity={opacity} depthWrite={false} />
+        <meshBasicMaterial color={color} transparent opacity={opacity * SHARP_HAZE} depthWrite={false} />
       </instancedMesh>
       {[0.15, 0.4].map((y, i) => (
         <mesh key={y} rotation-x={-Math.PI / 2} position={[0, y, 0]}>

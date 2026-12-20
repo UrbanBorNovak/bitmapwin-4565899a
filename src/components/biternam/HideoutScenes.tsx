@@ -3,6 +3,8 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
+import { RoomViewCam } from "@/components/biternam/RoomAtmosphere";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { CafeSmoke } from "@/components/biternam/CafeLife";
 import { CREW_PIXEL_AVATAR } from "@/lib/biternam-quests";
@@ -17,7 +19,7 @@ type SceneProps<H> = { onHit: (h: H) => void; onHover: (h: H | null) => void; ho
 function Hot<H>({ id, onHit, onHover, children, ...rest }: { id: H; onHit: (h: H) => void; onHover: (h: H | null) => void; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -63,9 +65,10 @@ function Bats({ panic }: { panic: boolean }) {
 
 export function BatcaveScene({ onHit, onHover, hover, st, hazard }: SceneProps<BatcaveHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.4, 0.8, 0.2]} />
         <color attach="background" args={["#05070a"]} />
         <fog attach="fog" args={["#05070a", 13, 26]} />
@@ -109,10 +112,11 @@ export function BatcaveScene({ onHit, onHover, hover, st, hazard }: SceneProps<B
           {[-0.5, 0.5].map((x) => <mesh key={x} position={[x, 1.8, -0.5]}><boxGeometry args={[0.08, 3.6, 0.08]} /><meshStandardMaterial color="#555" metalness={0.8} /></mesh>)}
         </Hot>
         <CafeSmoke count={40} color="#c8d8ff" opacity={0.03} mist={["#0a1420", "#28e0ff"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
       {st.solved ? <BatcaveGrandstandFeed /> : null}
       <Dev9Backchannel />
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -142,9 +146,10 @@ function Waves() {
 
 export function IslandScene({ onHit, onHover, hover, st }: SceneProps<IslandHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.4, 0.8, 0.2]} />
         <color attach="background" args={["#ffb978"]} />
         <fog attach="fog" args={["#ffcf9a", 16, 34]} />
@@ -192,8 +197,9 @@ export function IslandScene({ onHit, onHover, hover, st }: SceneProps<IslandHots
           <mesh position={[1.4, 0.3, 0]}><boxGeometry args={[1.42, 0.06, 0.62]} /><meshStandardMaterial color={TRIM} /></mesh>
         </Hot>
         <CafeSmoke count={25} color="#fff4e0" opacity={0.03} mist={["#ffd6a0", "#ffffff"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -255,9 +261,10 @@ function Printer({ blast }: { blast: boolean }) {
 
 export function VaultScene({ onHit, onHover, hover, st, hazard }: SceneProps<VaultHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.4, 0.8, 0.2]} />
         <color attach="background" args={["#060509"]} />
         <fog attach="fog" args={["#060509", 13, 26]} />
@@ -310,8 +317,9 @@ export function VaultScene({ onHit, onHover, hover, st, hazard }: SceneProps<Vau
           {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[0, 0.3 + i * 0.4, 0]}><boxGeometry args={[0.5, 0.04, 0.04]} /><meshStandardMaterial color="#7a4a22" /></mesh>)}
         </Hot>
         <CafeSmoke count={45} color="#cfc0ff" opacity={0.035} mist={["#120a1f", "#28e0ff"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -331,9 +339,10 @@ function Sparks({ on }: { on: boolean }) {
 export function LairScene({ onHit, onHover, hover, st, hazard }: SceneProps<LairHotspot>) {
   const hp = { onHit, onHover };
   const hot = !st.solved;
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.2, 0.8, 0.2]} />
         <color attach="background" args={["#08040a"]} />
         <fog attach="fog" args={["#08040a", 13, 26]} />
@@ -398,8 +407,9 @@ export function LairScene({ onHit, onHover, hover, st, hazard }: SceneProps<Lair
           <mesh position-y={0.1} rotation-x={Math.PI / 2}><torusGeometry args={[0.3, 0.05, 6, 16]} /><meshStandardMaterial color="#888" metalness={0.9} /></mesh>
         </Hot>
         <CafeSmoke count={55} color={st.solved ? "#cfe8ff" : "#ffb8a0"} opacity={0.04} mist={["#1a0808", st.solved ? NEON : "#ff3a1a"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -411,9 +421,10 @@ function MintPress({ on }: { on: boolean }) {
 
 export function BasementScene({ onHit, onHover, hover, st, hazard }: SceneProps<BasementHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.2, 0.8, 0.2]} />
         <color attach="background" args={["#050608"]} />
         <fog attach="fog" args={["#050608", 12, 25]} />
@@ -460,8 +471,9 @@ export function BasementScene({ onHit, onHover, hover, st, hazard }: SceneProps<
           {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[0, 0.3 + i * 0.4, 0]}><boxGeometry args={[0.5, 0.04, 0.04]} /><meshStandardMaterial color="#7a4a22" /></mesh>)}
         </Hot>
         <CafeSmoke count={60} color="#c8c4cc" opacity={0.045} mist={["#0c0a0e", st.solved ? TRIM : NEON]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -480,9 +492,10 @@ function Shreds({ storm }: { storm: boolean }) {
 
 export function ArchiveScene({ onHit, onHover, hover, st, hazard }: SceneProps<ArchiveHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.2, 0.8, 0.2]} />
         <color attach="background" args={["#07060a"]} />
         <fog attach="fog" args={["#07060a", 12, 25]} />
@@ -531,8 +544,9 @@ export function ArchiveScene({ onHit, onHover, hover, st, hazard }: SceneProps<A
         </Hot>
         <Shreds storm={hazard} />
         <CafeSmoke count={40} color="#d8d0c0" opacity={0.035} mist={["#0e0b08", st.solved ? GREEN : NEON]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -544,9 +558,10 @@ function PlotterArm({ on }: { on: boolean }) {
 
 export function HoldersScene({ onHit, onHover, hover, st, hazard }: SceneProps<HoldersHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[-0.2, 0.8, 0.2]} />
         <color attach="background" args={["#08060c"]} />
         <fog attach="fog" args={["#08060c", 12, 25]} />
@@ -588,8 +603,9 @@ export function HoldersScene({ onHit, onHover, hover, st, hazard }: SceneProps<H
         </Hot>
         <Shreds storm={hazard} />
         <CafeSmoke count={35} color="#e0d0f0" opacity={0.03} mist={["#0e0812", st.solved ? TRIM : "#b026ff"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -610,9 +626,10 @@ function CrewRig({ id, color }: { id: string; color: string }) {
 // ======================= CH.10 · THE HANDSHAKE =======================
 export function HandshakeScene({ onHit, onHover, hover, st, hazard }: SceneProps<HandshakeHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[0, 0.8, 0]} />
         <color attach="background" args={["#0c0806"]} />
         <fog attach="fog" args={["#0c0806", 12, 25]} />
@@ -664,8 +681,9 @@ export function HandshakeScene({ onHit, onHover, hover, st, hazard }: SceneProps
           <mesh position-y={1.2}><boxGeometry args={[1.1, 2.4, 0.12]} /><meshStandardMaterial color="#3a2414" emissive={hover === "door" ? TRIM : "#000"} emissiveIntensity={0.4} /></mesh>
         </Hot>
         <CafeSmoke count={30} color={hazard ? "#80b0ff" : "#f0e0c8"} opacity={hazard ? 0.12 : 0.03} mist={["#120c08", st.solved ? TRIM : "#5a3a20"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -673,9 +691,10 @@ export function HandshakeScene({ onHit, onHover, hover, st, hazard }: SceneProps
 export function FortressScene({ onHit, onHover, hover, st, hazard }: SceneProps<FortressHotspot>) {
   const hp = { onHit, onHover };
   const RED = "#ff2a4a";
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[0, 0.8, 0]} />
         <color attach="background" args={["#0a0610"]} />
         <fog attach="fog" args={["#0a0610", 12, 25]} />
@@ -732,8 +751,9 @@ export function FortressScene({ onHit, onHover, hover, st, hazard }: SceneProps<
           <mesh position-y={1.2}><boxGeometry args={[1.2, 2.4, 0.12]} /><meshStandardMaterial color="#3a2a44" emissive={hover === "gate" ? TRIM : "#000"} emissiveIntensity={0.4} /></mesh>
         </Hot>
         <CafeSmoke count={30} color={hazard ? "#ffe080" : "#e0d0ff"} opacity={hazard ? 0.14 : 0.03} mist={["#0e0814", st.solved ? TRIM : "#5a1a30"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -742,9 +762,10 @@ export function CanonScene({ onHit, onHover, hover, st, hazard }: SceneProps<Can
   const hp = { onHit, onHover };
   const RED = "#ff2a4a";
   const fork = !st.solved;
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[0, 0.8, 0]} />
         <color attach="background" args={["#08080c"]} />
         <fog attach="fog" args={["#08080c", 12, 25]} />
@@ -809,8 +830,9 @@ export function CanonScene({ onHit, onHover, hover, st, hazard }: SceneProps<Can
           {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[0, 0.3 + i * 0.4, 0]}><boxGeometry args={[0.5, 0.04, 0.04]} /><meshStandardMaterial color="#7a4a22" /></mesh>)}
         </Hot>
         <CafeSmoke count={30} color={hazard ? "#ff8090" : "#d0d8f0"} opacity={hazard ? 0.14 : 0.03} mist={["#0a0a10", st.solved ? TRIM : "#3a1a24"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }
 
@@ -831,9 +853,10 @@ function ReceiptOrbit({ fast }: { fast: boolean }) {
 }
 export function ReceiptScene({ onHit, onHover, hover, st, hazard }: SceneProps<ReceiptHotspot>) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }} onPointerMissed={() => onHover(null)}>
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} onPointerMissed={() => onHover(null)}>
         <FixedCam at={[0, 0.8, 0]} />
         <color attach="background" args={["#0c0906"]} />
         <fog attach="fog" args={["#0c0906", 12, 25]} />
@@ -886,7 +909,8 @@ export function ReceiptScene({ onHit, onHover, hover, st, hazard }: SceneProps<R
           <mesh position-y={1.2}><boxGeometry args={[0.1, 2.4, 1.1]} /><meshStandardMaterial color="#5a3818" emissive={TRIM} emissiveIntensity={hover === "door" ? 0.5 : 0} /></mesh>
         </Hot>
         <CafeSmoke count={30} color={hazard ? GOLD : "#f0dcc0"} opacity={hazard ? 0.14 : 0.04} mist={["#0c0906", st.solved ? NEON : "#3a2410"]} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
-    </div>
+    </RoomZoomFrame>
   );
 }

@@ -2343,3 +2343,10 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
   .oasis-home-hero { min-height: 530px; }
   .oasis-home-caption { bottom: 12px; }
 }
+
+/* 3D-placed HTML inside a zoomable Biternam room (the café TV): shifted with the room's zoomed view,
+   and left unclipped so it can enter from outside the un-zoomed frame; the canvas frame clips it. */
+.room-html-layer {
+  overflow: visible !important;
+  translate: var(--room-dx, 0px) var(--room-dy, 0px);
+}

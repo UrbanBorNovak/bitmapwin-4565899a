@@ -321,6 +321,7 @@
 
 ## Biternam Café sharpness and zoom
 - [x] Draw the café at full sharpness; zoom by wheel, pinch, drag and on-screen buttons; the view comes to the bar while talking to Urban. Checked at tablet, desktop and phone sizes with a mouse.
+- [x] Every other Biternam room drawn sharp with the same zoom, drag and buttons; the café TV stays on its wall when the view is zoomed and moved. Checked in 17 rooms with a mouse; the Vault and Lair need their pass and were not opened.
 - [ ] Verify two-finger pinch and smoothness on a real phone (the sandbox browser has no touch screen or graphics card).
 
 ## Phone app (iPhone and Android)

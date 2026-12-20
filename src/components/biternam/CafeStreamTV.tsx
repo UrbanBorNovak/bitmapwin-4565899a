@@ -105,7 +105,8 @@ export function CafeStreamTV({ position, rotationY = 0, width = 1.5 }: { positio
   return (
     <group position={position} rotation-y={rotationY}>
       <mesh position-z={-0.03}><boxGeometry args={[width + 0.12, h + 0.12, 0.06]} /><meshStandardMaterial color="#1a1410" emissive="#f7931a" emissiveIntensity={0.15} /></mesh>
-      <SafeHtml transform distanceFactor={400} position={[0, 0, 0.005]} scale={width / 640} zIndexRange={[10, 0]}>
+      {/* room-html-layer: follows the room zoom when the view is moved off-centre (see RoomAtmosphere). */}
+      <SafeHtml transform wrapperClass="room-html-layer" distanceFactor={400} position={[0, 0, 0.005]} scale={width / 640} zIndexRange={[10, 0]}>
         <div style={{ width: 640, height: 360, background: "#000", position: "relative", overflow: "hidden", font: "12px monospace" }}>
           <iframe src={G.embedUrl} title="Elevated Dabber on bitmap.stream" width={640} height={360} style={{ border: 0, display: "block" }} allow="autoplay; fullscreen" />
           {slide ? (

@@ -6,6 +6,8 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
+import { RoomViewCam } from "@/components/biternam/RoomAtmosphere";
 import type { OutpostHotspot } from "@/lib/outpost-verbs";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { CREW_PIXEL_AVATAR } from "@/lib/biternam-quests";
@@ -27,7 +29,7 @@ type HP = { onHit: (h: OutpostHotspot) => void; onHover: (h: OutpostHotspot | nu
 function Hot({ id, onHit, onHover, children, ...rest }: HP & { id: OutpostHotspot; children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>{children}</group>
   );
@@ -89,9 +91,10 @@ export function OutpostInterior({ onHit, onHover, hover, hasSuit, suited, blasti
   hover: OutpostHotspot | null; hasSuit: boolean; suited: boolean; blasting: boolean;
 }) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [7, 7.5, 9], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [7, 7.5, 9], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
         <FixedCam />
         <color attach="background" args={["#14100c"]} />
@@ -148,8 +151,9 @@ export function OutpostInterior({ onHit, onHover, hover, hasSuit, suited, blasti
         </Hot>
         <GearShelf room="outpost" position={[-3.25, 2.0, 0.2]} rotation={Math.PI / 2} />
         <OnChainExhibit room="outpost" position={[0.6, 0, -0.6]} size={1.4} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
       <GearLocker />
-    </div>
+    </RoomZoomFrame>
   );
 }

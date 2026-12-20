@@ -9,7 +9,8 @@ import { useRef, type ReactNode } from "react";
 import { events as r3fEvents, useFrame, type RootState, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
-import { DustMotes, fitCamera } from "@/components/biternam/RoomAtmosphere";
+import { DRAG_PX, ROOM_DPR, ROOM_GL, RoomZoomFrame, useRoomZoom } from "@/components/biternam/RoomZoom";
+import { DustMotes, RoomViewCam, fitCamera } from "@/components/biternam/RoomAtmosphere";
 import type { Hotspot } from "@/lib/museum-verbs";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { CREW_PIXEL_AVATAR } from "@/lib/biternam-quests";
@@ -60,7 +61,7 @@ type HotProps = { id: Hotspot; onHit: (h: Hotspot) => void; onHover: (h: Hotspot
 function Hot({ id, onHit, onHover, children, ...rest }: HotProps & { children: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group {...rest}
-      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onHit(id); }}
+      onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > DRAG_PX) return; onHit(id); }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(id); }}
       onPointerOut={() => onHover(null)}>
       {children}
@@ -165,9 +166,10 @@ export function MuseumInterior({ onHit, onHover, hover, hasLens, solved, exhibit
   onHit: (h: Hotspot) => void; onHover: (h: Hotspot | null) => void; hover: Hotspot | null; hasLens: boolean; solved: boolean; exhibitOpen?: boolean; plaque?: number; focus?: boolean;
 }) {
   const hp = { onHit, onHover };
+  const zoom = useRoomZoom();
   return (
-    <div className="relative h-full w-full">
-      <SafeCanvas events={zoomSafeEvents} dpr={0.45} shadows="percentage" gl={{ antialias: false }} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }} style={{ imageRendering: "pixelated" }}
+    <RoomZoomFrame zoom={zoom}>
+      <SafeCanvas events={zoomSafeEvents} dpr={ROOM_DPR} shadows="percentage" gl={ROOM_GL} camera={{ position: [8, 9, 11], fov: 42, zoom: 1.65 }}
         onPointerMissed={() => onHover(null)}>
         <FixedCam focus={focus && exhibitOpen} />
         <DustMotes color="#fff0d0" />
@@ -215,8 +217,9 @@ export function MuseumInterior({ onHit, onHover, hover, hasLens, solved, exhibit
         </Hot>
         <GearShelf room="museum" position={[-3.75, 2.2, 0.4]} rotation={Math.PI / 2} />
         <OnChainExhibit room="museum" position={[0.4, 0, 2.6]} size={1.8} />
+        <RoomViewCam view={zoom.view} />
       </SafeCanvas>
       <GearLocker />
-    </div>
+    </RoomZoomFrame>
   );
 }

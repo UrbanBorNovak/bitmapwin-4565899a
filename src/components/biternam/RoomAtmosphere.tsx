@@ -29,30 +29,20 @@ export function fitCamera(camera: { zoom: number; updateProjectionMatrix(): void
   const z = fitZoom(aspect, base);
   if (Math.abs(camera.zoom - z) > 0.005) { camera.zoom = z; camera.updateProjectionMatrix(); }
 }
-/** `view` (optional) adds screen-space zoom and pan: only part of the full room view is drawn, at full
- *  sharpness, through the camera's view offset — so picking and labels follow without any extra maths. */
-export function DioramaCam({ home, at, zoom = ROOM_ZOOM, view }: { home: [number, number, number]; at: [number, number, number]; zoom?: number; view?: { current: RoomViewControl } }) {
-  const off = useRef(new Vector3());
+type ViewCamera = { projectionMatrix: { elements: ArrayLike<number> }; updateMatrixWorld(): void; clearViewOffset(): void; setViewOffset(fw: number, fh: number, x: number, y: number, w: number, h: number): void };
+/** Eases the room view toward its target and crops the camera to it (view offset), once per frame.
+ *  Also publishes the crop's screen shift as --room-dx/--room-dy on the room frame, because 3D-placed
+ *  HTML (the café TV) follows the camera's angle and scale but not its off-centre crop. */
+function useRoomView(view: { current: RoomViewControl } | undefined, reduced: boolean) {
   const probe = useRef(new Vector3());
   const applied = useRef("");
-  const { reduced, coarse } = useMotionPrefs();
-  const still = reduced || coarse;
-  useFrame(({ camera, pointer, size }, dt) => {
-    fitCamera(camera, size.width / Math.max(1, size.height), zoom);
-    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
+  return (camera: ViewCamera, size: { width: number; height: number }, dt: number, canvas: HTMLCanvasElement) => {
     const ctl = view?.current;
-    const scale = ctl?.current.s ?? 1;
-    // Sway less the closer you are, so a zoomed-in view stays steady under the pointer.
-    const px = still ? 0 : pointer.x / scale, py = still ? 0 : pointer.y / scale;
-    off.current.x += (px * PARALLAX - off.current.x) * k;
-    off.current.y += (py * PARALLAX * 0.5 - off.current.y) * k;
-    camera.position.set(home[0] + off.current.x, home[1] + off.current.y, home[2] - off.current.x * 0.6);
-    camera.lookAt(at[0], at[1], at[2]);
     if (!ctl) return;
     if (ctl.focus) {
       // Where the requested world point sits in the full room view, from its place in the current one.
       camera.updateMatrixWorld();
-      const n = probe.current.set(...ctl.focus.at).project(camera);
+      const n = probe.current.set(...ctl.focus.at).project(camera as never);
       const c = ctl.current;
       ctl.target = focusOn(c.x + (n.x + 1) / 2 / c.s, c.y + (1 - n.y) / 2 / c.s, ctl.focus.s);
       ctl.focus = null;
@@ -66,6 +56,39 @@ export function DioramaCam({ home, at, zoom = ROOM_ZOOM, view }: { home: [number
     applied.current = key;
     if (c.s <= 1.0005) camera.clearViewOffset();
     else camera.setViewOffset(size.width, size.height, c.x * size.width, c.y * size.height, size.width / c.s, size.height / c.s);
+    const e = camera.projectionMatrix.elements;
+    const frame = canvas.closest<HTMLElement>("[data-room-zoom-root]");
+    frame?.style.setProperty("--room-dx", `${(-(e[8] ?? 0) * size.width / 2).toFixed(2)}px`);
+    frame?.style.setProperty("--room-dy", `${((e[9] ?? 0) * size.height / 2).toFixed(2)}px`);
+  };
+}
+
+/** For rooms that keep their own camera: adds the zoom and pan view on top of it. Mount after the room's camera. */
+export function RoomViewCam({ view }: { view: { current: RoomViewControl } }) {
+  const { reduced } = useMotionPrefs();
+  const apply = useRoomView(view, reduced);
+  useFrame(({ camera, size, gl }, dt) => apply(camera as never, size, dt, gl.domElement));
+  return null;
+}
+
+/** `view` (optional) adds screen-space zoom and pan: only part of the full room view is drawn, at full
+ *  sharpness, through the camera's view offset — so picking and labels follow without any extra maths. */
+export function DioramaCam({ home, at, zoom = ROOM_ZOOM, view }: { home: [number, number, number]; at: [number, number, number]; zoom?: number; view?: { current: RoomViewControl } }) {
+  const off = useRef(new Vector3());
+  const { reduced, coarse } = useMotionPrefs();
+  const still = reduced || coarse;
+  const apply = useRoomView(view, reduced);
+  useFrame(({ camera, pointer, size, gl }, dt) => {
+    fitCamera(camera, size.width / Math.max(1, size.height), zoom);
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
+    const scale = view?.current.current.s ?? 1;
+    // Sway less the closer you are, so a zoomed-in view stays steady under the pointer.
+    const px = still ? 0 : pointer.x / scale, py = still ? 0 : pointer.y / scale;
+    off.current.x += (px * PARALLAX - off.current.x) * k;
+    off.current.y += (py * PARALLAX * 0.5 - off.current.y) * k;
+    camera.position.set(home[0] + off.current.x, home[1] + off.current.y, home[2] - off.current.x * 0.6);
+    camera.lookAt(at[0], at[1], at[2]);
+    apply(camera as never, size, dt, gl.domElement);
   });
   return null;
 }
