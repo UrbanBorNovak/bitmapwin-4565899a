@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Bitmapwin: Cafe Club Card",
+        "subtitle": "Stamp loyalty card for cafes",
+        "description": "Your favorite urban cafe, now with a card that lives in your pocket.\n\nBitmapwin is the home of the Aroma Cafe Club. Get your patron card, collect one stamp a visit, and see what each stamp opens for you, including the house list.\n\nMeet Urban, the face behind the bar at Aroma and Meat Point. Check out his AI-styled portrait, read what Urban says, and ask him a question yourself.\n\nExplore the Worlds tab to find each place and open it on bitmapwin.app.\n\nHow it works:\n\nOpen the app and find your patron card.\nTap to stamp your card when you visit.\nSee what the card opens as your stamps add up.\n\nSimple, friendly, and made for regulars.",
+        "keywords": [
+          "aroma",
+          "coffee",
+          "rewards",
+          "stamps",
+          "patron",
+          "urban",
+          "meat",
+          "point",
+          "visit",
+          "perks",
+          "barista"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Bitmapwin: Cafe Club Card",
+        "shortDescription": "Your Aroma patron card: stamp each visit and chat with Urban.",
+        "fullDescription": "Bitmapwin is the home of the Aroma Cafe Club, built for regulars who love their local spots.\n\nYour patron card lives on the home screen. Each time you visit, tap to stamp your card and add one more stamp to your collection. The card shows what your stamps open, including the house list, so every visit feels like it counts.\n\nMeet Urban, the person behind the bar at Aroma and Meat Point. The Urban tab shows an AI-styled portrait, shares what Urban says, and lets you ask him directly.\n\nThe Worlds tab collects each place in one list. Pick one and it opens on bitmapwin.app, so you can keep exploring in your browser.\n\nWhat you can do:\n\nKeep a digital patron card for the cafe club.\nCollect one stamp a visit.\nSee what the card opens, from the house list onward.\nRead messages from Urban and ask him a question.\nBrowse the places in Worlds and open them online.\n\nIt is a simple loyalty card for coffee lovers who like to know the people who serve them. Install it, bring it along next time you stop by, and let the stamps add up."
+      }
+    }
+  }
+}
