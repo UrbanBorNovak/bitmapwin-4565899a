@@ -3,7 +3,7 @@
  * BITMAP, steered by the same fly brain as the settlers and whales. Only the
  * ones near you are drawn.
  */
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { playSfx } from "@/lib/world-audio";
 import { useFrame } from "@react-three/fiber";
 import { useQuery } from "@tanstack/react-query";
@@ -232,7 +232,7 @@ export const TerritoryGuardians = memo(function TerritoryGuardians({ unit, pose 
   return (
     <group>
       {walkers.map((w) => <Guardian key={w.g.height} w={w} unit={unit} pose={pose} />)}
-      {walkers.map((w) => <Beacon key={`b${w.g.height}`} x={w.hx} z={w.hz} />)}
+      {walkers.length ? <Beacons key={walkers.length} walkers={walkers} /> : null}
       {raidResults.map((result) => <RaidLandMarker key={result.height} result={result} unit={unit} pose={pose} />)}
     </group>
   );
@@ -278,13 +278,34 @@ const RaidLandMarker = memo(function RaidLandMarker({
   );
 });
 
-/** Cyan light column over each Guardian's home BITMAP, visible from the horizon. */
-const Beacon = memo(function Beacon({ x, z }: { x: number; z: number }) {
-  const h = WORLD_CELL * 6;
+const noRaycast = () => {};
+const BEACON_H = WORLD_CELL * 6;
+const BEACON_GEOMETRY = new THREE.CylinderGeometry(WORLD_CELL * 0.04, WORLD_CELL * 0.08, BEACON_H, 8, 1, true);
+const BEACON_MATERIAL = new THREE.MeshBasicMaterial({ color: "#38e1ff", transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+
+/**
+ * Cyan light column over each Guardian's home BITMAP, visible from the horizon.
+ * All columns share one instanced draw.
+ */
+const Beacons = memo(function Beacons({ walkers }: { walkers: { hx: number; hz: number }[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const matrix = new THREE.Matrix4();
+    walkers.forEach((w, i) => {
+      matrix.makeTranslation(w.hx, groundY(w.hx, w.hz) + BEACON_H / 2, w.hz);
+      mesh.setMatrixAt(i, matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [walkers]);
   return (
-    <mesh position={[x, groundY(x, z) + h / 2, z]} renderOrder={3}>
-      <cylinderGeometry args={[WORLD_CELL * 0.04, WORLD_CELL * 0.08, h, 8, 1, true]} />
-      <meshBasicMaterial color="#38e1ff" transparent opacity={0.22} depthWrite={false} side={THREE.DoubleSide} />
-    </mesh>
+    <instancedMesh
+      ref={ref}
+      args={[BEACON_GEOMETRY, BEACON_MATERIAL, walkers.length]}
+      frustumCulled={false}
+      renderOrder={3}
+      raycast={noRaycast}
+    />
   );
 });

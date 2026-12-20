@@ -331,3 +331,7 @@
 ## Oasis shaped as Slovenia
 - [x] Oasis ground follows Slovenia's real elevation with small block bumps on top; lakes and the plaza sit level; the Adriatic is real sea. Looked at the plaza, Bled, Ljubljana, Triglav and the coast near Piran in the sandbox browser.
 - [ ] Walk the Alps on a real device: buildings and scenery made for flat ground may sit tilted into steep slopes, and mountain height can be raised or lowered with one setting.
+
+## Oasis speed
+- [x] Ore mines and mineral clusters removed from the Oasis; gold seams and Guardian light columns each drawn in one pass (visible objects at the plaza 656 → 404).
+- [ ] Not measured on a real phone or laptop. Treasure chests and the far skyline are the next candidates if it still lags.

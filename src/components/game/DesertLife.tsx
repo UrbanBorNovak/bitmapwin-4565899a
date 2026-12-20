@@ -8,13 +8,11 @@
  * the patch you can actually see is ever pushed to the GPU.
  */
 import { farFromPlayer } from "./simGate";
-import { Suspense, memo, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { patchSurface, surfaceUniforms, tickSurface } from "@/lib/onchain-surface";
 import { TreasureChests } from "@/components/game/TreasureChests";
-import { MineralNodes } from "@/components/game/MineralNodes";
-import { OreMines } from "@/components/game/OreMines";
 import { GoldenEgg } from "@/components/game/GoldenEgg";
 import { AntelopeBody } from "@/components/game/Antelope";
 import { UnicornBody } from "@/components/game/Unicorn";
@@ -432,10 +430,9 @@ export const DesertLife = memo(function DesertLife({
   return (
     <group>
       <GoldVeins unit={unit} bitcoin={colors.bitcoin} center={center} radius={radius} />
-      <MineralNodes unit={unit} bitcoin={colors.bitcoin} center={center} radius={radius} />
       <JadeNodes unit={unit} center={center} radius={radius} />
       <DiamondNodes unit={unit} center={center} radius={radius} />
-      <OreMines unit={unit} center={center} radius={radius} />
+      {/* Ore mines and mineral clusters were taken out of the Oasis for frame rate. */}
       {/* Land stays clear for inscribed builds: no procedural houses, shrines,
           igloos, playgrounds or groves. Rare voxel trees grow only beyond the grid. */}
       {/* Ground scatter and trees removed for frame rate; to return as vertex-animated meshes. */}
@@ -1201,6 +1198,10 @@ const Mirage = memo(function Mirage({
 const GOLD = "#f7931a";
 const GOLD_DARK = "#a86811";
 const ROCK = "#6b6459";
+const GOLD_BLOCK_GEOMETRY = new THREE.BoxGeometry(1, 1, 1);
+const GOLD_BLOCK_MATERIAL = new THREE.MeshLambertMaterial({ flatShading: true });
+const GOLD_GLINT_GEOMETRY = new THREE.OctahedronGeometry(1, 0);
+const GOLD_GLINT_MATERIAL = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.7 });
 
 /** Mining level a gold vein demands before the pick will break it. */
 export const GOLD_MINING_LEVEL = 15;
@@ -1306,40 +1307,73 @@ const GoldVeins = memo(function GoldVeins({
 
   useEffect(() => () => registerVeins([]), []);
 
+  // Every block of every seam goes into one instanced draw: a field of gold
+  // used to cost one draw per nugget, which was most of the scene's draws.
+  const blocks = useMemo(() => {
+    const list: { x: number; y: number; z: number; sx: number; sy: number; color: string }[] = [];
+    for (const vein of veins) {
+      const base = groundY(vein.x, vein.z);
+      // the host rock the gold sits in
+      list.push({ x: vein.x, y: base + unit * 0.06, z: vein.z, sx: unit * 0.62, sy: unit * 0.12, color: ROCK });
+      if (vein.depletedUntil) {
+        list.push({ x: vein.x, y: base + unit * 0.14, z: vein.z, sx: unit * 0.4, sy: unit * 0.06, color: GOLD_DARK });
+        continue;
+      }
+      vein.voxels.forEach((voxel, i) => {
+        if (!voxel.alive) return;
+        list.push({
+          x: vein.x + voxel.x,
+          y: base + voxel.y,
+          z: vein.z + voxel.z,
+          sx: voxel.size,
+          sy: voxel.size,
+          color: i % 3 === 0 ? bitcoin : GOLD,
+        });
+      });
+    }
+    return list;
+    // version: a knocked-out nugget changes which blocks are alive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [veins, version, unit, bitcoin]);
+
+  // Room grows in steps so mining a nugget never rebuilds the mesh.
+  const room = Math.max(64, 2 ** Math.ceil(Math.log2(blocks.length + 1)));
+  const blockRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = blockRef.current;
+    if (!mesh) return;
+    const matrix = new THREE.Matrix4();
+    const tint = new THREE.Color();
+    blocks.forEach((block, i) => {
+      matrix.makeScale(block.sx, block.sy, block.sx);
+      matrix.setPosition(block.x, block.y, block.z);
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, tint.set(block.color));
+    });
+    mesh.count = blocks.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [blocks, room]);
+
   return (
     <>
+      <instancedMesh
+        key={room}
+        ref={blockRef}
+        args={[GOLD_BLOCK_GEOMETRY, GOLD_BLOCK_MATERIAL, room]}
+        frustumCulled={false}
+        raycast={noRaycast}
+      />
+      {/* a faint glint so a seam reads from a distance */}
       {veins.map((vein) => (
-        <group key={vein.id} position={[vein.x, groundY(vein.x, vein.z), vein.z]}>
-          {/* the host rock the gold sits in */}
-          <mesh position={[0, unit * 0.06, 0]} raycast={noRaycast}>
-            <boxGeometry args={[unit * 0.62, unit * 0.12, unit * 0.62]} />
-            <meshLambertMaterial color={ROCK} flatShading />
-          </mesh>
-          {vein.depletedUntil ? (
-            <mesh position={[0, unit * 0.14, 0]} raycast={noRaycast}>
-              <boxGeometry args={[unit * 0.4, unit * 0.06, unit * 0.4]} />
-              <meshLambertMaterial color={GOLD_DARK} flatShading />
-            </mesh>
-          ) : (
-            vein.voxels.map((voxel, i) =>
-              voxel.alive ? (
-                <mesh
-                  key={i}
-                  position={[voxel.x, voxel.y, voxel.z]}
-                  raycast={noRaycast}
-                >
-                  <boxGeometry args={[voxel.size, voxel.size, voxel.size]} />
-                  <meshLambertMaterial color={i % 3 === 0 ? bitcoin : GOLD} flatShading />
-                </mesh>
-              ) : null,
-            )
-          )}
-          {/* a faint glint so a seam reads from a distance */}
-          <mesh position={[0, unit * 0.75, 0]} raycast={noRaycast}>
-            <octahedronGeometry args={[unit * 0.07, 0]} />
-            <meshBasicMaterial color={GOLD} transparent opacity={0.7} />
-          </mesh>
-        </group>
+        <mesh
+          key={vein.id}
+          position={[vein.x, groundY(vein.x, vein.z) + unit * 0.75, vein.z]}
+          geometry={GOLD_GLINT_GEOMETRY}
+          material={GOLD_GLINT_MATERIAL}
+          scale={unit * 0.07}
+          raycast={noRaycast}
+        />
       ))}
     </>
   );
