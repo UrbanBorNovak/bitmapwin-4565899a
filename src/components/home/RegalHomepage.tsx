@@ -61,7 +61,7 @@ export function RegalHomepage() {
   return (
     <div className="regal-home">
       <section ref={heroRef} className="oasis-home-hero tk-hub @container" aria-labelledby="realm-title">
-        <div className="oasis-home-scene" role="img" aria-label="Oasis preview with real inscribed community builds and summoned Guardians on BITMAP display tiles; the Oasis itself is Slovenia mapped in 3D">
+        <div className="oasis-home-scene" role="img" aria-label="Oasis preview: land in the shape of Slovenia with real inscribed community builds and summoned Guardians standing inside its border on BITMAP tiles">
           <ClientOnly fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
             <Suspense fallback={<div className="oasis-preview-loading">THE OASIS</div>}>
               <WorldPreview still={paused || reduced || !visible} />
