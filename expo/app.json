@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Bitmap Unhinged",
+    "slug": "pa574eb677bf4469e93d8dd8d12c6559a",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "pa574eb677bf4469e93d8dd8d12c6559a",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.bitmapunhinged.jxbmrp"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.bitmapunhinged.jxbmrp"
+    }
+  }
+}
