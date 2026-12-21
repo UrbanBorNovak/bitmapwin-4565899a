@@ -95,17 +95,50 @@ export function WorldWeather() {
   );
 }
 
+/** Sun-shadow box around the camera, in world units (an avatar is ~0.02 tall). */
+const SHADOW_HALF = 1.6;
+const SHADOW_DIST = 8;
+const SHADOW_DEPTH = 3;
+
 export function WeatherLighting({ foreground, background, bitcoin }: { foreground: string; background: string; bitcoin: string }) {
   const { quality } = useQuality();
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const warm = useRef<THREE.PointLight>(null);
 
-  useFrame(({ clock }) => {
+  // Sun shadows travel with the visitor: a small, sharp shadow box around the
+  // camera instead of one fixed patch at the world's origin.
+  useEffect(() => {
+    const light = sun.current;
+    if (!light || !quality.shadows) return;
+    const cam = light.shadow.camera;
+    cam.left = -SHADOW_HALF; cam.right = SHADOW_HALF; cam.top = SHADOW_HALF; cam.bottom = -SHADOW_HALF;
+    cam.near = SHADOW_DIST - SHADOW_DEPTH; cam.far = SHADOW_DIST + SHADOW_DEPTH;
+    cam.updateProjectionMatrix();
+    light.shadow.bias = -0.00015;
+    light.shadow.normalBias = 0.0012;
+    light.shadow.needsUpdate = true;
+  }, [quality.shadows, quality.shadowMapSize]);
+
+  useFrame(({ clock, camera }) => {
     const weather = worldWeather(clock.getElapsedTime());
     if (sun.current) {
-      sun.current.intensity = 0.58 + weather.sun * 0.82;
-      sun.current.position.set(-18 + weather.windX * 3, 24 + weather.sun * 12, -12 + weather.windZ * 3);
+      const light = sun.current;
+      light.intensity = 0.58 + weather.sun * 0.82;
+      const dx = -18 + weather.windX * 3, dy = 24 + weather.sun * 12, dz = -12 + weather.windZ * 3;
+      if (quality.shadows) {
+        // Snap the box to whole shadow texels so edges do not crawl as you walk.
+        const snap = (SHADOW_HALF * 2 / (quality.shadowMapSize || 1024)) * 16;
+        const fx = Math.round(camera.position.x / snap) * snap;
+        const fy = Math.round(camera.position.y / snap) * snap;
+        const fz = Math.round(camera.position.z / snap) * snap;
+        const k = SHADOW_DIST / Math.hypot(dx, dy, dz);
+        light.position.set(fx + dx * k, fy + dy * k, fz + dz * k);
+        light.target.position.set(fx, fy, fz);
+        light.target.updateMatrixWorld();
+      } else {
+        light.position.set(dx, dy, dz);
+      }
     }
     if (hemi.current) hemi.current.intensity = 0.38 + weather.sun * 0.28;
     if (warm.current) warm.current.intensity = 12 + weather.sun * 11;
@@ -115,7 +148,7 @@ export function WeatherLighting({ foreground, background, bitcoin }: { foregroun
     <>
       <ambientLight intensity={0.56} />
       {quality.resolved !== "low" ? <hemisphereLight ref={hemi} args={[foreground, background, 0.52]} /> : null}
-      <directionalLight ref={sun} color={foreground} position={[-18, 36, -12]} intensity={1.35} castShadow={quality.shadows} shadow-mapSize-width={quality.shadowMapSize || 512} shadow-mapSize-height={quality.shadowMapSize || 512} shadow-camera-left={-28} shadow-camera-right={28} shadow-camera-top={28} shadow-camera-bottom={-28} shadow-camera-near={1} shadow-camera-far={70} shadow-bias={-0.0004} />
+      <directionalLight ref={sun} color={foreground} position={[-18, 36, -12]} intensity={1.35} castShadow={quality.shadows} shadow-mapSize-width={quality.shadowMapSize || 512} shadow-mapSize-height={quality.shadowMapSize || 512} />
       {quality.resolved === "high" ? <pointLight ref={warm} color={bitcoin} position={[14, 10, 3]} intensity={18} distance={28} decay={2} /> : null}
     </>
   );

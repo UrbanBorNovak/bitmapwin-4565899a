@@ -24,7 +24,7 @@ export type QualitySettings = {
   viewDistance: ViewDistance;
   chunkRadius: 0 | 1 | 2;
   shadows: boolean;
-  shadowMapSize: 0 | 512 | 1024;
+  shadowMapSize: 0 | 1024 | 2048;
   plotGlow: boolean;
   effects: "off" | "half" | "full";
   propDetail: "cheap" | "mid" | "full";
@@ -88,14 +88,15 @@ export function qualitySettings(
 ): QualitySettings {
   const resolved = stored.mode === "auto" ? autoResolved : stored.mode;
   const touch = isTouchHardware();
-  // 90s-retro target: every tier aims for 60 fps; chunky pixels, no shadows,
-  // no MSAA. Higher tiers only widen view distance and detail.
-  void touch;
+  // Sharp by default: medium and high draw at the screen's own pixel density
+  // with smoothed edges; low stays light for phones and weak hardware. The
+  // adaptive scale still gives pixels back whenever frames get heavy.
+  const device = typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1);
   const defaults = resolved === "low"
-    ? { pixelRatio: 1, renderScale: 0.6, viewDistance: "short" as const, shadows: false, plotGlow: false, fpsCap: 60 as const, adaptive: true }
+    ? { pixelRatio: 1, renderScale: 0.75, viewDistance: "short" as const, shadows: false, plotGlow: false, fpsCap: 60 as const, adaptive: true }
     : resolved === "medium"
-      ? { pixelRatio: 1, renderScale: 0.75, viewDistance: "short" as const, shadows: false, plotGlow: false, fpsCap: 60 as const, adaptive: true }
-      : { pixelRatio: 1, renderScale: 0.9, viewDistance: "medium" as const, shadows: false, plotGlow: false, fpsCap: 60 as const, adaptive: true };
+      ? { pixelRatio: Math.min(device, 1.5), renderScale: 1, viewDistance: "short" as const, shadows: false, plotGlow: false, fpsCap: 60 as const, adaptive: true }
+      : { pixelRatio: Math.min(device, touch ? 1.5 : 1.75), renderScale: 1, viewDistance: "medium" as const, shadows: true, plotGlow: false, fpsCap: 60 as const, adaptive: true };
   // Phones ignore saved shadow / far-view / glow settings from older builds:
   // a shadow pass redraws every caster a second time each frame.
   const savedView = stored.overrides.viewDistance ?? defaults.viewDistance;
@@ -111,7 +112,7 @@ export function qualitySettings(
     viewDistance,
     chunkRadius: viewDistance === "short" ? 0 : viewDistance === "medium" ? 1 : 2,
     shadows,
-    shadowMapSize: shadows ? (resolved === "high" ? 1024 : 512) : 0,
+    shadowMapSize: shadows ? (resolved === "high" ? 2048 : 1024) : 0,
     plotGlow: touch ? false : stored.overrides.plotGlow ?? defaults.plotGlow,
     effects: resolved === "high" ? "half" : "off",
     propDetail: resolved === "low" ? "cheap" : resolved === "medium" ? "mid" : "full",
@@ -119,6 +120,7 @@ export function qualitySettings(
     animationStride: resolved === "low" ? 3 : resolved === "medium" ? 2 : 1,
     fpsCap: 60,
     adaptive: stored.overrides.adaptive ?? defaults.adaptive,
-    antialias: false,
+    // Fixed when the world opens: a context cannot change this afterwards.
+    antialias: resolved !== "low",
   };
 }

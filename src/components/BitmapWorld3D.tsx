@@ -1136,12 +1136,17 @@ function avatarTrimMaterial(color: string) {
 /** Only this many visitor figures are drawn — keeps a busy map cheap on a laptop. */
 const MAX_AVATARS = 24;
 /** Detailed blocky cypherpunk figure — shared geometry, colour per visitor. */
+/** Every part of a figure throws a sun shadow (drawn only when shadows are on). */
+const castShadows = (group: THREE.Group | null) => {
+  group?.traverse((child) => { child.castShadow = true; });
+};
+
 const AvatarBody = memo(function AvatarBody({ color }: { color: string }) {
   const skin = useMemo(() => avatarBodyMaterial(color), [color]);
   const trim = useMemo(() => avatarTrimMaterial(color), [color]);
   const u = AVATAR_U;
   return (
-    <group>
+    <group ref={castShadows}>
       {[-1, 1].map((side) => (
         <group key={side}>
           <mesh
@@ -1334,7 +1339,7 @@ function ModelAvatar({
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.frustumCulled = false;
-      mesh.castShadow = false;
+      mesh.castShadow = true;
       // Drawn after glass parcels and water so they never show through the body.
       mesh.renderOrder = 6;
       if (!skinTexture) {
@@ -3097,6 +3102,10 @@ const WorldScene = memo(function WorldScene({
 
   // A desert reach opens the horizon; a forest or the frontier closes it in.
   const landView = useStandingLand().landscape.tone.view;
+  // Haze opens on stronger devices so far ridges stay on the horizon (the land
+  // rings are drawn either way, so this costs nothing);
+  // kept inside the walking camera's far plane (250).
+  const hazeReach = quality.viewDistance === "far" ? 2.2 : quality.resolved === "low" ? 1 : 1.6;
   // Ground and sky meet in one mid tone so the far land fades, never seams.
   const horizonFog = useMemo(() => new THREE.Color(colors.background).lerp(new THREE.Color(colors.foreground), 0.18).getStyle(), [colors.background, colors.foreground]);
 
@@ -3111,8 +3120,8 @@ const WorldScene = memo(function WorldScene({
           cameraMode === "map"
             ? [colors.background, 40, 190]
             : cameraMode === "first"
-              ? [horizonFog, 6 * landView, 48 * landView]
-              : [horizonFog, 10 * landView, 62 * landView]
+              ? [horizonFog, 6 * landView * hazeReach, 48 * landView * hazeReach]
+              : [horizonFog, 10 * landView * hazeReach, 62 * landView * hazeReach]
         }
       />
 
@@ -4983,7 +4992,7 @@ function BitmapWorld3DInner({
         {colors ? (
           <div ref={viewShake} className="absolute inset-0 will-change-transform">
           <SafeCanvas
-            dpr={Math.min(1.5, quality.pixelRatio * quality.renderScale)}
+            dpr={quality.pixelRatio * quality.renderScale}
             shadows={quality.shadows ? { type: THREE.PCFShadowMap } : false}
             frameloop="always"
             onCreated={({ gl, scene, camera }) => {

@@ -159,7 +159,7 @@ export const VoxelTrees = memo(function VoxelTrees({
   }, [blocks]);
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, MAX_BLOCKS]} raycast={noRaycast} frustumCulled={false}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, MAX_BLOCKS]} raycast={noRaycast} frustumCulled={false} castShadow>
       <boxGeometry args={[cube, cube, cube]} />
       <meshLambertMaterial />
     </instancedMesh>

@@ -339,3 +339,7 @@
 
 ## Front-page preview shaped as Slovenia
 - [x] The land in the front-page preview is cut to Slovenia's real border, shown north-up and gently rocking; builds, Guardians and trees stand inside it. Looked at it at desktop and phone sizes in the sandbox browser.
+
+## Oasis graphics
+- [x] Medium and high settings draw at the screen's own sharpness with smoothed edges; the highest setting adds sun shadows that follow the visitor; distant ridges stay visible through the haze. Looked at it at the plaza and Lake Bled in the sandbox browser.
+- [ ] Speed with the sharper picture is not measured on a real phone or laptop. Buildings and other placed models do not throw shadows yet.
