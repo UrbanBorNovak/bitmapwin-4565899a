@@ -337,7 +337,9 @@
 - [x] Ore mines and mineral clusters removed from the Oasis; gold seams and Guardian light columns each drawn in one pass (visible objects at the plaza 656 → 404).
 - [x] Mario Bros, Iron Walkers and the boss monsters removed from the world; quest characters, doors and colony citizens are drawn only when close. Drawing passes at block 41,800 fell 340 → 119 in the sandbox browser.
 - [x] Selected-BITMAP marker is walking-sized on the real ground (it was a screen-filling black arrow); the selected panel is compact and takes the objectives slot.
-- [ ] Not measured on a real phone or laptop (open the Oasis with ?debug=1 for the frame readout). Treasure chests and the far skyline are the next candidates if it still lags.
+- [x] Inscribed builds are drawn from afar: the nearest six within about 130 BITMAPs, each as one piece. Looked at the build on 367613 from ten BITMAPs away in the sandbox browser; from 60 BITMAPs away it was too small to make out there.
+- [x] The glass wall round the world no longer makes the whole scene draw twice, and the wall and skyline towers load only near an edge; a finished build is four pieces at most instead of 28. Drawing passes on 367613 fell 190 → 116 in the sandbox browser.
+- [ ] Not measured on a real phone or laptop (open the Oasis with ?debug=1 for the frame readout). Treasure chests are the next candidate if it still lags.
 
 ## Front-page preview shaped as Slovenia
 - [x] The land in the front-page preview is cut to Slovenia's real border, shown north-up and gently rocking; builds, Guardians and trees stand inside it. Looked at it at desktop and phone sizes in the sandbox browser.
