@@ -64,3 +64,4 @@
 - Oasis prioritizes entry and streams detail in cancellable worker chunks. Why: geometry uploads and requests must not block movement.
 
 - Oasis MMO HUD uses scoped mmo tokens and container-sized edge zones; ClassSkillBar mounts once in the world, trackers inline in one objective rail, and global transit/lottery chrome yields to in-world navigation (found keys remain visible). Why: page zoom and independent absolute widgets must never collide with vitals, action shortcuts or touch pads.
+- 3D worlds and rooms are built on three.js with the `3d-game` skill; read it before any change to their rendering or performance, small fixes included. Why: flicker, freezes and lag have causes the obvious fix misses.

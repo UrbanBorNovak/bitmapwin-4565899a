@@ -2,13 +2,14 @@
  * SLOVENIA PLACES — a small monument and a name over each real town, peak and
  * sight, standing where the place really is. Castles, churches, the Aljaž
  * Tower on Triglav and clusters of red-roofed houses are built from a handful
- * of plain shapes, and only the ones near the camera are mounted.
+ * of plain shapes, and only the ones near the camera are mounted. The four
+ * best-known landmarks draw their own model from landmark-models.ts instead.
  */
 import { memo, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { WORLD_CELL } from "@/lib/player-state";
+import { isLandmark, landmarkModel, type LandmarkId } from "@/lib/landmark-models";
 import { PLACES, type Place } from "@/lib/slovenia-places";
-import { SEAS } from "@/lib/world-sea";
 import { dropSolids, registerSolids } from "@/lib/world-solids";
 import { groundY } from "@/lib/world-terrain";
 import { NearbyScene } from "./NearbyScene";
@@ -18,7 +19,6 @@ const BOX = new THREE.BoxGeometry(1, 1, 1);
 const ROOF = new THREE.ConeGeometry(0.72, 1, 4, 1).rotateY(Math.PI / 4);
 const DRUM = new THREE.CylinderGeometry(1, 1, 1, 10);
 const CAP = new THREE.ConeGeometry(1, 1, 10);
-const MOUND = new THREE.CylinderGeometry(0.55, 1, 1, 14);
 
 const WALL = "#ebe5d6";
 const STONE = "#b9b4a6";
@@ -26,7 +26,6 @@ const TILE = "#b8452f";
 const SLATE = "#4f463f";
 const STEEL = "#8f9aa0";
 const FLAG = "#d8362b";
-const TURF = "#4f8a45";
 
 type V3 = [number, number, number];
 
@@ -64,6 +63,16 @@ function Flag({ at, h }: { at: [number, number]; h: number }) {
       <Block at={[at[0], h / 2, at[1]]} size={[0.012, h, 0.012]} color={SLATE} />
       <Block at={[at[0] + 0.05, h - 0.035, at[1]]} size={[0.09, 0.06, 0.008]} color={FLAG} />
     </>
+  );
+}
+
+/** One of the four modelled landmarks: a single vertex-coloured mesh. */
+function Landmark({ id }: { id: LandmarkId }) {
+  const { geometry } = landmarkModel(id);
+  return (
+    <mesh geometry={geometry} raycast={noRaycast}>
+      <meshLambertMaterial vertexColors />
+    </mesh>
   );
 }
 
@@ -166,22 +175,19 @@ function NamePlate({ name, height }: { name: string; height: number }) {
   );
 }
 
-const BLED = SEAS.find((sea) => sea.isle);
-
 function PlaceMark({ place, boost }: { place: Place; boost: number }) {
   const size = WORLD_CELL * 1.6 * boost;
-  const onIsle = place.id === "bled-island" && BLED?.isle;
+  const landmark = isLandmark(place.id) ? place.id : null;
+  const plate = landmark
+    ? landmarkModel(landmark).height + 0.3
+    : place.kind === "town" || place.kind === "abroad"
+      ? 0.78
+      : 1.12;
   return (
     <NearbyScene x={place.x} z={place.z} radius={48} overview={boost > 1}>
       <group position={[place.x, groundY(place.x, place.z), place.z]} scale={size}>
-        {onIsle ? (
-          // The island itself, so it reads from across the lake.
-          <mesh geometry={MOUND} position={[0, -0.03, 0]} scale={[(onIsle.r * 0.9) / size, 0.07, (onIsle.r * 0.9) / size]} raycast={noRaycast}>
-            <meshLambertMaterial color={TURF} flatShading />
-          </mesh>
-        ) : null}
-        <Monument place={place} />
-        <NamePlate name={place.name} height={place.kind === "town" || place.kind === "abroad" ? 0.78 : 1.12} />
+        {landmark ? <Landmark id={landmark} /> : <Monument place={place} />}
+        <NamePlate name={place.name} height={plate} />
       </group>
     </NearbyScene>
   );
