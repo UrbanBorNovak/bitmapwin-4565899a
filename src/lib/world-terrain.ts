@@ -28,7 +28,7 @@
 import { useSyncExternalStore } from "react";
 import { STRIDE, WORLD_CELL, WORLD_GRID, WORLD_UNITS } from "./player-state";
 import { BLOCK_STATS_MAX_HEIGHT, fetchBlockStatsMany } from "./block-stats";
-import { ADRIATIC, seaDepthAt, seaShelfAt, type SeaMass } from "./world-sea";
+import { ADRIATIC, isleRise, seaDepthAt, seaShelfAt, type SeaMass } from "./world-sea";
 import { RELIEF_MAX_M, elevationMetres } from "./slovenia-relief";
 import { PLAZA } from "./world-landmarks";
 import { subscribeTerrainModels, terrainModelTop } from "./world-terrain-models";
@@ -157,6 +157,9 @@ const BANK_REACH = 1.6;
 /** The genesis plaza stands on a level terrace this wide (BITMAPs), easing out over the same again. */
 const PLAZA_FLAT = WORLD_CELL * 14;
 
+/** How far a lake island's crown stands above its water. */
+const ISLE_HEIGHT = STRIDE * 6;
+
 const lakeLevels = new Map<number, number>();
 
 /** Real ground under a point, in world units, before lakes or the plaza level it. */
@@ -192,7 +195,12 @@ function shapedRelief(x: number, z: number) {
   const shelf = seaShelfAt(x, z, BANK_REACH);
   if (shelf) {
     const level = lakeLevel(shelf.sea);
-    if (shelf.ratio < 1) return { land: level, depth: 1 - shelf.ratio };
+    if (shelf.ratio < 1) {
+      const rise = isleRise(shelf.sea, x, z);
+      if (rise > 0) return { land: level + rise * ISLE_HEIGHT, depth: 0 };
+      const hit = seaDepthAt(x, z);
+      return { land: level, depth: hit ? hit.depth : 0 };
+    }
     const out = smooth((shelf.ratio - 1) / (BANK_REACH - 1));
     return { land: level + (land - level) * out, depth: 0 };
   }
@@ -226,7 +234,10 @@ export function baseGroundY(x: number, z: number) {
   const blocks = macro * MACRO_AMP + micro * MICRO_AMP;
   // The bed dips under each water line and the shore eases down to it.
   const { land, depth } = shapedRelief(x, z);
-  return land + blocks * (1 - depth) - depth * SEA_DROP;
+  // Block rises fade out within the first shallows, so open water is never
+  // broken by a busy block standing up through it.
+  const dry = depth > 0 ? Math.max(0, 1 - depth * 8) : 1;
+  return land + blocks * dry - depth * SEA_DROP;
 }
 
 /**

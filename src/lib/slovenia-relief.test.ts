@@ -43,7 +43,6 @@ describe("Slovenia relief", () => {
 
   it("keeps every lake level with its own water and inside the height range", () => {
     for (const sea of SEAS) {
-      if (sea.z < 0 || sea.z > WORLD_UNITS) continue;
       const water = waterSurfaceY(sea.x, sea.z);
       expect(baseGroundY(sea.x, sea.z)).toBeLessThan(water);
     }

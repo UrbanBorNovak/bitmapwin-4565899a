@@ -1,5 +1,5 @@
 /**
- * THE SEAS — open water drawn over the desert.
+ * THE WATERS — Slovenia's lakes and the Adriatic, drawn over the land.
  *
  * Every inland sea from `world-sea.ts` becomes one flat sheet with a wobbled
  * coast and a pale sand rim. The surface shimmers with two crossed sine waves
@@ -17,12 +17,11 @@ import { Primitive } from "./Primitive";
 import { ATLAS } from "@/lib/atlas-palette";
 
 const SEA_DEEP = ATLAS.water;
-const SAND = ATLAS.beach;
 
 const noRaycast = () => {};
 
 /** One flat XZ polygon turned into a horizontal sheet. */
-function sheet(points: Array<[number, number]>, grow: number) {
+function sheet(points: Array<[number, number]>) {
   const shape = new THREE.Shape();
   points.forEach(([x, z], index) => {
     // ShapeGeometry lives in XY; laying it flat flips the second axis, so the
@@ -35,14 +34,6 @@ function sheet(points: Array<[number, number]>, grow: number) {
   shape.closePath();
   const geometry = new THREE.ShapeGeometry(shape, 1);
   geometry.rotateX(-Math.PI / 2);
-  if (grow !== 1) {
-    const centre = new THREE.Vector3();
-    geometry.computeBoundingBox();
-    geometry.boundingBox!.getCenter(centre);
-    geometry.translate(-centre.x, 0, -centre.z);
-    geometry.scale(grow, 1, grow);
-    geometry.translate(centre.x, 0, centre.z);
-  }
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -96,7 +87,8 @@ export const SeaMasses = memo(function SeaMasses({
     () =>
       SEAS.map((sea) => {
         const outline = seaOutline(sea);
-        return { sea, water: sheet(outline, 1), shore: sheet(outline, 1.07) };
+        // Slovenia's lakes have green banks, so no sand ring is drawn round them.
+        return { sea, water: sheet(outline) };
       }),
     [],
   );
@@ -106,7 +98,6 @@ export const SeaMasses = memo(function SeaMasses({
     () => () => {
       for (const entry of geometries) {
         entry.water.dispose();
-        entry.shore.dispose();
       }
     },
     [geometries],
@@ -137,16 +128,8 @@ export const SeaMasses = memo(function SeaMasses({
       <SeaSurfaceMaterial />
     </mesh>
     <group ref={group}>
-      {geometries.map(({ sea, water, shore }) => (
+      {geometries.map(({ sea, water }) => (
         <group key={sea.id} userData={{ seaId: sea.id }} position-y={waterSurfaceY(sea.x, sea.z)}>
-          <mesh
-            geometry={shore}
-            position={[0, unit * 0.004, 0]}
-            raycast={noRaycast}
-            renderOrder={-3}
-          >
-            <meshLambertMaterial color={SAND} />
-          </mesh>
           <mesh
             geometry={water}
             position={[0, unit * 0.012, 0]}

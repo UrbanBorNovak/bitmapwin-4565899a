@@ -1,23 +1,22 @@
 /**
- * SEA MASSES — the open water the boats belong on.
+ * WATERS — Slovenia's real lakes and the sea its boats belong on.
  *
- * The desert is broken up by inland seas, each roughly twenty by thirty
- * BITMAPS, never the same shape twice: the outline is an ellipse pushed in and
- * out by a couple of sine terms, so every coast reads differently. Everything
- * here is derived from the world seed, so every visitor sees the same water in
- * the same place without a byte of network traffic.
+ * The inland water is the real thing: Bled, Bohinj, Cerknica and Ptuj lakes,
+ * plus the Wörthersee across the Austrian border, each at its real place and
+ * real size. A lake is an ellipse pushed in and out by a couple of sine terms
+ * so its shore is not a ruler line. The Adriatic is read from the measured
+ * coastline; `OPEN_WATERS` marks the stretches of it where ships and sea
+ * animals keep to.
  *
- * Boats sail here and nowhere else; wheels and boots stop at the deep edge.
+ * Boats sail on water and nowhere else; wheels and boots stop at the deep edge.
  */
 
-import { WORLD_CELL, WORLD_UNITS } from "./player-state";
-import { adriaticDepth } from "./slovenia-relief";
-
-/** World units across one BITMAP (one district cell). */
-const BITMAP = WORLD_CELL;
+import { WORLD_UNITS } from "./player-state";
+import { SLOVENIA_FRAME, adriaticDepth, lonLatToWorld } from "./slovenia-relief";
 
 export type SeaMass = {
   id: number;
+  name: string;
   /** centre in world units */
   x: number;
   z: number;
@@ -28,51 +27,76 @@ export type SeaMass = {
   phase: number;
   wob3: number;
   wob5: number;
+  /** A real island standing in the lake: dry, walkable ground. */
+  isle?: { x: number; z: number; r: number };
 };
 
-/** Cheap deterministic hash in 0..1 — same value on every client, forever. */
-function seed(n: number, salt: number) {
-  const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
-  return v - Math.floor(v);
+/** World units per real kilometre (the world square is one real square of ground). */
+export const UNITS_PER_KM =
+  WORLD_UNITS /
+  ((SLOVENIA_FRAME.lonEast - SLOVENIA_FRAME.lonWest) *
+    111.32 *
+    Math.cos((((SLOVENIA_FRAME.latNorth + SLOVENIA_FRAME.latSouth) / 2) * Math.PI) / 180));
+
+/** name, longitude, latitude, east-west length km, north-south width km */
+const REAL_LAKES: readonly (readonly [string, number, number, number, number])[] = [
+  ["Lake Bled", 14.094, 46.3644, 2.1, 1.4],
+  ["Lake Bohinj", 13.858, 46.2836, 4.2, 1.1],
+  ["Lake Cerknica", 14.39, 45.752, 6, 3],
+  ["Lake Ptuj", 15.905, 46.395, 5.4, 1.3],
+  ["Wörthersee", 14.15, 46.625, 15, 1.6],
+];
+
+function mass(id: number, name: string, lon: number, lat: number, longKm: number, wideKm: number, wobble: number): SeaMass {
+  const { x, z } = lonLatToWorld(lon, lat);
+  return {
+    id,
+    name,
+    x,
+    z,
+    rx: (longKm / 2) * UNITS_PER_KM,
+    rz: (wideKm / 2) * UNITS_PER_KM,
+    phase: id * 1.7,
+    wob3: 0.06 * wobble,
+    wob5: 0.04 * wobble,
+  };
 }
 
-/** How many inland seas the world carries. */
-const SEA_COUNT = 44;
-
-function buildSeas(): SeaMass[] {
-  const seas: SeaMass[] = [];
-  const half = WORLD_UNITS / 2;
-  for (let i = 0; i < SEA_COUNT; i++) {
-    // Roughly 20 x 30 BITMAPS, varied per sea so no two coasts match.
-    const wide = (17 + seed(i, 1) * 11) * BITMAP;
-    const deep = (25 + seed(i, 2) * 15) * BITMAP;
-    const turned = seed(i, 3) > 0.5;
-    const rx = (turned ? deep : wide) / 2;
-    const rz = (turned ? wide : deep) / 2;
-    const x = (seed(i, 4) * 2 - 1) * (half - rx - BITMAP * 4);
-    const z = rz + BITMAP * 4 + seed(i, 5) * (WORLD_UNITS - (rz + BITMAP * 4) * 2);
-    seas.push({
-      id: i,
-      x,
-      z,
-      rx,
-      rz,
-      phase: seed(i, 6) * Math.PI * 2,
-      wob3: 0.08 + seed(i, 7) * 0.12,
-      wob5: 0.03 + seed(i, 8) * 0.08,
-    });
-  }
-  // Southern seas: the same coasts mirrored below the equator, so the
-  // genesis districts have water in sight too.
-  const north = seas.length;
-  for (let i = 0; i < north; i++) {
-    const src = seas[i]!;
-    seas.push({ ...src, id: north + i, x: -src.x, z: -src.z, phase: src.phase + 1.3 });
-  }
-  return seas;
+function buildLakes(): SeaMass[] {
+  const lakes = REAL_LAKES.map(([name, lon, lat, long, wide], id) => mass(id, name, lon, lat, long, wide, 1));
+  // Bled Island, drawn a little larger than life so it can be walked on.
+  const bled = lakes[0]!;
+  const island = lonLatToWorld(14.0903, 46.3622);
+  bled.isle = { x: island.x, z: island.z, r: 0.2 * UNITS_PER_KM };
+  return lakes;
 }
 
-export const SEAS: SeaMass[] = buildSeas();
+/** The drawn inland water: Slovenia's real lakes. */
+export const SEAS: SeaMass[] = buildLakes();
+
+/**
+ * Stretches of the real Adriatic that lie wholly in open water — the Gulf of
+ * Trieste off Piran and Koper, and the Kvarner bay off Rijeka. Ships, whales
+ * and dolphins keep inside them. They are not drawn and never decide what is
+ * sea; the measured coastline does.
+ */
+export const OPEN_WATERS: SeaMass[] = [
+  mass(100, "Gulf of Trieste", 13.58, 45.64, 16, 9, 0),
+  mass(101, "Kvarner", 14.4, 45.25, 12, 7, 0),
+];
+
+/** How far a point is from a lake's island, in island radii; Infinity when the lake has none. */
+function isleSpread(sea: SeaMass, x: number, z: number) {
+  return sea.isle ? Math.hypot(x - sea.isle.x, z - sea.isle.z) / sea.isle.r : Infinity;
+}
+
+/** Height 0…1 of the island under a point: 1 on its crown, 0 at and beyond its shore. */
+export function isleRise(sea: SeaMass, x: number, z: number) {
+  const spread = isleSpread(sea, x, z);
+  if (spread >= 1) return 0;
+  const t = 1 - spread;
+  return t * t * (3 - 2 * t);
+}
 
 /** The wobbled radius of one sea at a bearing, in normalised units. */
 export function seaRadiusAt(sea: SeaMass, angle: number) {
@@ -90,6 +114,7 @@ export function seaRadiusAt(sea: SeaMass, angle: number) {
  */
 export const ADRIATIC: SeaMass = {
   id: -1,
+  name: "Adriatic",
   x: -WORLD_UNITS / 2,
   z: WORLD_UNITS,
   rx: WORLD_UNITS,
@@ -100,7 +125,7 @@ export const ADRIATIC: SeaMass = {
 };
 
 /**
- * The inland sea a point belongs to or stands beside. `ratio` is below 1 in
+ * The lake a point belongs to or stands beside. `ratio` is below 1 in
  * the water, exactly 1 on the shoreline and grows across the banks; null once
  * the point is further out than `reach`.
  */
@@ -132,7 +157,12 @@ export function seaDepthAt(x: number, z: number): { sea: SeaMass; depth: number 
     if (spread > 1.3) continue;
     const edge = seaRadiusAt(sea, Math.atan2(dz, dx));
     const ratio = spread / edge;
-    if (ratio < 1) return { sea, depth: 1 - ratio };
+    if (ratio < 1) {
+      const isle = isleSpread(sea, x, z);
+      if (isle < 1) return null;
+      // The lake bed shelves up to the island's shore.
+      return { sea, depth: (1 - ratio) * Math.min(1, (isle - 1) / 0.6) };
+    }
   }
   const open = adriaticDepth(x, z);
   if (open > 0) return { sea: ADRIATIC, depth: open };
@@ -169,7 +199,7 @@ export function dryLandNear(x: number, z: number, radius: number, salt = 0) {
 export function nearestSea(x: number, z: number) {
   let best: SeaMass = SEAS[0]!;
   let bestDistance = Infinity;
-  for (const sea of SEAS) {
+  for (const sea of [...SEAS, ...OPEN_WATERS]) {
     const distance = Math.hypot(x - sea.x, z - sea.z) - Math.max(sea.rx, sea.rz);
     if (distance < bestDistance) {
       bestDistance = distance;

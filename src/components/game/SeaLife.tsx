@@ -11,7 +11,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { SEAS, seaRadiusAt, isSea, type SeaMass } from "@/lib/world-sea";
+import { OPEN_WATERS, SEAS, seaRadiusAt, isSea, type SeaMass } from "@/lib/world-sea";
 import { groundY, waterSurfaceY } from "@/lib/world-terrain";
 import type { PlayerState } from "@/lib/player-state";
 
@@ -145,17 +145,19 @@ export const SeaLife = memo(function SeaLife({
 }) {
   const { dolphins, whales, crabs, gulls } = useMemo(() => {
     const dolphins: Swimmer[] = [], whales: Swimmer[] = [], crabs: Swimmer[] = [], gulls: Swimmer[] = [];
-    for (const sea of SEAS) {
+    // Dolphins and whales keep to the open Adriatic; the lakes have shore life only.
+    for (const sea of [...SEAS, ...OPEN_WATERS]) {
+      const open = OPEN_WATERS.includes(sea);
       const s = sea.id * 13;
-      const pods = 1 + Math.floor(seed(s, 1) * 2);
+      const pods = open ? 1 + Math.floor(seed(s, 1) * 2) : 0;
       for (let p = 0; p < pods; p++) {
         const a = seed(s + p, 2) * Math.PI * 2, r = 0.35 + seed(s + p, 3) * 0.3, dir = seed(s + p, 4) > 0.5 ? 1 : -1;
         const n = 2 + Math.floor(seed(s + p, 5) * 3);
         for (let i = 0; i < n; i++)
           dolphins.push({ sea, r: r + (i % 2) * 0.03, a: a - i * 0.025 * dir, speed: 0.05 * dir, phase: i * 0.7 + p, size: unit * (1.8 + seed(s + i, 6) * 0.5) });
       }
-      whales.push({ sea, r: 0.2 + seed(s, 7) * 0.15, a: seed(s, 8) * 6.28, speed: 0.012, phase: seed(s, 9) * 10, size: unit * 6 });
-      for (let i = 0; i < 8; i++) {
+      if (open) whales.push({ sea, r: 0.2 + seed(s, 7) * 0.15, a: seed(s, 8) * 6.28, speed: 0.012, phase: seed(s, 9) * 10, size: unit * 6 });
+      for (let i = 0; i < (open ? 0 : 8); i++) {
         // first dry sand just past the coast at this bearing
         const a = seed(s + i, 11) * 6.28;
         let r = 1.01;

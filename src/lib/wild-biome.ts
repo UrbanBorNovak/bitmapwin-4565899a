@@ -1,35 +1,20 @@
 /**
- * WILD BIOMES — which kind of wild ground a world point is, read from the
- * terrain itself: the BITMAP's landscape plus how high the relief climbs.
- * High ground turns polar, forested landscapes hold European wildlife, gardens
- * and coasts are farmland, everything else stays desert.
+ * WILD BIOMES — which kind of wild ground a world point is, read from the real
+ * country under it: above the tree line the Alps are polar, the hills and
+ * mountains below them are forest (most of Slovenia is), and the farmed
+ * lowlands, the Pannonian plain, the Karst and the coast are meadow. Slovenia
+ * has no desert, so no point of the Oasis is one.
  */
-import { landscapeFor, type LandscapeKey } from "@/lib/land-biome";
-import { reliefAt } from "@/lib/world-terrain";
-import { WORLD_GRID, colAt, rowAt } from "@/lib/player-state";
+import { TREE_LINE_M } from "@/lib/slovenia-land";
+import { elevationMetres } from "@/lib/slovenia-relief";
 import type { WildBiome } from "@/lib/bestiary";
 
-const BY_LANDSCAPE: Partial<Record<LandscapeKey, WildBiome>> = {
-  snowline: "polar",
-  "crystal-tundra": "polar",
-  "highland-forest": "forest",
-  "temperate-isles": "forest",
-  "uncommon-grove": "forest",
-  "ancient-stone": "forest",
-  "pavilion-gardens": "meadow",
-  "living-frontier": "meadow",
-  "sunlit-archipelago": "meadow",
-  "carnival-coast": "meadow",
-};
+/** Metres where farmland gives way to forest. */
+export const FOREST_FROM_M = 420;
 
 export function wildBiomeAt(x: number, z: number): WildBiome {
-  const relief = reliefAt(x, z);
-  // The highest peaks are always frozen, wherever they stand.
-  if (relief > 0.8) return "polar";
-  const key = landscapeFor(rowAt(z) * WORLD_GRID + colAt(x)).key;
-  const biome = BY_LANDSCAPE[key];
-  if (biome) return biome;
-  // Rising desert ground greens over into forest.
-  if (relief > 0.62) return "forest";
-  return "desert";
+  const metres = elevationMetres(x, z);
+  if (metres > TREE_LINE_M) return "polar";
+  if (metres > FOREST_FROM_M) return "forest";
+  return "meadow";
 }

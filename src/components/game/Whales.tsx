@@ -9,7 +9,7 @@
 import { memo, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { SEAS, seaRadiusAt, type SeaMass } from "@/lib/world-sea";
+import { OPEN_WATERS, seaRadiusAt, type SeaMass } from "@/lib/world-sea";
 import { waterSurfaceY } from "@/lib/world-terrain";
 import type { PlayerState } from "@/lib/player-state";
 import { createFlyBrain, type FlyBrain } from "@/lib/fly-brain";
@@ -44,7 +44,7 @@ function seed(n: number, salt: number) {
 
 function buildPod(unit: number): Whale[] {
   const whales: Whale[] = [];
-  for (const sea of SEAS) {
+  for (const sea of OPEN_WATERS) {
     const span = Math.min(sea.rx, sea.rz);
     const count = Math.min(3, Math.max(1, Math.floor(seed(sea.id, 21) * 2 + span / (unit * 260))));
     for (let i = 0; i < count; i++) {

@@ -282,7 +282,7 @@ export const OnChainFlows = memo(function OnChainFlows({
         return (
           <group
             key={`fall-${fall.id}`}
-            position={[fall.x, waterSurfaceY(fall.x, fall.z) + unit * WATER_SOURCE_LIFT, fall.z]}
+            position={[fall.x, groundY(fall.x, fall.z) + unit * WATER_SOURCE_LIFT, fall.z]}
             rotation={[0, fall.facing, 0]}
             userData={{ site: { x: fall.x, z: fall.z } }}
           >

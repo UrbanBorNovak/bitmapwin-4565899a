@@ -5,7 +5,7 @@
 import { Component, memo, Suspense, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { SEAS, seaRadiusAt, type SeaMass } from "@/lib/world-sea";
+import { OPEN_WATERS, seaRadiusAt, type SeaMass } from "@/lib/world-sea";
 import { waterSurfaceY } from "@/lib/world-terrain";
 import type { PlayerState } from "@/lib/player-state";
 import { InscribedModel, contentUrl } from "./InscribedParts";
@@ -39,7 +39,7 @@ export const SeaShips = memo(function SeaShips({
   const group = useRef<THREE.Group>(null);
   const ships = useMemo<Ship[]>(() => {
     const out: Ship[] = [];
-    for (const sea of SEAS) {
+    for (const sea of OPEN_WATERS) {
       const count = 1 + Math.floor(seed(sea.id, 1) * 2);
       for (let i = 0; i < count; i++) {
         const s = sea.id * 5 + i;

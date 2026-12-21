@@ -141,6 +141,8 @@ import { ShadowVaultRoom } from "@/components/game/ShadowVaultRoom";
 
 import { ISLAND_INSCRIPTION, SeaIslands } from "@/components/game/SeaIslands";
 import { OnChainFlows } from "@/components/game/OnChainFlows";
+import { SloveniaBorder } from "@/components/game/SloveniaBorder";
+import { SloveniaPlaces } from "@/components/game/SloveniaPlaces";
 import { BitField } from "@/components/game/BitField";
 import { Landmarks } from "@/components/game/Landmarks";
 import { MilicaMemorial } from "@/components/game/MilicaMemorial";
@@ -3157,6 +3159,9 @@ const WorldScene = memo(function WorldScene({
           hills and mountains. They stand in the same fixed spots in every
           view, so the overview map shows the same world you walk in. */}
       <Landmarks boost={cameraMode === "map" ? 8 : 1} />
+      {/* The real country: its border, towns, peaks and sights. */}
+      <SloveniaBorder boost={cameraMode === "map" ? 6 : 1} />
+      <SloveniaPlaces boost={cameraMode === "map" ? 8 : 1} />
       {cameraMode === "map" ? null : <MilicaMemorial />}
       {streamStage >= 2 ? <Suspense fallback={null}>
       <QuestNpcs unit={AVATAR_U} />

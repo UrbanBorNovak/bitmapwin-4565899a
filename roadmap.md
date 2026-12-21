@@ -348,3 +348,10 @@
 - [x] The front-page preview is drawn at the screen's own sharpness with smoothed edges, and its land rises on Slovenia's measured heights (snow on the high Alps); builds, Guardians and trees stand on level ground and the orange tiles stay in the valleys. Looked at it at desktop and phone sizes in the sandbox browser.
 - [x] Lighter on slower phones: less than half the drawing work (176k → 80k triangles on a phone), a calmer 30 frames a second, and sharpness that adapts to the device. In the sandbox's slowed-down phone test it drew about three times faster while staying at full sharpness.
 - [ ] Not run on a real low-end phone: the sandbox has no graphics chip, so real frames per second are unknown.
+
+## Oasis as Slovenia, fully
+- [x] Made-up seas replaced by the real lakes (Bled with its island, Bohinj, Cerknica, Ptuj, Wörthersee); ships, whales and dolphins moved to the Adriatic.
+- [x] Real rivers painted on the land (Sava, Drava, Mura, Soča, Savinja, Krka, Kolpa, Ljubljanica), Slovenia's border drawn as a line of light, and 45 real towns, peaks and sights marked with a small monument and name.
+- [x] Ground and nature follow the country: fields, forest, alpine pasture, rock and snow; no desert animals. Six real waterfalls replace the random ones.
+- [x] Full map has a Slovenia map view beside the atlas. Looked at Bled, Ljubljana, Triglav, Piran, the Soča valley and the country map in the sandbox browser.
+- [ ] Rivers are painted courses, not water to sail or swim; the border does not stop anyone; lava lakes and the buildings round the plaza are unchanged; monuments are simple shapes, not models of the real buildings. Not walked on a real device.

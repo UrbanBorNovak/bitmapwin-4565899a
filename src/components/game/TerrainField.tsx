@@ -11,8 +11,9 @@
  *
  * Lighting is baked per vertex on every rebuild, in the spirit of old static
  * lightmaps: a horizon trace toward a low sun gives hills long cast shadows,
- * and a cavity term darkens hollows. The material then blends grass, sand, rock
- * and chalk by height and slope, adds close-range detail and low valley haze.
+ * and a cavity term darkens hollows. The ground colour is Slovenia's own
+ * (slovenia-land): fields, forest, pasture, bare rock, snow and painted rivers;
+ * the material adds close-range detail and low valley haze.
  */
 
 import { useFrame } from "@react-three/fiber";
@@ -21,6 +22,7 @@ import * as THREE from "three";
 import type { PlayerState } from "@/lib/player-state";
 import { WORLD_CELL } from "@/lib/player-state";
 import { ATLAS } from "@/lib/atlas-palette";
+import { landTint, type Rgb } from "@/lib/slovenia-land";
 import { useQuality } from "@/graphics/QualityContext";
 import {
   BLOCK_RELIEF,
@@ -43,11 +45,7 @@ const SUN_AZ = new THREE.Vector2(-18, -12).normalize();
 const SUN_TAN = Math.tan((24 * Math.PI) / 180);
 const SHADOW_STEPS = 14;
 
-const GRASS = new THREE.Color(ATLAS.grass);
-const SAND = new THREE.Color(ATLAS.sand);
 const ROCK = new THREE.Color(ATLAS.rock);
-const PEAK = new THREE.Color(ATLAS.peak);
-const WET = new THREE.Color(ATLAS.water);
 
 function makeMaterial(ring: number) {
   // Solid, fully opaque land that writes depth — the ground you walk on must
@@ -191,21 +189,16 @@ function rebuildRing(ring: RingState, index: number, cx: number, cz: number, inn
   bake.needsUpdate = true;
   geo.computeVertexNormals();
 
-  // 4 · blended ground: grass → sand by height, rock by slope, chalk on peaks.
+  // 4 · the country's own ground: fields, forest, pasture, rock, snow and rivers.
   const normal = geo.attributes["normal"] as THREE.BufferAttribute;
   const tint = new THREE.Color();
+  const land: Rgb = [0, 0, 0];
   for (let i = 0; i < position.count; i++) {
-    const level = Math.max(-1, Math.min(1, heights[i]! / MAX_RELIEF));
-    if (level < 0) tint.copy(GRASS).lerp(WET, Math.min(1, -level * 1.6));
-    else {
-      // Green lowlands, drier upland pasture, bare rock above the tree line
-      // and pale peaks: the real country's bands, read from real height.
-      tint.copy(GRASS).lerp(SAND, THREE.MathUtils.smoothstep(level, 0.2, 0.5) * 0.45);
-      tint.lerp(ROCK, THREE.MathUtils.smoothstep(level, 0.5, 0.68) * 0.8);
-      tint.lerp(PEAK, THREE.MathUtils.smoothstep(level, 0.66, 0.85));
-    }
+    landTint(cx + position.getX(i), cz + position.getZ(i), land);
+    tint.setRGB(land[0], land[1], land[2]);
+    // Bare limestone shows through on the steepest faces.
     const steep = 1 - Math.abs(normal.getY(i));
-    tint.lerp(ROCK, THREE.MathUtils.smoothstep(steep, 0.12, 0.4) * 0.85);
+    tint.lerp(ROCK, THREE.MathUtils.smoothstep(steep, 0.2, 0.5) * 0.6);
     color.setXYZ(i, tint.r, tint.g, tint.b);
   }
   color.needsUpdate = true;

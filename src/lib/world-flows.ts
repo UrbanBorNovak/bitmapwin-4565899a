@@ -1,13 +1,14 @@
 /**
  * FLOWS — where the world's waterfalls and lava run.
  *
- * Both sets are derived from the world seed, so every visitor finds the same
+ * Both sets are fixed in code, so every visitor finds the same
  * falls and the same lava lakes without a byte of network traffic. Waterfalls
- * stand on the coast of an inland sea, spilling into it; lava lakes sit out in
- * the open desert, well clear of any water.
+ * stand where Slovenia's real ones are, facing down their slope; lava lakes
+ * sit out on open land, well clear of any water.
  */
 import { WORLD_UNITS } from "./player-state";
-import { SEAS, isSea, seaRadiusAt } from "./world-sea";
+import { isSea } from "./world-sea";
+import { elevationMetres, lonLatToWorld } from "./slovenia-relief";
 
 function seed(n: number, salt: number) {
   const v = Math.sin(n * 91.7 + salt * 217.3) * 24634.6345;
@@ -37,28 +38,34 @@ export type LavaLake = {
   facing: number;
 };
 
-const FALL_COUNT = 22;
 const LAVA_COUNT = 16;
 
+/** Slovenia's best-known waterfalls: name, longitude, latitude. */
+const REAL_FALLS: readonly (readonly [string, number, number])[] = [
+  ["Savica", 13.8, 46.293],
+  ["Peričnik", 13.887, 46.438],
+  ["Boka", 13.482, 46.33],
+  ["Kozjak", 13.593, 46.262],
+  ["Rinka", 14.63, 46.371],
+  ["Virje", 13.523, 46.345],
+];
+
 function buildFalls(): Waterfall[] {
-  const falls: Waterfall[] = [];
-  for (let i = 0; i < FALL_COUNT; i++) {
-    const sea = SEAS[Math.floor(seed(i, 1) * SEAS.length)]!;
-    const angle = seed(i, 2) * Math.PI * 2;
-    const radius = seaRadiusAt(sea, angle) * 1.02;
-    const x = sea.x + Math.cos(angle) * sea.rx * radius;
-    const z = sea.z + Math.sin(angle) * sea.rz * radius;
-    falls.push({
-      id: i,
+  return REAL_FALLS.map(([, lon, lat], id) => {
+    const { x, z } = lonLatToWorld(lon, lat);
+    // The sheet faces down the real slope it falls from.
+    const reach = 1.2;
+    const dx = elevationMetres(x + reach, z) - elevationMetres(x - reach, z);
+    const dz = elevationMetres(x, z + reach) - elevationMetres(x, z - reach);
+    return {
+      id,
       x,
       z,
-      // The sheet faces back over the water it pours into.
-      facing: Math.atan2(-Math.cos(angle), -Math.sin(angle)),
-      height: 0.9 + seed(i, 3) * 1.4,
-      width: 0.5 + seed(i, 4) * 0.6,
-    });
-  }
-  return falls;
+      facing: Math.atan2(-dx, -dz),
+      height: 0.9 + seed(id, 3) * 0.6,
+      width: 0.5 + seed(id, 4) * 0.4,
+    };
+  });
 }
 
 function buildLava(): LavaLake[] {

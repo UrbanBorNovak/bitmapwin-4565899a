@@ -12,6 +12,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { PlayerState } from "@/lib/player-state";
 import { WORLD_CELL, WORLD_GRID, WORLD_UNITS } from "@/lib/player-state";
+import { landTint, type Rgb } from "@/lib/slovenia-land";
+import { PLACES, borderRing, nearestPlace } from "@/lib/slovenia-places";
+import { riverCourses } from "@/lib/slovenia-rivers";
 import { useQuery } from "@tanstack/react-query";
 import { builtWorldQuery } from "@/lib/built-bitmaps";
 import { VOXEL, blockColor } from "@/lib/voxel-world";
@@ -78,7 +81,9 @@ export function Minimap({
     },
     [controlledExpanded, expanded, onExpandedChange],
   );
-  const [readout, setReadout] = useState({ col: 0, row: 0, height: 0 });
+  // The full map opens on the shared atlas; the country map is one tap away.
+  const [geo, setGeo] = useState(false);
+  const [readout, setReadout] = useState({ col: 0, row: 0, height: 0, where: "" });
 
   const cursorsRef = useRef(cursors);
   cursorsRef.current = cursors;
@@ -175,28 +180,18 @@ export function Minimap({
         const rctx = raster.getContext("2d");
         if (rctx) {
           const image = rctx.createImageData(R, R);
+          const land: Rgb = [0, 0, 0];
           const data = image.data;
           for (let py = 0; py < R; py++) {
             const wz = top + ((py + 0.5) / R) * span;
             for (let px = 0; px < R; px++) {
               const wx = left + ((px + 0.5) / R) * span;
-              const y = groundY(wx, wz);
-              const level = Math.max(-1, Math.min(1, y / MAX_RELIEF));
-              let r: number;
-              let g: number;
-              let b: number;
-              if (level < 0) {
-                // water: deeper reads colder
-                const deep = Math.min(1, -level * 1.5);
-                r = 24 + (1 - deep) * 26;
-                g = 96 + (1 - deep) * 44;
-                b = 128 + (1 - deep) * 46;
-              } else {
-                const t = Math.min(1, level * 1.25);
-                r = 96 + t * 130;
-                g = 62 + t * 112;
-                b = 34 + t * 92;
-              }
+              // The same ground and water colours the world is drawn in, brighter with height.
+              landTint(wx, wz, land);
+              const lift = 190 + Math.max(0, Math.min(1, groundY(wx, wz) / MAX_RELIEF)) * 60;
+              const r = land[0] * lift;
+              const g = land[1] * lift;
+              const b = land[2] * lift;
               const o = (py * R + px) * 4;
               data[o] = r;
               data[o + 1] = g;
@@ -266,6 +261,42 @@ export function Minimap({
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
+
+      // SLOVENIA — the real rivers, the border, and the named places.
+      const seen = (x: number, z: number) => {
+        const px = toPx(x), py = toPy(z);
+        return px > -20 && py > -20 && px < size + 20 && py < size + 20;
+      };
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "hsl(196 70% 58%)";
+      ctx.globalAlpha = 0.85;
+      for (const river of riverCourses()) {
+        ctx.lineWidth = expanded ? river.width * 0.7 : river.width;
+        ctx.beginPath();
+        river.points.forEach(([x, z], n) => (n ? ctx.lineTo(toPx(x), toPy(z)) : ctx.moveTo(toPx(x), toPy(z))));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = theme.signal;
+      ctx.lineWidth = 1.4;
+      ctx.globalAlpha = 0.95;
+      ctx.beginPath();
+      borderRing().forEach(([x, z], n) => (n ? ctx.lineTo(toPx(x), toPy(z)) : ctx.moveTo(toPx(x), toPy(z))));
+      ctx.closePath();
+      ctx.stroke();
+      ctx.font = `${expanded ? 9 : 8}px ui-monospace, monospace`;
+      for (const place of PLACES) {
+        if (expanded && !place.major) continue;
+        if (!seen(place.x, place.z)) continue;
+        const px = toPx(place.x), py = toPy(place.z);
+        ctx.globalAlpha = place.kind === "abroad" ? 0.6 : 1;
+        ctx.fillStyle = theme.ink;
+        ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+        ctx.strokeStyle = theme.bg;
+        ctx.lineWidth = 2.5;
+        ctx.strokeText(place.name.toUpperCase(), px + 4, py + 3);
+        ctx.fillText(place.name.toUpperCase(), px + 4, py + 3);
+      }
+      ctx.globalAlpha = 1;
 
       // world edge
       ctx.strokeStyle = theme.muted;
@@ -373,17 +404,19 @@ export function Minimap({
         lastLabel = now;
         const col = colOf(player.x);
         const row = rowOf(player.z);
+        const { place, distance } = nearestPlace(player.x, player.z);
+        const where = `${distance < WORLD_CELL * 4 ? "" : "NEAR "}${place.name.toUpperCase()}`;
         setReadout((current) =>
-          current.col === col && current.row === row && current.height === player.height
+          current.col === col && current.row === row && current.height === player.height && current.where === where
             ? current
-            : { col, row, height: player.height },
+            : { col, row, height: player.height, where },
         );
       }
     };
 
     frame = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(frame);
-  }, [expanded, pose, zoom]);
+  }, [expanded, geo, pose, zoom]);
 
   const body = (
     <>
@@ -408,6 +441,9 @@ export function Minimap({
         <span className="tabular-nums">
           {readout.col} · {readout.row}
         </span>
+      </div>
+      <div className="truncate border-t border-border px-1.5 py-1 text-[9px] text-signal" data-no-translate data-testid="minimap-place">
+        {readout.where}
       </div>
     </>
   );
@@ -511,6 +547,14 @@ export function Minimap({
                 </Link>
                 <button
                   type="button"
+                  aria-pressed={geo}
+                  className="border border-signal/50 px-1.5 py-0.5 text-signal hover:border-signal hover:bg-signal/10 aria-pressed:bg-signal/15"
+                  onClick={() => setGeo((current) => !current)}
+                >
+                  {geo ? "ATLAS VIEW" : "SLOVENIA MAP"}
+                </button>
+                <button
+                  type="button"
                   className="border border-border px-1.5 py-0.5 text-muted-foreground hover:border-foreground hover:text-foreground"
                   onClick={() => setExpanded(false)}
                 >
@@ -518,21 +562,26 @@ export function Minimap({
                 </button>
               </span>
             </header>
-            <WorldScanSvg
-              height={readout.height}
-              ownedHeights={ownedHeights}
-              peers={cursors.map((peer) => ({
-                id: peer.id,
-                height: peer.height,
-                color: peer.color,
-                handle: peer.handle,
-              }))}
-              onVisit={onVisit}
-            />
+            {geo ? (
+              body
+            ) : (
+              <WorldScanSvg
+                height={readout.height}
+                ownedHeights={ownedHeights}
+                peers={cursors.map((peer) => ({
+                  id: peer.id,
+                  height: peer.height,
+                  color: peer.color,
+                  handle: peer.handle,
+                }))}
+                onVisit={onVisit}
+              />
+            )}
             {partyRoster}
             <p className="border-t border-border px-2 py-1 text-[9px] text-muted-foreground">
-              CLICK ANY BITMAP TO TRAVEL THERE · ORANGE DIAMONDS ARE YOURS · CYAN RING IS THE LIVING
-              FRONTIER · OPEN ATLAS FOR ZOOM, HISTORY, CLAIMS AND BUILDS
+              {geo
+                ? "CLICK ANYWHERE TO TRAVEL THERE · CYAN LINE IS SLOVENIA'S BORDER · BLUE LINES ARE ITS RIVERS · ORANGE DOTS ARE YOURS"
+                : "CLICK ANY BITMAP TO TRAVEL THERE · ORANGE DIAMONDS ARE YOURS · CYAN RING IS THE LIVING FRONTIER · OPEN ATLAS FOR ZOOM, HISTORY, CLAIMS AND BUILDS"}
             </p>
           </div>
         </div>
