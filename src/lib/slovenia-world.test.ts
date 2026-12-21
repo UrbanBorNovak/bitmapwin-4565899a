@@ -3,11 +3,11 @@ import { WORLD_UNITS } from "./player-state";
 import { landTint, type Rgb } from "./slovenia-land";
 import { PLACES, inSlovenia, nearestPlace } from "./slovenia-places";
 import { elevationMetres, lonLatToWorld } from "./slovenia-relief";
-import { riverAt, riverCourses } from "./slovenia-rivers";
+import { riverAt, riverChannelAt, riverCourses, riverReaches, riverSheets } from "./slovenia-rivers";
 import { wildBiomeAt } from "./wild-biome";
 import { WATERFALLS } from "./world-flows";
-import { OPEN_WATERS, SEAS, isSea, seaRadiusAt } from "./world-sea";
-import { groundY, waterSurfaceY } from "./world-terrain";
+import { OPEN_WATERS, SEAS, isDeepSea, isRiver, isSea, seaRadiusAt } from "./world-sea";
+import { RELIEF_PER_METRE, groundY, waterSurfaceY } from "./world-terrain";
 
 const at = (lon: number, lat: number) => lonLatToWorld(lon, lat);
 const place = (id: string) => PLACES.find((p) => p.id === id)!;
@@ -67,6 +67,51 @@ describe("the Oasis as Slovenia", () => {
     expect(riverAt(mid[0], mid[1])).toBeGreaterThan(0.8);
     const dry = place("kocevje");
     expect(riverAt(dry.x, dry.z)).toBe(0);
+  });
+
+  it("makes every river swimmable water lying in its own channel", () => {
+    let wet = 0;
+    let total = 0;
+    for (const reach of riverReaches()) {
+      // The water level never rises on the way down.
+      const levels = reach.stations.map((station) => station.metres);
+      const falling = levels[0]! >= levels[levels.length - 1]!;
+      for (let i = 1; i < levels.length; i++) {
+        if (falling) expect(levels[i]!).toBeLessThanOrEqual(levels[i - 1]!);
+        else expect(levels[i]!).toBeGreaterThanOrEqual(levels[i - 1]!);
+      }
+      for (const station of reach.stations) {
+        total++;
+        // Where a river crosses a lake or reaches the sea, that water wins.
+        if (!isRiver(station.x, station.z)) continue;
+        wet++;
+        expect(isDeepSea(station.x, station.z)).toBe(true);
+        const surface = waterSurfaceY(station.x, station.z);
+        expect(groundY(station.x, station.z)).toBeLessThan(surface);
+        expect(surface).toBeCloseTo(station.metres * RELIEF_PER_METRE, 2);
+      }
+    }
+    expect(wet / total).toBeGreaterThan(0.95);
+    // Well away from any river the land is dry and untouched.
+    const dry = place("kocevje");
+    expect(riverChannelAt(dry.x, dry.z)).toBeNull();
+    expect(isSea(dry.x, dry.z)).toBe(false);
+  });
+
+  it("lays the water surface along the courses at the river's level", () => {
+    const sheets = riverSheets(24, isRiver);
+    expect(sheets.length).toBeGreaterThan(50);
+    for (const sheet of sheets) {
+      for (let i = 0; i < sheet.length; i += 9 * 40) {
+        // The middle of a triangle is river water standing at that height.
+        const x = (sheet[i]! + sheet[i + 3]! + sheet[i + 6]!) / 3;
+        const z = (sheet[i + 2]! + sheet[i + 5]! + sheet[i + 8]!) / 3;
+        const metres = (sheet[i + 1]! + sheet[i + 4]! + sheet[i + 7]!) / 3;
+        const channel = riverChannelAt(x, z);
+        expect(channel).not.toBeNull();
+        expect(Math.abs(channel!.metres - metres)).toBeLessThan(6);
+      }
+    }
   });
 
   it("gives the land Slovenia's own nature, with no desert anywhere", () => {

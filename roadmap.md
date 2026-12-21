@@ -354,5 +354,6 @@
 - [x] Real rivers painted on the land (Sava, Drava, Mura, Soča, Savinja, Krka, Kolpa, Ljubljanica), Slovenia's border drawn as a line of light, and 45 real towns, peaks and sights marked with a small monument and name.
 - [x] Ground and nature follow the country: fields, forest, alpine pasture, rock and snow; no desert animals. Six real waterfalls replace the random ones.
 - [x] Full map has a Slovenia map view beside the atlas. Looked at Bled, Ljubljana, Triglav, Piran, the Soča valley and the country map in the sandbox browser.
-- [ ] Rivers are painted courses, not water to sail or swim; the border does not stop anyone; lava lakes and the buildings round the plaza are unchanged; the other 41 places still have simple monuments. Not walked on a real device.
+- [x] The real rivers are water lying in their own channels, falling with the valley: you swim across on foot and boats can sail them. Tests prove every stretch is deep enough to swim and sits in its bed; looked at the Ljubljanica and the Soča in the sandbox browser.
+- [ ] Rivers have no current and no bridges, and cars and other ground rides stop at them; the border does not stop anyone; lava lakes and the buildings round the plaza are unchanged; the other 41 places still have simple monuments. Not walked on a real device.
 - [x] Triglav's Aljaž Tower, the Bled Island church, Ljubljana Castle and Piran's bell tower have their own detailed models, built by hand from shapes (not scans of the real buildings). Looked at all four in the sandbox browser.

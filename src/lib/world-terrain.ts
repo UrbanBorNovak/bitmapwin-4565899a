@@ -28,7 +28,8 @@
 import { useSyncExternalStore } from "react";
 import { STRIDE, WORLD_CELL, WORLD_GRID, WORLD_UNITS } from "./player-state";
 import { BLOCK_STATS_MAX_HEIGHT, fetchBlockStatsMany } from "./block-stats";
-import { ADRIATIC, isleRise, seaDepthAt, seaShelfAt, type SeaMass } from "./world-sea";
+import { riverChannelAt } from "./slovenia-rivers";
+import { ADRIATIC, RIVERS, isleRise, seaDepthAt, seaShelfAt, type SeaMass } from "./world-sea";
 import { RELIEF_MAX_M, elevationMetres } from "./slovenia-relief";
 import { PLAZA } from "./world-landmarks";
 import { subscribeTerrainModels, terrainModelTop } from "./world-terrain-models";
@@ -202,9 +203,19 @@ function shapedRelief(x: number, z: number) {
       return { land: level, depth: hit ? hit.depth : 0 };
     }
     const out = smooth((shelf.ratio - 1) / (BANK_REACH - 1));
-    return { land: level + (land - level) * out, depth: 0 };
+    land = level + (land - level) * out;
   }
   const hit = seaDepthAt(x, z);
+  if (!hit || hit.sea === RIVERS) {
+    // A river channel: the bed lies under the river's own water level, and
+    // the banks ease from that level back to the natural land.
+    const river = riverChannelAt(x, z);
+    if (river) {
+      const level = river.metres * RELIEF_PER_METRE;
+      if (hit) return { land: level, depth: hit.depth };
+      return { land: level + (land - level) * smooth(river.bank), depth: 0 };
+    }
+  }
   return { land, depth: hit ? clamp(hit.depth, 0, 1) : 0 };
 }
 
@@ -253,7 +264,8 @@ export function groundY(x: number, z: number) {
 
 /**
  * The liquid plane at a point. The Adriatic lies at sea level; every lake
- * stands at the height of the real ground under it. Kept just above the bed's
+ * stands at the height of the real ground under it, and a river at the level
+ * of its channel. Kept just above the bed's
  * rim: low enough to sit inside the terrain cut, with enough separation to
  * avoid flicker and remain visibly liquid.
  */
@@ -261,6 +273,12 @@ export function waterSurfaceY(x?: number, z?: number) {
   const lift = STRIDE * 0.045;
   if (x === undefined || z === undefined) return lift;
   const shelf = seaShelfAt(x, z, 1.3);
+  if (shelf && shelf.ratio < 1) return lakeLevel(shelf.sea) + lift;
+  // A river stands at its own level, falling along its course.
+  if (seaDepthAt(x, z)?.sea === RIVERS) {
+    const river = riverChannelAt(x, z);
+    if (river) return river.metres * RELIEF_PER_METRE + lift;
+  }
   return (shelf ? lakeLevel(shelf.sea) : 0) + lift;
 }
 

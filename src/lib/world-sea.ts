@@ -13,6 +13,7 @@
 
 import { WORLD_UNITS } from "./player-state";
 import { SLOVENIA_FRAME, adriaticDepth, lonLatToWorld } from "./slovenia-relief";
+import { riverChannelAt } from "./slovenia-rivers";
 
 export type SeaMass = {
   id: number;
@@ -125,6 +126,12 @@ export const ADRIATIC: SeaMass = {
 };
 
 /**
+ * The real rivers. Like the Adriatic this is not a drawn lake: it only answers
+ * "is this water, and how deep" along the river channels.
+ */
+export const RIVERS: SeaMass = { ...ADRIATIC, id: -2, name: "River" };
+
+/**
  * The lake a point belongs to or stands beside. `ratio` is below 1 in
  * the water, exactly 1 on the shoreline and grows across the banks; null once
  * the point is further out than `reach`.
@@ -166,7 +173,14 @@ export function seaDepthAt(x: number, z: number): { sea: SeaMass; depth: number 
   }
   const open = adriaticDepth(x, z);
   if (open > 0) return { sea: ADRIATIC, depth: open };
+  const river = riverChannelAt(x, z);
+  if (river && river.depth > 0) return { sea: RIVERS, depth: river.depth };
   return null;
+}
+
+/** In the water of a river, not a lake or the sea. */
+export function isRiver(x: number, z: number) {
+  return seaDepthAt(x, z)?.sea === RIVERS;
 }
 
 /** Any water at all — this is where a boat may sail. */

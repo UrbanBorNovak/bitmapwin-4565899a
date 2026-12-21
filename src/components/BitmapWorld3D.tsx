@@ -132,6 +132,7 @@ import { EggHunt } from "@/components/game/EggHunt";
 
 import { DesertLife } from "@/components/game/DesertLife";
 import { SeaMasses } from "@/components/game/SeaMasses";
+import { RiverWaters } from "@/components/game/RiverWaters";
 import { Whales } from "@/components/game/Whales";
 import { SeaShips } from "@/components/game/SeaShips";
 import { SeaLife } from "@/components/game/SeaLife";
@@ -3177,6 +3178,7 @@ const WorldScene = memo(function WorldScene({
           {streamStage >= 2 ? <Suspense fallback={null}>
           <DesertLife unit={AVATAR_U} colors={colors} pose={pose} active />
           <SeaMasses unit={AVATAR_U} pose={pose} />
+          <RiverWaters unit={AVATAR_U} pose={pose} />
           <Whales unit={AVATAR_U} pose={pose} />
           <SeaShips unit={AVATAR_U} pose={pose} />
           <SeaLife unit={AVATAR_U} pose={pose} />
