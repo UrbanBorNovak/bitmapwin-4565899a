@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useQuality } from "./QualityContext";
-import { reportFrame, reportRenderer } from "./useFps";
+import { reportFrame, reportGpu, reportRenderer } from "./useFps";
 
 export function AdaptiveQuality() {
   const { quality, setAdaptiveScale } = useQuality();
@@ -18,6 +18,17 @@ export function AdaptiveQuality() {
   }, [three.gl, three.scene, three.camera]);
 
   useEffect(() => {
+    // The chip's name goes into the speed readout; browsers may withhold it.
+    try {
+      const ctx = three.gl.getContext();
+      const info = ctx.getExtension("WEBGL_debug_renderer_info");
+      reportGpu(String(info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER)));
+    } catch {
+      reportGpu("");
+    }
+  }, [three.gl]);
+
+  useEffect(() => {
     const onVisibility = () => {
       setFrameloop(document.hidden ? "never" : "always");
       if (!document.hidden) invalidate();
@@ -30,7 +41,6 @@ export function AdaptiveQuality() {
     const now = clock.elapsedTime;
     const delta = Math.min(rawDelta, 0.25);
     reportFrame(delta);
-    reportRenderer(gl.info.render.calls, gl.info.render.triangles, gl.getPixelRatio());
     // Smoothed frame time: one-off hitches (shader compile, texture upload)
     // must not count as a slow device.
     const s = state.current;
@@ -62,6 +72,8 @@ export function AdaptiveQuality() {
     if (document.hidden || now - s.lastRender < 1 / quality.fpsCap - 0.004) return;
     s.lastRender = now;
     gl.render(scene, camera);
+    // Read straight after the world is drawn: later small passes reset the counters.
+    reportRenderer(gl.info.render.calls, gl.info.render.triangles, gl.getPixelRatio());
   }, 1000);
   return null;
 }

@@ -8,7 +8,7 @@
  * the patch you can actually see is ever pushed to the GPU.
  */
 import { farFromPlayer } from "./simGate";
-import { Suspense, memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { patchSurface, surfaceUniforms, tickSurface } from "@/lib/onchain-surface";
@@ -135,18 +135,11 @@ export const DesertLife = memo(function DesertLife({
   onBite?: ((damage: number, label: string) => void) | undefined;
 }) {
 
-  const step = unit * 2.4; // scatter lattice pitch
   const radius = unit * 70; // how far the dressing reaches around the avatar
   const [center, setCenter] = useState<[number, number]>([0, 0]);
-  // Trees rebuild one step behind the ground scatter so the two heaviest
-  // rebuilds never land in the same frame.
-  const treeCenter = useDeferredValue(center);
 
-  // Re-seed the patch only after the avatar has really moved on. Rebuilding the
-  // whole dressing is the single most expensive thing that happens while you
-  // travel, so it is aimed ahead of the direction of travel — a flight or a fast
-  // drive then reseeds once for a long stretch instead of every few frames — and
-  // two rebuilds never land back to back.
+  // Re-seed only after the avatar has really moved on, aimed ahead of the
+  // direction of travel so a flight reseeds once for a long stretch.
   const lastSeed = useRef(0);
   useFrame(() => {
     const player = pose.current as { x: number; z: number; vx?: number; vz?: number } | null;
@@ -161,268 +154,11 @@ export const DesertLife = memo(function DesertLife({
     const now = performance.now();
     if (now - lastSeed.current < 650) return;
     lastSeed.current = now;
-    // A transition lets React slice the rebuild of every scatter layer across
-    // frames instead of stalling one frame for 20–35 ms.
-    startTransition(() => setCenter([aimX, aimZ]));
+    // Only seams, chests and nodes hang off the centre now, so the update is cheap.
+    setCenter([aimX, aimZ]);
   });
 
-  const patch = useMemo(() => {
-    const cactus: Scatter = { matrices: [] };
-    const arms: Scatter = { matrices: [] };
-    const spikes: Scatter = { matrices: [] };
-    const blossoms: Scatter = { matrices: [] };
-    const rocks: Scatter = { matrices: [] };
-    const pebbles: Scatter = { matrices: [] };
-    const brush: Scatter = { matrices: [] };
-    const ponds: Scatter = { matrices: [] };
-    const reeds: Scatter = { matrices: [] };
-    const palms: Scatter = { matrices: [] };
-    const fronds3: Scatter = { matrices: [] };
-    const oasisBush: Scatter = { matrices: [] };
 
-
-    const dummy = new THREE.Object3D();
-    const span = Math.ceil(radius / step);
-    const cx = Math.round(center[0] / step);
-    const cz = Math.round(center[1] / step);
-
-    const addSpikes = (x: number, y: number, z: number, girth: number, height: number, seed: number) => {
-      const rings = 3;
-      for (let r = 0; r < rings; r++) {
-        const ringY = y - height / 2 + height * (0.28 + r * 0.24);
-        const count = 5;
-        for (let s = 0; s < count; s++) {
-          const angle = (s / count) * Math.PI * 2 + seed + r * 0.7;
-          dummy.position.set(
-            x + Math.cos(angle) * girth * 0.5,
-            ringY,
-            z + Math.sin(angle) * girth * 0.5,
-          );
-          dummy.rotation.set(Math.PI / 2, 0, -angle);
-          dummy.rotation.order = "YXZ";
-          dummy.scale.set(girth * 0.12, girth * 0.45, girth * 0.12);
-          dummy.updateMatrix();
-          spikes.matrices.push(dummy.matrix.clone());
-        }
-      }
-    };
-
-    for (let ix = -span; ix <= span; ix++) {
-      for (let iz = -span; iz <= span; iz++) {
-        const gx = cx + ix;
-        const gz = cz + iz;
-        const jx = (hash(gx, gz, 1) - 0.5) * step * 0.9;
-        const jz = (hash(gx, gz, 2) - 0.5) * step * 0.9;
-        const x = gx * step + jx;
-        const z = gz * step + jz;
-        if (isSea(x, z)) continue;
-        const dx = x - center[0];
-        const dz = z - center[1];
-        if (dx * dx + dz * dz > radius * radius) continue;
-        const roll = hash(gx, gz, 3);
-        const spin = hash(gx, gz, 4) * Math.PI * 2;
-
-        if (roll < 0.007) {
-          // Saguaro: a tall trunk, sometimes with one or two raised arms.
-          const height = unit * (1.2 + hash(gx, gz, 5) * 1.4);
-          const girth = unit * (0.22 + hash(gx, gz, 6) * 0.1);
-          dummy.position.set(x, height / 2, z);
-          dummy.rotation.set(0, spin, 0);
-          dummy.scale.set(girth, height, girth);
-          dummy.updateMatrix();
-          cactus.matrices.push(dummy.matrix.clone());
-          addSpikes(x, height / 2, z, girth, height, spin);
-
-          // Crown blossoms on the older plants.
-          if (hash(gx, gz, 20) < 0.6) {
-            const petals = 3;
-            for (let p = 0; p < petals; p++) {
-              const angle = (p / petals) * Math.PI * 2 + spin;
-              dummy.position.set(
-                x + Math.cos(angle) * girth * 0.3,
-                height - girth * 0.1,
-                z + Math.sin(angle) * girth * 0.3,
-              );
-              dummy.rotation.set(0, angle, 0);
-              dummy.scale.setScalar(girth * 0.3);
-              dummy.updateMatrix();
-              blossoms.matrices.push(dummy.matrix.clone());
-            }
-          }
-
-          const armCount = hash(gx, gz, 7) < 0.75 ? (hash(gx, gz, 8) < 0.45 ? 2 : 1) : 0;
-          for (let a = 0; a < armCount; a++) {
-            const side = a === 0 ? 1 : -1;
-            const at = height * (0.5 + hash(gx, gz, 9 + a) * 0.25);
-            const armLength = height * 0.34;
-            dummy.position.set(x + side * girth * 1.5, at, z);
-            dummy.rotation.set(0, spin, side * 0.5);
-            dummy.scale.set(girth * 0.7, armLength, girth * 0.7);
-            dummy.updateMatrix();
-            arms.matrices.push(dummy.matrix.clone());
-            dummy.position.set(x + side * girth * 2.4, at + armLength * 0.45, z);
-            dummy.rotation.set(0, spin, 0);
-            dummy.scale.set(girth * 0.7, armLength * 0.7, girth * 0.7);
-            dummy.updateMatrix();
-            arms.matrices.push(dummy.matrix.clone());
-            addSpikes(
-              x + side * girth * 2.4,
-              at + armLength * 0.45,
-              z,
-              girth * 0.7,
-              armLength * 0.7,
-              spin + a,
-            );
-          }
-        } else if (roll < 0.09) {
-          const size = unit * (0.16 + hash(gx, gz, 10) * 0.4);
-          dummy.position.set(x, size * 0.32, z);
-          dummy.rotation.set(hash(gx, gz, 11) * 0.6, spin, hash(gx, gz, 12) * 0.6);
-          dummy.scale.set(size, size * 0.7, size * 1.1);
-          dummy.updateMatrix();
-          rocks.matrices.push(dummy.matrix.clone());
-        } else if (roll < 0.24) {
-          const size = unit * (0.04 + hash(gx, gz, 13) * 0.08);
-          dummy.position.set(x, size * 0.3, z);
-          dummy.rotation.set(0, spin, 0);
-          dummy.scale.set(size, size * 0.6, size);
-          dummy.updateMatrix();
-          pebbles.matrices.push(dummy.matrix.clone());
-        } else if (roll < 0.32) {
-          const size = unit * (0.2 + hash(gx, gz, 14) * 0.25);
-          dummy.position.set(x, size * 0.4, z);
-          dummy.rotation.set(0, spin, 0);
-          dummy.scale.set(size, size * 0.8, size);
-          dummy.updateMatrix();
-          brush.matrices.push(dummy.matrix.clone());
-        } else if (roll > 0.9975) {
-          // A rare oasis: one water hole ringed by reeds, palms and green bushes.
-          const span2 = unit * (1.8 + hash(gx, gz, 30) * 2.6);
-          dummy.position.set(x, unit * 0.003, z);
-          dummy.rotation.set(-Math.PI / 2, 0, spin);
-          dummy.scale.set(span2, span2 * (0.7 + hash(gx, gz, 31) * 0.5), 1);
-          dummy.updateMatrix();
-          ponds.matrices.push(dummy.matrix.clone());
-          const shore = 10;
-          for (let r = 0; r < shore; r++) {
-            const angle = (r / shore) * Math.PI * 2 + spin;
-            const ring = span2 * (0.9 + hash(gx, gz + r, 32) * 0.25);
-            const tall = unit * (0.2 + hash(gx + r, gz, 33) * 0.35);
-            dummy.position.set(
-              x + Math.cos(angle) * ring,
-              tall / 2,
-              z + Math.sin(angle) * ring * 0.85,
-            );
-            dummy.rotation.set(0, angle, hash(gx + r, gz, 34) * 0.2 - 0.1);
-            dummy.scale.set(unit * 0.05, tall, unit * 0.05);
-            dummy.updateMatrix();
-            reeds.matrices.push(dummy.matrix.clone());
-          }
-
-          // Palms leaning over the water.
-          const palmCount = 2 + Math.floor(hash(gx, gz, 40) * 1.5);
-          for (let p = 0; p < palmCount; p++) {
-            const angle = (p / palmCount) * Math.PI * 2 + spin * 1.3;
-            const ring = span2 * (1.25 + hash(gx + p, gz, 41) * 0.5);
-            const px = x + Math.cos(angle) * ring;
-            const pz = z + Math.sin(angle) * ring;
-            const height = unit * (1.6 + hash(gx, gz + p, 42) * 1.3);
-            const lean = 0.1 + hash(gx + p, gz + p, 43) * 0.16;
-            dummy.position.set(px, height / 2, pz);
-            dummy.rotation.set(0, angle, -lean);
-            dummy.scale.set(unit * 0.11, height, unit * 0.11);
-            dummy.updateMatrix();
-            palms.matrices.push(dummy.matrix.clone());
-            const topY = height * 0.98;
-            const topX = px + Math.sin(lean) * height * 0.5 * Math.cos(angle + Math.PI / 2);
-            const fronds = 6;
-            for (let f = 0; f < fronds; f++) {
-              const fa = (f / fronds) * Math.PI * 2 + angle;
-              const reach = unit * (0.5 + hash(gx + f, gz + p, 44) * 0.28);
-              dummy.position.set(
-                topX + Math.cos(fa) * reach * 0.55,
-                topY - unit * 0.06,
-                pz + Math.sin(fa) * reach * 0.55,
-              );
-              dummy.rotation.set(0.34, -fa, 0);
-              dummy.rotation.order = "YXZ";
-              dummy.scale.set(reach, unit * 0.035, unit * 0.16);
-              dummy.updateMatrix();
-              fronds3.matrices.push(dummy.matrix.clone());
-            }
-          }
-
-          // Green bushes crowding the damp ground.
-          const bushCount = 3 + Math.floor(hash(gx, gz, 45) * 2.5);
-          for (let b = 0; b < bushCount; b++) {
-            const angle = hash(gx + b, gz - b, 46) * Math.PI * 2;
-            const ring = span2 * (1.0 + hash(gx - b, gz + b, 47) * 0.9);
-            const size = unit * (0.24 + hash(gx + b, gz + b, 48) * 0.3);
-            dummy.position.set(
-              x + Math.cos(angle) * ring,
-              size * 0.45,
-              z + Math.sin(angle) * ring,
-            );
-            dummy.rotation.set(0, angle, 0);
-            dummy.scale.set(size, size * 0.85, size);
-            dummy.updateMatrix();
-            oasisBush.matrices.push(dummy.matrix.clone());
-          }
-        }
-      }
-    }
-    return {
-      cactus,
-      arms,
-      spikes,
-      blossoms,
-      rocks,
-      pebbles,
-      brush,
-      ponds,
-      reeds,
-      palms,
-      fronds3,
-      oasisBush,
-    };
-
-  }, [center, radius, step, unit]);
-
-
-  const cactusRef = useRef<THREE.InstancedMesh>(null);
-  const armsRef = useRef<THREE.InstancedMesh>(null);
-  const spikeRef = useRef<THREE.InstancedMesh>(null);
-  const blossomRef = useRef<THREE.InstancedMesh>(null);
-  const rockRef = useRef<THREE.InstancedMesh>(null);
-  const pebbleRef = useRef<THREE.InstancedMesh>(null);
-  const brushRef = useRef<THREE.InstancedMesh>(null);
-  const pondRef = useRef<THREE.InstancedMesh>(null);
-  const reedRef = useRef<THREE.InstancedMesh>(null);
-  const palmRef = useRef<THREE.InstancedMesh>(null);
-  const frondRef = useRef<THREE.InstancedMesh>(null);
-  const oasisBushRef = useRef<THREE.InstancedMesh>(null);
-
-  useEffect(() => {
-    const apply = (mesh: THREE.InstancedMesh | null, scatter: Scatter) => {
-      if (!mesh) return;
-      const count = Math.min(scatter.matrices.length, mesh.instanceMatrix.count);
-      for (let i = 0; i < count; i++) mesh.setMatrixAt(i, scatter.matrices[i]!);
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-    };
-    apply(cactusRef.current, patch.cactus);
-    apply(armsRef.current, patch.arms);
-    apply(spikeRef.current, patch.spikes);
-    apply(blossomRef.current, patch.blossoms);
-    apply(rockRef.current, patch.rocks);
-    apply(pebbleRef.current, patch.pebbles);
-    apply(brushRef.current, patch.brush);
-    apply(pondRef.current, patch.ponds);
-    apply(reedRef.current, patch.reeds);
-    apply(palmRef.current, patch.palms);
-    apply(frondRef.current, patch.fronds3);
-    apply(oasisBushRef.current, patch.oasisBush);
-  }, [patch]);
 
 
   if (!active) return null;

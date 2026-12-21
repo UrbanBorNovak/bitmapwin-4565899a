@@ -5823,7 +5823,7 @@ function BitmapWorld3DInner({
           </ClassSkillBar>
         ) : null}
 
-        <GraphicsDebug />
+        <GraphicsDebug place={`${readout.height}.bitmap`} />
 
         {hover ? (
           <div

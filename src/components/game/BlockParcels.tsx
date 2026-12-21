@@ -38,6 +38,26 @@ export const parcelStrides = (size: number) => parcelFootprint(size) / STRIDE;
 /** Valid child-parcel inscriptions are solid Bitcoin orange; unclaimed transactions are clear glass. */
 const VALID_COLOR = new THREE.Color("#f7931a");
 const GLASS_COLOR = new THREE.Color("#cfe8f0");
+/**
+ * A unit box without its underside: slabs are sunk into the ground, so the
+ * bottom is never seen. Shared by every slab instead of one geometry each.
+ */
+const SLAB_GEOMETRY = (() => {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const index = Array.from(box.index!.array);
+  // BoxGeometry faces run +x, -x, +y, -y, +z, -z with six indices each.
+  index.splice(18, 6);
+  box.setIndex(index);
+  box.clearGroups();
+  return box;
+})();
+/**
+ * Unclaimed parcels are thousands of see-through slabs covering the ground
+ * under the visitor: a plain lit material, because a clear-coated physical one
+ * was the most expensive thing on screen.
+ */
+const GLASS_MATERIAL = new THREE.MeshLambertMaterial({ color: GLASS_COLOR, transparent: true, opacity: 0.22, depthWrite: false });
+const SOLID_MATERIAL = new THREE.MeshLambertMaterial({ color: VALID_COLOR });
 const noRaycast = () => {};
 const dummy = new THREE.Object3D();
 const MAX_CACHE = 16;
@@ -128,6 +148,18 @@ const ParcelSlab = memo(function ParcelSlab({ height }: { height: number }) {
     grow.current = 0;
   }, [packed, inside, cx, cz, validSet, terrain, solidCount, glassCount]);
 
+  // The slab shape and materials are shared, so only each slab's own instance
+  // buffers are released when it leaves.
+  const shown = Boolean(packed) && inside.length > 0;
+  useEffect(() => {
+    const s = solid.current;
+    const g = glass.current;
+    return () => {
+      s?.dispose();
+      g?.dispose();
+    };
+  }, [shown, solidCount, glassCount]);
+
   // Rise out of the ground instead of popping in.
   useFrame((_, raw) => {
     const g = group.current;
@@ -144,7 +176,8 @@ const ParcelSlab = memo(function ParcelSlab({ height }: { height: number }) {
         <instancedMesh
           key={`s${solidCount}`}
           ref={solid}
-          args={[undefined, undefined, solidCount]}
+          args={[SLAB_GEOMETRY, SOLID_MATERIAL, solidCount]}
+          dispose={null}
           onClick={(e) => {
             e.stopPropagation();
             const p = e.instanceId !== undefined ? solidList[e.instanceId] : undefined;
@@ -152,25 +185,10 @@ const ParcelSlab = memo(function ParcelSlab({ height }: { height: number }) {
           }}
           onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
           onPointerOut={() => { document.body.style.cursor = ""; }}
-        >
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color={VALID_COLOR} roughness={0.6} metalness={0.1} />
-        </instancedMesh>
+        />
       ) : null}
       {glassCount > 0 ? (
-        <instancedMesh key={`g${glassCount}`} ref={glass} args={[undefined, undefined, glassCount]} raycast={noRaycast} renderOrder={4}>
-          <boxGeometry args={[1, 1, 1]} />
-          <meshPhysicalMaterial
-            color={GLASS_COLOR}
-            transparent
-            opacity={0.22}
-            roughness={0.08}
-            metalness={0.1}
-            clearcoat={1}
-            clearcoatRoughness={0.05}
-            depthWrite={false}
-          />
-        </instancedMesh>
+        <instancedMesh key={`g${glassCount}`} ref={glass} args={[SLAB_GEOMETRY, GLASS_MATERIAL, glassCount]} dispose={null} raycast={noRaycast} renderOrder={4} />
       ) : null}
       {picked !== null && packed ? (() => {
         const p = inside.find((q) => q.index === picked);

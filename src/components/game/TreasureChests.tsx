@@ -33,6 +33,9 @@ const WOOD = "#4a3524";
 const IRON = "#191b20";
 const GOLD = "#c9a84c";
 
+/** Avatar heights from the camera within which a chest is drawn. */
+const CHEST_SIGHT = 45;
+
 function hash(x: number, z: number, salt: number) {
   const n = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453;
   return n - Math.floor(n);
@@ -112,7 +115,16 @@ function Chest({
   const h = unit * 0.26;
   const d = unit * 0.3;
 
+  const root = useRef<THREE.Group>(null);
   useFrame((state) => {
+    // A chest is a palm-sized box: past a few BITMAPs it is under a pixel, so it is not drawn.
+    const body = root.current;
+    if (body) {
+      const dx = state.camera.position.x - chest.x;
+      const dz = state.camera.position.z - chest.z;
+      body.visible = dx * dx + dz * dz < CHEST_SIGHT * unit * (CHEST_SIGHT * unit);
+      if (!body.visible) return;
+    }
     const t = state.clock.elapsedTime;
     if (lid.current) {
       const target = chest.opened ? -1.9 : 0;
@@ -126,7 +138,7 @@ function Chest({
   });
 
   return (
-    <group position={[chest.x, groundY(chest.x, chest.z), chest.z]}>
+    <group ref={root} position={[chest.x, groundY(chest.x, chest.z), chest.z]}>
       {/* body */}
       <mesh position={[0, h * 0.5, 0]}>
         <boxGeometry args={[w, h, d]} />

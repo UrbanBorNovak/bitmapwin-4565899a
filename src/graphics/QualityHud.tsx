@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Gauge, SignalHigh, SignalLow, SignalMedium, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuality } from "./QualityContext";
 import { UI_SCALES, loadUiScale, saveUiScale } from "./ui-scale";
+import { setSpeedReadout, speedReadoutOn, subscribeSpeedReadout } from "./speed-readout";
 import {
   QUALITY_PROMPT_KEY,
   isLimitedHardware,
@@ -24,6 +25,7 @@ export function QualityHud({ touch = false }: { touch?: boolean }) {
   const [advanced, setAdvanced] = useState(false);
   const [suggestLow, setSuggestLow] = useState(false);
   const [uiScale, setUiScale] = useState(1);
+  const speedReadout = useSyncExternalStore(subscribeSpeedReadout, speedReadoutOn, () => false);
   useEffect(() => setUiScale(loadUiScale()), []);
   useEffect(() => {
     if (!localStorage.getItem(QUALITY_PROMPT_KEY) && stored.mode === "auto" && isLimitedHardware())
@@ -92,6 +94,9 @@ export function QualityHud({ touch = false }: { touch?: boolean }) {
                   {Math.round(s * 100)}%
                 </button>
               ))}
+            </div>
+            <div className="mt-2 border border-border px-2">
+              <Toggle label="SHOW SPEED (FPS)" value={speedReadout} onChange={setSpeedReadout} />
             </div>
             <Button
               variant="ghost"

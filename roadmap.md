@@ -339,7 +339,9 @@
 - [x] Selected-BITMAP marker is walking-sized on the real ground (it was a screen-filling black arrow); the selected panel is compact and takes the objectives slot.
 - [x] Inscribed builds are drawn from afar: the nearest six within about 130 BITMAPs, each as one piece. Looked at the build on 367613 from ten BITMAPs away in the sandbox browser; from 60 BITMAPs away it was too small to make out there.
 - [x] The glass wall round the world no longer makes the whole scene draw twice, and the wall and skyline towers load only near an edge; a finished build is four pieces at most instead of 28. Drawing passes on 367613 fell 190 → 116 in the sandbox browser.
-- [ ] Not measured on a real phone or laptop (open the Oasis with ?debug=1 for the frame readout). Treasure chests are the next candidate if it still lags.
+- [x] Speed readout on the device: switch "Show speed (FPS)" in the graphics panel (or add ?debug=1 to the address) for frames per second, slowest moments and drawing passes over the last ten seconds, with a Copy button. Tried at desktop and phone size in the sandbox browser.
+- [x] The see-through parcel slabs under the visitor (about 20,000 of them) use a plain material instead of a clear-coated one and lose their hidden underside; leftover scenery calculations that drew nothing are gone; gold, chests and nodes now follow the visitor even when frames are slow; chests are drawn only when close.
+- [ ] Not measured on a real phone or laptop: waits on the owner's copied speed results. Next candidates if it still lags: parcel slabs on neighbouring BITMAPs, then gold glints and chests.
 
 ## Oasis on phones
 - [x] Nothing overlaps on a phone any more: actions sit in one row of eight (the pads already jump), bigger shortcut and journal buttons, the selected-BITMAP panel fits with all three buttons, and the satellite pod notice no longer hides behind the character card. Looked at it at phone size in the sandbox browser, with and without a BITMAP selected.

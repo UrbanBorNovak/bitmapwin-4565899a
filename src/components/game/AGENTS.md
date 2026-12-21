@@ -4,3 +4,5 @@
 - 3D worlds/rooms use three.js with the `3d-game` skill; read it before any rendering or performance change. Why: flicker and lag have non-obvious causes.
 - Finished Forge surfaces are merged per material (mergeSurfaceMeshes); ForgeFar draws the nearest forge-far.ts builds as one mesh each, hidden while ForgeNearby shows that BITMAP. Why: a build seen from afar must cost one draw and never double up.
 - No transmission materials in the Oasis; WorldBoundary mounts wall and skyline only near an edge. Why: transmission re-renders the whole opaque scene every frame.
+- Parcel slabs share one bottomless box and plain Lambert materials (dispose={null}, instance buffers freed by hand). Why: ~20k transparent slabs cover the ground, so a physical/clear-coat shader there dominates the frame.
+- The speed readout (src/graphics GraphicsDebug + perf-report.ts) reads draw counts right after the world render and is the way to get real-device numbers; the sandbox has no GPU. Why: later small passes reset the counters, and sandbox FPS is meaningless.
