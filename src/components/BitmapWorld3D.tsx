@@ -4581,7 +4581,7 @@ function BitmapWorld3DInner({
                 ) : (
                   <Link
                     to="/character"
-                    className="mt-0.5 block w-fit border border-border px-1 text-[9px] tracking-[0.18em] text-muted-foreground hover:border-bitcoin hover:text-bitcoin"
+                    className="mmo-create mt-0.5 block w-fit border border-border px-1 text-[9px] tracking-[0.18em] text-muted-foreground hover:border-bitcoin hover:text-bitcoin"
                   >
                     [ CREATE YOUR CHARACTER ]
                   </Link>
@@ -5213,7 +5213,7 @@ function BitmapWorld3DInner({
         {exploring && djSet.live ? (
           <div
             data-no-translate
-            className="hud-panel absolute left-1/2 top-16 z-40 -translate-x-1/2 px-3 py-1.5 font-mono text-[10px] text-bitcoin"
+            className="hud-panel mmo-broadcast absolute left-1/2 top-16 z-40 -translate-x-1/2 px-3 py-1.5 font-mono text-[10px] text-bitcoin"
           >
             PEPE AND THE BITMAPPERS · LIVE AT 0.BITMAP ·{" "}
             {Math.max(0, Math.round((djSet.endsAt - Date.now()) / 60_000))}M LEFT

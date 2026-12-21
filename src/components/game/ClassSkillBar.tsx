@@ -104,6 +104,7 @@ export function ClassSkillBar({ docked = false, children }: { docked?: boolean; 
             <Button
               variant="ghost"
               key={s.code}
+              data-skill={s.code}
               type="button"
               title={`${s.name} (${s.key})`}
               aria-label={`${s.name} (${s.key})`}
@@ -127,7 +128,7 @@ export function ClassSkillBar({ docked = false, children }: { docked?: boolean; 
                   </span>
                 </>
               ) : null}
-              <span className="absolute left-0.5 top-0 text-[7px] text-signal">{s.key}</span>
+              <span className="mmo-key absolute left-0.5 top-0 text-[7px] text-signal">{s.key}</span>
               <span className="absolute inset-x-0 bottom-0 truncate px-0.5 text-center text-[6px] uppercase text-muted-foreground">
                 {s.name}
               </span>

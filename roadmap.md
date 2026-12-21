@@ -341,6 +341,10 @@
 - [x] The glass wall round the world no longer makes the whole scene draw twice, and the wall and skyline towers load only near an edge; a finished build is four pieces at most instead of 28. Drawing passes on 367613 fell 190 → 116 in the sandbox browser.
 - [ ] Not measured on a real phone or laptop (open the Oasis with ?debug=1 for the frame readout). Treasure chests are the next candidate if it still lags.
 
+## Oasis on phones
+- [x] Nothing overlaps on a phone any more: actions sit in one row of eight (the pads already jump), bigger shortcut and journal buttons, the selected-BITMAP panel fits with all three buttons, and the satellite pod notice no longer hides behind the character card. Looked at it at phone size in the sandbox browser, with and without a BITMAP selected.
+- [ ] The live-show banner now sits under the journal on phones but no show was live to look at it; not tried on a real phone.
+
 ## Front-page preview shaped as Slovenia
 - [x] The land in the front-page preview is cut to Slovenia's real border, shown north-up and gently rocking; builds, Guardians and trees stand inside it. Looked at it at desktop and phone sizes in the sandbox browser.
 
