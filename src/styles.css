@@ -2218,6 +2218,9 @@
 .oasis-mmo .mmo-voxel:has(> button:first-child) { left: auto; right: 12px; bottom: 12px; transform: none; }
 .oasis-mmo .mmo-quest-launch:has(.mmo-journal) { z-index: 98; }
 .oasis-mmo:has(.mmo-journal) .mmo-objectives { visibility: hidden; }
+/* A selected BITMAP takes the objectives slot, so the two never stack over each other. */
+.oasis-mmo:has(.mmo-selected) .mmo-objectives { visibility: hidden; }
+.oasis-mmo .mmo-selected { top: 112px; max-height: calc(100% - 252px); }
 .oasis-mmo [aria-label="Land builder"] { top: 180px; max-width: calc(100% - 560px); flex-wrap: wrap; }
 .oasis-mmo .oasis-page-tools { gap: 4px; padding: 4px 0; }
 .oasis-mmo .oasis-page-tools .hud-panel { height: 32px; }
@@ -2242,6 +2245,7 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
   .mmo-character .hud-live { font-size: 8px; }
   .mmo-character .mmo-vitals { font-size: 8px; }
   .mmo-objectives { top: 174px; width: 160px; }
+  .oasis-mmo .mmo-selected { top: 174px; max-height: calc(100% - 330px); }
   .mmo-objective-item { font-size: 9px; padding: 8px; }
   .mmo-target { top: 174px; left: 12px; transform: none; width: 180px; }
   .mmo-skills { gap: 3px; flex-wrap: wrap; width: 100%; }

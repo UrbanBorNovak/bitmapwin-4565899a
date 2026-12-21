@@ -5,14 +5,20 @@ import type { Group } from "three";
 import { CITIZENS, citizenAt, type Citizen } from "@/lib/agent-colony";
 import { groundY } from "@/lib/world-terrain";
 
+const NEAR = 14;
+
 function Walker({ c, unit }: { c: Citizen; unit: number }) {
   const g = useRef<Group>(null);
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
   const s = unit * 1.3;
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const t = Date.now() / 1000;
     const st = citizenAt(c, t);
+    // A citizen is a stride tall: far ones are smaller than a pixel, so they are not drawn.
+    const near = Math.hypot(camera.position.x - st.x, camera.position.z - st.z) < NEAR;
+    if (g.current) g.current.visible = near;
+    if (!near) return;
     if (g.current) { g.current.position.set(st.x, groundY(st.x, st.z), st.z); g.current.rotation.y = st.yaw; }
     const swing = st.moving ? Math.sin(t * 9) * 0.6 : 0;
     if (legL.current) legL.current.rotation.x = swing;

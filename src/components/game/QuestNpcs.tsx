@@ -2,13 +2,21 @@
  * Biternam characters standing at their landmarks: a small voxel figure on
  * a glowing ring, bobbing; the ring brightens while you are close enough to talk.
  */
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
 import { CREW_PIXEL_AVATAR, QUESTS, QUEST_NPCS, itemSpot, npcSpot, pendingItems, useQuestState, type QuestItem, type QuestNpc } from "@/lib/biternam-quests";
 import { ToonPixelRig } from "@/components/toon/ToonPixelRig";
 import { groundY } from "@/lib/world-terrain";
 import { INTERIOR_DOORS, doorSpot } from "@/lib/biternam-doors";
+import { NearbyScene } from "./NearbyScene";
+
+/** Figures are a stride or two tall: past this they are smaller than a pixel, so they are not mounted. */
+const NEAR = 14;
+
+function Near({ spot, children }: { spot: { x: number; z: number } | null; children: ReactNode }) {
+  return spot ? <NearbyScene x={spot.x} z={spot.z} radius={NEAR}>{children}</NearbyScene> : null;
+}
 
 /** A glowing retro doorway beside each landmark that has a Biternam interior. */
 function Door({ id, unit }: { id: string; unit: number }) {
@@ -153,9 +161,9 @@ export function QuestNpcs({ unit }: { unit: number }) {
   const { nearId, progress } = useQuestState();
   return (
     <>
-      {ACTIVE_NPCS.map((n) => <Npc key={n.id} npc={n} unit={unit} active={nearId === n.id} />)}
-      {Object.keys(INTERIOR_DOORS).map((id) => <Door key={id} id={id} unit={unit} />)}
-      {pendingItems(progress).map((it) => <Item key={it.id} item={it} unit={unit} />)}
+      {ACTIVE_NPCS.map((n) => <Near key={n.id} spot={npcSpot(n)}><Npc npc={n} unit={unit} active={nearId === n.id} /></Near>)}
+      {Object.keys(INTERIOR_DOORS).map((id) => <Near key={id} spot={doorSpot(id)}><Door id={id} unit={unit} /></Near>)}
+      {pendingItems(progress).map((it) => <Near key={it.id} spot={itemSpot(it)}><Item item={it} unit={unit} /></Near>)}
     </>
   );
 }

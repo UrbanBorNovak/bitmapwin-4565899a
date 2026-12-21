@@ -148,9 +148,6 @@ import { BitField } from "@/components/game/BitField";
 import { Landmarks } from "@/components/game/Landmarks";
 import { MilicaMemorial } from "@/components/game/MilicaMemorial";
 import { CastleDistrict } from "@/components/game/CastleDistrict";
-import { MarioBros } from "@/components/game/MarioBros";
-import { IronWalkers } from "@/components/game/IronWalkers";
-import { EpicBossMonsters } from "@/components/game/EpicBossMonsters";
 import { solidBlocked } from "@/lib/world-solids";
 
 import { useBits } from "@/lib/world-bits";
@@ -1098,6 +1095,8 @@ const SelectedBlock = memo(function SelectedBlock({
 // plot you walk across. Geometry is shared across visitors — a crowd costs no
 // extra GPU buffers.
 const AVATAR_U = 0.01;
+/** The selected-BITMAP marker on foot: the overview marker shrunk to about four avatars tall. */
+const MARKER_WALK_SCALE = 0.14;
 const avatarGeometry = {
   ring: new THREE.RingGeometry(AVATAR_U * 0.42, AVATAR_U * 0.5, 16),
   boot: new THREE.BoxGeometry(AVATAR_U * 0.16, AVATAR_U * 0.07, AVATAR_U * 0.2),
@@ -3145,59 +3144,56 @@ const WorldScene = memo(function WorldScene({
           scale={[28, 4, 1]}
         />
       </SafeEnvironment> : null}
-      <PerfGovernor pose={pose} active={cameraMode !== "map"} />
-      <AdaptiveClipping walking={cameraMode !== "map"} />
-      {streamStage >= 1 ? <Suspense fallback={null}><SkyBodies bitcoin={colors.bitcoin} /></Suspense> : null}
-      {cameraMode !== "map" && quality.effects !== "off" ? <WorldWeather /> : null}
+      <group name="PerfGovernor"><PerfGovernor pose={pose} active={cameraMode !== "map"} /></group>
+      <group name="AdaptiveClipping"><AdaptiveClipping walking={cameraMode !== "map"} /></group>
+      {streamStage >= 1 ? <Suspense fallback={null}><group name="SkyBodies"><SkyBodies bitcoin={colors.bitcoin} /></group></Suspense> : null}
+      {cameraMode !== "map" && quality.effects !== "off" ? <group name="WorldWeather"><WorldWeather /></group> : null}
       {/* Flat map planes skip depth testing, so in 3D they would slice through
           the avatar; the walkable terrain mesh covers the ground there. */}
-      {cameraMode === "map" ? <LandSurface colors={colors} tipHeight={tipHeight} mapView /> : null}
-      <WorldDepthLayers mapView={cameraMode === "map"} />
+      {cameraMode === "map" ? <group name="LandSurface"><LandSurface colors={colors} tipHeight={tipHeight} mapView /></group> : null}
+      <group name="WorldDepthLayers"><WorldDepthLayers mapView={cameraMode === "map"} /></group>
       {/* SPACE + TIME — recorded history replayed as light over the same land. */}
-      {spaceTime ? <SpaceTimeWorld track={spaceTime} /> : null}
-      <WorldBoundary colors={colors} />
+      {spaceTime ? <group name="SpaceTimeWorld"><SpaceTimeWorld track={spaceTime} /></group> : null}
+      <group name="WorldBoundary"><WorldBoundary colors={colors} /></group>
       {/* Permanent structures — the inscribed buildings and the inscribed
           hills and mountains. They stand in the same fixed spots in every
           view, so the overview map shows the same world you walk in. */}
-      <Landmarks boost={cameraMode === "map" ? 8 : 1} />
+      <group name="Landmarks"><Landmarks boost={cameraMode === "map" ? 8 : 1} /></group>
       {/* The real country: its border, towns, peaks and sights. */}
-      <SloveniaBorder boost={cameraMode === "map" ? 6 : 1} />
-      <SloveniaPlaces boost={cameraMode === "map" ? 8 : 1} />
-      {cameraMode === "map" ? null : <MilicaMemorial />}
+      <group name="SloveniaBorder"><SloveniaBorder boost={cameraMode === "map" ? 6 : 1} /></group>
+      <group name="SloveniaPlaces"><SloveniaPlaces boost={cameraMode === "map" ? 8 : 1} /></group>
+      {cameraMode === "map" ? null : <group name="MilicaMemorial"><MilicaMemorial /></group>}
       {streamStage >= 2 ? <Suspense fallback={null}>
-      <QuestNpcs unit={AVATAR_U} />
-      <ColonyCitizens unit={AVATAR_U} />
-      <GuardianAgentsOasis unit={AVATAR_U} />
+      <group name="QuestNpcs"><QuestNpcs unit={AVATAR_U} /></group>
+      <group name="ColonyCitizens"><ColonyCitizens unit={AVATAR_U} /></group>
+      <group name="GuardianAgentsOasis"><GuardianAgentsOasis unit={AVATAR_U} /></group>
       </Suspense> : null}
-      {streamStage >= 1 ? <TerrainModels overview={cameraMode === "map"} /> : null}
-      <LandSkins pose={pose} focus={selectedHeight} />
+      {streamStage >= 1 ? <group name="TerrainModels"><TerrainModels overview={cameraMode === "map"} /></group> : null}
+      <group name="LandSkins"><LandSkins pose={pose} focus={selectedHeight} /></group>
       {cameraMode !== "map" ? (
         <>
-          <ChunkStreamer pose={pose} />
-          <TerrainField pose={pose} />
+          <group name="ChunkStreamer"><ChunkStreamer pose={pose} /></group>
+          <group name="TerrainField"><TerrainField pose={pose} /></group>
           {streamStage >= 2 ? <Suspense fallback={null}>
-          <DesertLife unit={AVATAR_U} colors={colors} pose={pose} active />
-          <SeaMasses unit={AVATAR_U} pose={pose} />
-          <RiverWaters unit={AVATAR_U} pose={pose} />
-          <Whales unit={AVATAR_U} pose={pose} />
-          <SeaShips unit={AVATAR_U} pose={pose} />
-          <SeaLife unit={AVATAR_U} pose={pose} />
-          <TerritoryGuardians unit={AVATAR_U} pose={pose} />
-          <ShadowArchways unit={AVATAR_U} pose={pose} />
-          <AirdropBeacon unit={AVATAR_U} pose={pose} block={tipHeight} />
+          <group name="DesertLife"><DesertLife unit={AVATAR_U} colors={colors} pose={pose} active /></group>
+          <group name="SeaMasses"><SeaMasses unit={AVATAR_U} pose={pose} /></group>
+          <group name="RiverWaters"><RiverWaters unit={AVATAR_U} pose={pose} /></group>
+          <group name="Whales"><Whales unit={AVATAR_U} pose={pose} /></group>
+          <group name="SeaShips"><SeaShips unit={AVATAR_U} pose={pose} /></group>
+          <group name="SeaLife"><SeaLife unit={AVATAR_U} pose={pose} /></group>
+          <group name="TerritoryGuardians"><TerritoryGuardians unit={AVATAR_U} pose={pose} /></group>
+          <group name="ShadowArchways"><ShadowArchways unit={AVATAR_U} pose={pose} /></group>
+          <group name="AirdropBeacon"><AirdropBeacon unit={AVATAR_U} pose={pose} block={tipHeight} /></group>
 
-          <OnChainFlows unit={AVATAR_U} pose={pose} />
-          <BitField unit={AVATAR_U} pose={pose} />
-          <CastleDistrict />
-          <MarioBros unit={AVATAR_U} pose={pose} />
-          <IronWalkers unit={AVATAR_U} pose={pose} />
-          <EpicBossMonsters unit={AVATAR_U} />
-          <FlyCreatures unit={AVATAR_U} pose={pose} onSighted={onSighted} />
-          <MysteryBoxes unit={AVATAR_U} pose={pose} onPrize={onPrize} />
+          <group name="OnChainFlows"><OnChainFlows unit={AVATAR_U} pose={pose} /></group>
+          <group name="BitField"><BitField unit={AVATAR_U} pose={pose} /></group>
+          <group name="CastleDistrict"><CastleDistrict /></group>
+          <group name="FlyCreatures"><FlyCreatures unit={AVATAR_U} pose={pose} onSighted={onSighted} /></group>
+          <group name="MysteryBoxes"><MysteryBoxes unit={AVATAR_U} pose={pose} onPrize={onPrize} /></group>
 
 
 
-          <Punks unit={AVATAR_U} pose={pose} />
+          <group name="Punks"><Punks unit={AVATAR_U} pose={pose} /></group>
           <TrapField
             unit={AVATAR_U}
             pose={pose}
@@ -3205,14 +3201,14 @@ const WorldScene = memo(function WorldScene({
             bitcoin={colors.bitcoin}
             onSnared={onBite}
           />
-          <DjEvent unit={AVATAR_U} pose={pose} bitcoin={colors.bitcoin} />
+          <group name="DjEvent"><DjEvent unit={AVATAR_U} pose={pose} bitcoin={colors.bitcoin} /></group>
 
-          <BitmapMineCrew unit={AVATAR_U} pose={pose} heights={ownedHeights} />
+          <group name="BitmapMineCrew"><BitmapMineCrew unit={AVATAR_U} pose={pose} heights={ownedHeights} /></group>
           </Suspense> : null}
 
-          {quality.effects !== "off" ? <FootTrail unit={AVATAR_U} pose={pose} sand={colors.bitcoin} /> : null}
-          {quality.effects !== "off" ? <WorldAtmosphere pose={pose} bitcoin={colors.bitcoin} /> : null}
-          {quality.effects === "full" ? <MysteryMist unit={AVATAR_U} pose={pose} color={colors.foreground} /> : null}
+          {quality.effects !== "off" ? <group name="FootTrail"><FootTrail unit={AVATAR_U} pose={pose} sand={colors.bitcoin} /></group> : null}
+          {quality.effects !== "off" ? <group name="WorldAtmosphere"><WorldAtmosphere pose={pose} bitcoin={colors.bitcoin} /></group> : null}
+          {quality.effects === "full" ? <group name="MysteryMist"><MysteryMist unit={AVATAR_U} pose={pose} color={colors.foreground} /></group> : null}
           {quality.effects !== "off" ? <VehicleDamageFx
             pose={pose}
             explosion={vehicleExplosion}
@@ -3220,14 +3216,14 @@ const WorldScene = memo(function WorldScene({
             color={colors.bitcoin}
           /> : null}
           {streamStage >= 3 ? <Suspense fallback={null}>
-          <DropshipLayer pose={pose} surface={traversalSurfaceY} />
-          <ShardRaidLayer pose={pose} surface={traversalSurfaceY} />
-          <ForgeNearby pose={pose} surface={traversalSurfaceY} />
-          <InscribedWorldNearby pose={pose} />
-          <BuilderJumbotron pose={pose} surface={traversalSurfaceY} />
+          <group name="DropshipLayer"><DropshipLayer pose={pose} surface={traversalSurfaceY} /></group>
+          <group name="ShardRaidLayer"><ShardRaidLayer pose={pose} surface={traversalSurfaceY} /></group>
+          <group name="ForgeNearby"><ForgeNearby pose={pose} surface={traversalSurfaceY} /></group>
+          <group name="InscribedWorldNearby"><InscribedWorldNearby pose={pose} /></group>
+          <group name="BuilderJumbotron"><BuilderJumbotron pose={pose} surface={traversalSurfaceY} /></group>
           </Suspense> : null}
-          <Companions unit={AVATAR_U} pose={pose} />
-          {self.hp <= 0 ? <GhostShade unit={AVATAR_U} pose={pose} /> : null}
+          <group name="Companions"><Companions unit={AVATAR_U} pose={pose} /></group>
+          {self.hp <= 0 ? <group name="GhostShade"><GhostShade unit={AVATAR_U} pose={pose} /></group> : null}
         </>
       ) : null}
 
@@ -3236,7 +3232,7 @@ const WorldScene = memo(function WorldScene({
       {/* The district shader is a flat overview layer. In walk mode it can cut
           through displaced terrain and expose large dark rectangles, so the
           real terrain is the only ground surface there. */}
-      {cameraMode === "map" ? <DistrictBlocks tipHeight={tipHeight} colors={colors} /> : null}
+      {cameraMode === "map" ? <group name="DistrictBlocks"><DistrictBlocks tipHeight={tipHeight} colors={colors} /></group> : null}
       {cameraMode === "map" ? (
         <HolderColumns
           owners={owners}
@@ -3245,21 +3241,21 @@ const WorldScene = memo(function WorldScene({
           bitcoin={colors.bitcoin}
         />
       ) : null}
-      <OwnedBitmapGlow heights={ownedHeights} bitcoin={colors.bitcoin} />
+      <group name="OwnedBitmapGlow"><OwnedBitmapGlow heights={ownedHeights} bitcoin={colors.bitcoin} /></group>
       <OwnedBitmapBeacons
         heights={ownedHeights}
         bitcoin={colors.bitcoin}
         mapView={cameraMode === "map"}
       />
-      {streamStage >= 3 ? <BuiltBitmapBeacons mapView={cameraMode === "map"} /> : null}
-      <OnChainModels models={models} bitcoin={colors.bitcoin} />
+      {streamStage >= 3 ? <group name="BuiltBitmapBeacons"><BuiltBitmapBeacons mapView={cameraMode === "map"} /></group> : null}
+      <group name="OnChainModels"><OnChainModels models={models} bitcoin={colors.bitcoin} /></group>
       <ExtenderStage
         deployments={deployments}
         pose={pose}
         followPlayer={cameraMode !== "map"}
         onRunning={onRunning}
       />
-      <SkillFx pose={pose} />
+      <group name="SkillFx"><SkillFx pose={pose} /></group>
       {cameraMode !== "map" ? <VoxelLayer pose={pose} firstPerson={cameraMode === "first"} armed={weapon !== null} /> : null}
       <ShooterLayer
         active={weapon !== null && cameraMode !== "map" && !(driving && rideGun(ride.id) !== null)}
@@ -3290,19 +3286,29 @@ const WorldScene = memo(function WorldScene({
       {selectedHeight !== null ? (
         <>
           {cameraMode === "map" ? <SelectedBlock height={selectedHeight} bitcoin={colors.bitcoin} /> : null}
+          {/* The overview looks down from far above, so its marker is BITMAP-sized
+              on the flat map; on foot it is a few strides tall on the real ground,
+              or it would fill the whole view from next door. */}
           <DestinationArrow
             position={[
               worldX(selectedHeight % GRID),
-              districtHeight(selectedHeight),
+              cameraMode === "map"
+                ? districtHeight(selectedHeight)
+                : groundY(worldX(selectedHeight % GRID), worldZ(Math.floor(selectedHeight / GRID))),
               worldZ(Math.floor(selectedHeight / GRID)),
             ]}
+            color={colors.bitcoin}
+            size={cameraMode === "map" ? 1 : MARKER_WALK_SCALE}
           />
           <BitmapPixelLabel
             text={`${selectedHeight}.BITMAP`}
             color={colors.bitcoin}
+            size={cameraMode === "map" ? 1 : MARKER_WALK_SCALE}
             position={[
               worldX(selectedHeight % GRID),
-              districtHeight(selectedHeight) + 0.95,
+              cameraMode === "map"
+                ? districtHeight(selectedHeight) + 0.95
+                : groundY(worldX(selectedHeight % GRID), worldZ(Math.floor(selectedHeight / GRID))) + 0.95 * MARKER_WALK_SCALE,
               worldZ(Math.floor(selectedHeight / GRID)),
             ]}
           />
@@ -5840,11 +5846,12 @@ function BitmapWorld3DInner({
           <section
             aria-label={`${selected.height}.bitmap details`}
             data-no-translate
-            className="hud-panel absolute right-3 top-[13rem] z-40 max-h-[calc(100%-5rem)] w-[min(340px,calc(100%-1.5rem))] overflow-y-auto p-4 font-mono"
+            data-testid="selected-bitmap"
+            className="hud-panel mmo-selected absolute right-3 top-[13rem] z-40 max-h-[calc(100%-13.75rem)] w-[min(320px,calc(100%-1.5rem))] overflow-y-auto p-3 font-mono"
           >
             <Button
               aria-label="Close bitmap window"
-              className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+              className="absolute right-1.5 top-1.5 text-muted-foreground hover:text-foreground"
               variant="ghost"
               size="icon"
               onClick={() => setSelected(null)}
@@ -5852,46 +5859,46 @@ function BitmapWorld3DInner({
               <X />
             </Button>
             <div className="hud-telemetry-title">SELECTED BITMAP</div>
-            <h2 className="display mt-2 pr-10 text-2xl">{selected.height}.BITMAP</h2>
-            <dl className="mt-4 grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 border-y border-border py-3 text-[11px]">
-              <dt className="text-muted-foreground">CLUB</dt>
-              <dd>{clubOf(selected.height).label}</dd>
-              <dt className="text-muted-foreground">BLOCK</dt>
-              <dd>{selected.height.toLocaleString("en-US")}</dd>
-              <dt className="text-signal">STATUS</dt>
-              <dd className="truncate">
-                {selected.height > tipHeight
-                  ? "NOT MINED YET"
-                  : selectedIsMine
-                    ? "YOURS"
-                    : (selected.owner ?? "NO DATA YET")}
-              </dd>
-              <dt className="text-signal">MODEL</dt>
-              <dd>
-                {selectedModel
-                  ? "ON-CHAIN GLB VISIBLE"
-                  : window_ && models.isPending
-                    ? "SCANNING…"
-                    : "NO MODEL"}
-              </dd>
-              <dt className="text-signal">SCENE</dt>
-              <dd className="truncate">
-                {selectedScene.isPending
-                  ? "READING CHAIN…"
-                  : selectedScene.data?.status === "ok"
-                    ? `${selectedScene.data.scene.objects.length} OBJECTS · BSS ${selectedScene.data.scene.versionLabel}`
-                    : selectedScene.data?.status === "error"
-                      ? "CANNOT DECODE"
-                      : "NO SCENE"}
-              </dd>
+            <h2 className="display mt-1 pr-10 text-xl">{selected.height}.BITMAP</h2>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {clubOf(selected.height).label} · BLOCK {selected.height.toLocaleString("en-US")}
+            </p>
+            {/* Only facts that exist get a row: an empty land shows no "none" lines. */}
+            <dl className="mt-2 grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-border pt-2 text-[11px] empty:hidden">
+              {selected.height > tipHeight || selectedIsMine || selected.owner ? (
+                <>
+                  <dt className="text-signal">STATUS</dt>
+                  <dd className="truncate">
+                    {selected.height > tipHeight ? "NOT MINED YET" : selectedIsMine ? "YOURS" : selected.owner}
+                  </dd>
+                </>
+              ) : null}
+              {selectedModel || (window_ && models.isPending) ? (
+                <>
+                  <dt className="text-signal">MODEL</dt>
+                  <dd>{selectedModel ? "ON-CHAIN GLB VISIBLE" : "SCANNING…"}</dd>
+                </>
+              ) : null}
+              {selectedScene.isPending || selectedScene.data?.status === "ok" || selectedScene.data?.status === "error" ? (
+                <>
+                  <dt className="text-signal">SCENE</dt>
+                  <dd className="truncate">
+                    {selectedScene.isPending
+                      ? "READING CHAIN…"
+                      : selectedScene.data?.status === "ok"
+                        ? `${selectedScene.data.scene.objects.length} OBJECTS · BSS ${selectedScene.data.scene.versionLabel}`
+                        : "CANNOT DECODE"}
+                  </dd>
+                </>
+              ) : null}
             </dl>
             {selectedIsMine && session ? (
               <BitmapModelPlacement height={selected.height} canEdit compact />
             ) : null}
             {selected.height <= tipHeight ? (
-              <div className="mt-4 grid gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button
-                  className="btn-term w-full"
+                  className="btn-term col-span-2 w-full"
                   onClick={() => navigate({ to: "/extend", search: { height: selected.height } })}
                 >
                   EXTEND THIS LAND <ArrowUpRight />
@@ -5901,7 +5908,7 @@ function BitmapWorld3DInner({
                   variant="ghost"
                   onClick={() => navigate({ to: "/play/match", search: { height: selected.height } })}
                 >
-                  PLAY WITH THIS TERRITORY
+                  PLAY
                 </Button>
                 <Button
                   className="btn-term-ghost w-full"

@@ -21,6 +21,8 @@ function loadArrowTexture(): Promise<THREE.Texture | null> {
         inscriptionContentUrl(ONCHAIN_ENGINE["arrowTexture"]!.id),
         (texture) => {
           texture.colorSpace = THREE.SRGBColorSpace;
+          // Sharp when the marker is small on screen instead of shimmering.
+          texture.anisotropy = 4;
           resolve(texture);
         },
         undefined,
@@ -109,9 +111,12 @@ function fallbackText(text: string, color: string): HTMLCanvasElement | null {
 export const DestinationArrow = memo(function DestinationArrow({
   position,
   color = "#f7931a",
+  size = 1,
 }: {
   position: [number, number, number];
   color?: string;
+  /** 1 is the overview-map size; walking views pass a small fraction. */
+  size?: number;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
@@ -129,7 +134,7 @@ export const DestinationArrow = memo(function DestinationArrow({
   useFrame(({ clock, camera }) => {
     const group = groupRef.current;
     if (!group) return;
-    group.position.y = position[1] + 0.55 + Math.sin(clock.elapsedTime * 2.2) * 0.06;
+    group.position.y = position[1] + (0.55 + Math.sin(clock.elapsedTime * 2.2) * 0.06) * size;
     // Face the camera around the vertical axis only, so the arrow stays upright.
     group.rotation.y = Math.atan2(
       camera.position.x - group.position.x,
@@ -138,16 +143,20 @@ export const DestinationArrow = memo(function DestinationArrow({
   });
 
   return (
-    <group ref={groupRef} position={position} raycast={noRaycast}>
+    <group ref={groupRef} position={position} scale={size} raycast={noRaycast}>
       {texture ? (
         <mesh raycast={noRaycast} renderOrder={29}>
           <planeGeometry args={[0.28, 0.28]} />
+          {/* The inscribed arrow is a black shape: its outline is kept and
+              filled with the marker colour, so it never reads as a hole. */}
           <meshBasicMaterial
-            map={texture}
+            color={color}
+            alphaMap={texture}
             transparent
             depthWrite={false}
             side={THREE.DoubleSide}
             toneMapped={false}
+            onBeforeCompile={alphaFromTexture}
           />
         </mesh>
       ) : (
@@ -159,3 +168,11 @@ export const DestinationArrow = memo(function DestinationArrow({
     </group>
   );
 });
+
+/** Read the alpha map's own alpha channel instead of its green one. */
+function alphaFromTexture(shader: { fragmentShader: string }) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <alphamap_fragment>",
+    "diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).a;",
+  );
+}

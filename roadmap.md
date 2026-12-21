@@ -335,7 +335,9 @@
 
 ## Oasis speed
 - [x] Ore mines and mineral clusters removed from the Oasis; gold seams and Guardian light columns each drawn in one pass (visible objects at the plaza 656 → 404).
-- [ ] Not measured on a real phone or laptop. Treasure chests and the far skyline are the next candidates if it still lags.
+- [x] Mario Bros, Iron Walkers and the boss monsters removed from the world; quest characters, doors and colony citizens are drawn only when close. Drawing passes at block 41,800 fell 340 → 119 in the sandbox browser.
+- [x] Selected-BITMAP marker is walking-sized on the real ground (it was a screen-filling black arrow); the selected panel is compact and takes the objectives slot.
+- [ ] Not measured on a real phone or laptop (open the Oasis with ?debug=1 for the frame readout). Treasure chests and the far skyline are the next candidates if it still lags.
 
 ## Front-page preview shaped as Slovenia
 - [x] The land in the front-page preview is cut to Slovenia's real border, shown north-up and gently rocking; builds, Guardians and trees stand inside it. Looked at it at desktop and phone sizes in the sandbox browser.
