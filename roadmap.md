@@ -346,4 +346,5 @@
 
 ## Front-page preview with real mountains
 - [x] The front-page preview is drawn at the screen's own sharpness with smoothed edges, and its land rises on Slovenia's measured heights (snow on the high Alps); builds, Guardians and trees stand on level ground and the orange tiles stay in the valleys. Looked at it at desktop and phone sizes in the sandbox browser.
-- [ ] Speed of the sharper preview is not measured on a real phone.
+- [x] Lighter on slower phones: less than half the drawing work (176k → 80k triangles on a phone), a calmer 30 frames a second, and sharpness that adapts to the device. In the sandbox's slowed-down phone test it drew about three times faster while staying at full sharpness.
+- [ ] Not run on a real low-end phone: the sandbox has no graphics chip, so real frames per second are unknown.

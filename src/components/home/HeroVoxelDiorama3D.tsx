@@ -14,6 +14,8 @@ import { allGuardiansQuery } from "@/lib/bitmon-queries";
 import { adventDay, adventVoxels, BUILD_PLOTS, GUARDIAN_PLOTS, LAND_PITCHES, onHeroLand } from "@/lib/advent-voxels";
 import { SLOVENIA_DEPTH, SLOVENIA_OUTLINE } from "@/lib/slovenia-outline";
 import { heroRise } from "@/lib/hero-land";
+import { HERO_MAX_STEPS, heroDpr, heroPreviewQuality, heroRunsLate, type HeroPreviewQuality } from "@/lib/hero-preview-quality";
+import { isLimitedHardware } from "@/graphics/quality";
 
 const PARCEL_ORANGE = new THREE.Color("#f7931a");
 
@@ -35,36 +37,43 @@ function OrangeParcels({ height, position, clip = false }: { height: number; pos
       return Math.max(...ys) < RISE * PARCEL_LINE && Math.max(...ys) - Math.min(...ys) < 0.22;
     });
   }, [sizes.data, clip, k, px, pz]);
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    const m = ref.current;
-    if (!m) return;
-    const o = new THREE.Object3D();
-    tiles.forEach((t, i) => {
-      const w = t.w * k, gap = Math.min(w * 0.12, 0.08);
+  // One merged mesh per field: every tile is a single top face, and only tiles that step up a slope get side faces.
+  const geometry = useMemo(() => {
+    const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+    const quad = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, dx: number, dy: number, dz: number, nx: number, ny: number, nz: number) => {
+      const n = pos.length / 3;
+      pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+      for (let i = 0; i < 4; i++) nor.push(nx, ny, nz);
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    };
+    for (const t of tiles) {
+      const w = t.w * k, gap = Math.min(w * 0.12, 0.08), h = Math.max(0.02, w - gap) / 2;
       const lx = (t.x + t.w / 2 - FORGE_SPAN / 2) * k, lz = (t.z + t.w / 2 - FORGE_SPAN / 2) * k;
-      // Open-land tiles step up the slope: each one spans the ground under its own four corners.
       let lo = 0, hi = 0;
       if (clip) {
         lo = Infinity; hi = -Infinity;
         for (const a of [-1, 1]) for (const c of [-1, 1]) { const y = landY(px + lx + a * w / 2, pz + lz + c * w / 2) - py; lo = Math.min(lo, y); hi = Math.max(hi, y); }
       }
-      o.position.set(lx, (lo + hi) / 2 + 0.03, lz);
-      o.scale.set(Math.max(0.02, w - gap), 0.06 + (hi - lo), Math.max(0.02, w - gap));
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [tiles, k, clip, px, pz, py]);
+      const y = hi + 0.06;
+      quad(lx - h, y, lz - h, lx - h, y, lz + h, lx + h, y, lz + h, lx + h, y, lz - h, 0, 1, 0);
+      if (hi - lo < 0.03) continue;
+      quad(lx - h, lo, lz + h, lx + h, lo, lz + h, lx + h, y, lz + h, lx - h, y, lz + h, 0, 0, 1);
+      quad(lx + h, lo, lz - h, lx - h, lo, lz - h, lx - h, y, lz - h, lx + h, y, lz - h, 0, 0, -1);
+      quad(lx + h, lo, lz + h, lx + h, lo, lz - h, lx + h, y, lz - h, lx + h, y, lz + h, 1, 0, 0);
+      quad(lx - h, lo, lz - h, lx - h, lo, lz + h, lx - h, y, lz + h, lx - h, y, lz - h, -1, 0, 0);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    return g;
+  }, [tiles, k, clip, px, py, pz]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   if (!tiles.length) return null;
   return (
-    <group position={position}>
-      <instancedMesh key={tiles.length} ref={ref} args={[undefined, undefined, tiles.length]} raycast={() => null}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={PARCEL_ORANGE} emissive={PARCEL_ORANGE} emissiveIntensity={0.85} roughness={0.85} toneMapped={false} />
-      </instancedMesh>
-    </group>
+    <mesh name="parcels" position={position} geometry={geometry} raycast={() => null}>
+      <meshStandardMaterial color={PARCEL_ORANGE} emissive={PARCEL_ORANGE} emissiveIntensity={0.85} roughness={0.85} toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -121,7 +130,7 @@ function Festive({ day }: { day: number }) {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, FESTIVE_MAX]} frustumCulled={false} raycast={() => null}>
+    <instancedMesh name="festive" ref={ref} args={[undefined, undefined, FESTIVE_MAX]} frustumCulled={false} raycast={() => null}>
       <boxGeometry args={[1, 1, 1]} />
       <meshStandardMaterial roughness={0.6} metalness={0.1} />
     </instancedMesh>
@@ -145,7 +154,7 @@ function Sentinels() {
       {picks.map((g, i) => {
         const p = GUARDIAN_PLOTS[i];
         return p ? (
-          <group key={g.height} position={[p[0] * PITCH, landY(p[0] * PITCH, p[1] * PITCH) + 0.06, p[1] * PITCH]} scale={2.6 * (PLOT / 8)}>
+          <group name="guardian" key={g.height} position={[p[0] * PITCH, landY(p[0] * PITCH, p[1] * PITCH) + 0.06, p[1] * PITCH]} scale={2.6 * (PLOT / 8)}>
             <Suspense fallback={null}>
               <GuardianBody species={g.species} rarity={g.rarity} body={g.body} accent={g.accent} height={g.height} inscribed={!!g.inscriptionId} />
             </Suspense>
@@ -189,11 +198,11 @@ function tint(rise: number, out: THREE.Color) {
 }
 
 /** The ground: Slovenia's real relief cut to its border, with a cliff edge and the border drawn as a lit line. */
-function Country({ ground, rim }: { ground: string; rim: string }) {
+function Country({ ground, rim, cols, maskWidth }: { ground: string; rim: string; cols: number; maskWidth: number }) {
   const { top, wall, line, mask } = useMemo(() => {
     const depth = SLOVENIA_DEPTH * LAND;
     // The relief as a fine grid over the border's bounding box; the mask below cuts it to the exact border.
-    const nx = 220, nz = Math.round(nx * SLOVENIA_DEPTH);
+    const nx = cols, nz = Math.round(nx * SLOVENIA_DEPTH);
     const pos = new Float32Array((nx + 1) * (nz + 1) * 3), col = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2);
     const c = new THREE.Color();
     LOW.set(ground);
@@ -235,7 +244,7 @@ function Country({ ground, rim }: { ground: string; rim: string }) {
     const line = new THREE.BufferGeometry().setFromPoints(edge.map((p) => new THREE.Vector3(p.x, p.y + 0.04, p.z)));
 
     const canvas = document.createElement("canvas");
-    canvas.width = 2048; canvas.height = Math.round(2048 * SLOVENIA_DEPTH);
+    canvas.width = maskWidth; canvas.height = Math.round(maskWidth * SLOVENIA_DEPTH);
     const g = canvas.getContext("2d");
     if (g) {
       g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height);
@@ -246,10 +255,10 @@ function Country({ ground, rim }: { ground: string; rim: string }) {
     const mask = new THREE.CanvasTexture(canvas);
     mask.anisotropy = 4;
     return { top, wall, line, mask };
-  }, [ground]);
+  }, [ground, cols, maskWidth]);
   useEffect(() => () => { top.dispose(); wall.dispose(); line.dispose(); mask.dispose(); }, [top, wall, line, mask]);
   return (
-    <group>
+    <group name="land">
       <mesh geometry={top} raycast={() => null}>
         <meshStandardMaterial vertexColors alphaMap={mask} alphaTest={0.5} alphaToCoverage roughness={0.92} />
       </mesh>
@@ -263,6 +272,78 @@ function Country({ ground, rim }: { ground: string; rim: string }) {
   );
 }
 
+/** Last frame's draw work, for the development-only window.__bwHeroStats(). */
+const heroStats = { calls: 0, triangles: 0, dpr: 1, steps: 0, fps: 0, pace: 0 };
+
+let heroScene: THREE.Scene | null = null;
+/** Triangles per drawn part, largest first (development only). */
+function heroParts() {
+  const out: Record<string, number> = {};
+  heroScene?.traverseVisible((o) => {
+    const m = o as THREE.Mesh & { count?: number; isInstancedMesh?: boolean };
+    if (!m.isMesh) return;
+    const g = m.geometry, tris = (g.index ? g.index.count : (g.getAttribute("position")?.count ?? 0)) / 3;
+    let name = "";
+    for (let p: THREE.Object3D | null = o; p && !name; p = p.parent) name = p.name;
+    const key = `${name || "unnamed"}:${m.isInstancedMesh ? "instanced" : "mesh"}`;
+    out[key] = (out[key] ?? 0) + Math.round(tris * (m.isInstancedMesh ? m.count ?? 1 : 1));
+  });
+  return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 12));
+}
+
+/**
+ * Paces and sizes the preview: draws at the device's pace (30 or 60 fps) instead of every screen refresh,
+ * sets sharpness from the pixel budget, and gives sharpness back step by step while frames run late.
+ */
+function Governor({ still, q }: { still: boolean; q: HeroPreviewQuality }) {
+  const { invalidate, setDpr, size, gl, scene } = useThree();
+  useEffect(() => { heroScene = scene; return () => { heroScene = null; }; }, [scene]);
+  const steps = useRef(0);
+  const run = useRef({ avg: 1 / q.fps, lateFor: 0, warm: 0, before: 0, done: false });
+  const apply = useRef(() => {});
+  apply.current = () => {
+    const dpr = heroDpr(size.width, size.height, window.devicePixelRatio || 1, q, steps.current);
+    heroStats.dpr = dpr; heroStats.steps = steps.current; heroStats.pace = q.fps;
+    setDpr(dpr);
+  };
+  useEffect(() => { apply.current(); invalidate(); }, [size.width, size.height, q, invalidate]);
+  useEffect(() => {
+    if (still) return;
+    let raf = 0, last = 0;
+    const gap = 1000 / q.fps - 3; // small tolerance so a 60 Hz screen never skips a frame on jitter
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < gap) return;
+      last = now;
+      invalidate();
+    };
+    raf = requestAnimationFrame(tick);
+    run.current.warm = 0; run.current.lateFor = 0;
+    return () => cancelAnimationFrame(raf);
+  }, [still, q, invalidate]);
+  useFrame((_, raw) => {
+    heroStats.calls = gl.info.render.calls; heroStats.triangles = gl.info.render.triangles;
+    if (still) return;
+    const r = run.current, d = Math.min(raw, 0.25);
+    r.avg += (d - r.avg) * 0.1; // smoothed, so one hitch (shader compile, a build arriving) is not a slow device
+    heroStats.fps = 1 / Math.max(r.avg, 0.001);
+    r.warm += d;
+    if (r.warm < 3) return;
+    if (r.before > 0) {
+      // A step that bought no speed is taken back and the governor rests: the slowness is not about pixels.
+      if (heroStats.fps < r.before * 1.15) { steps.current -= 1; r.done = true; apply.current(); }
+      r.before = 0;
+    }
+    r.lateFor = heroRunsLate(heroStats.fps, q) ? r.lateFor + d : 0;
+    if (!r.done && r.lateFor >= 2 && steps.current < HERO_MAX_STEPS) {
+      r.before = heroStats.fps;
+      steps.current += 1; r.lateFor = 0; r.warm = 0;
+      apply.current();
+    }
+  });
+  return null;
+}
+
 export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean }) {
   const builds = useQuery(forgeDirectoryQuery());
   const palette = useMemo(() => {
@@ -274,31 +355,39 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
     return (builds.data ?? []).filter((b) => (seen.has(b.height) ? false : (seen.add(b.height), true))).slice(0, 3);
   }, [builds.data]);
   const day = useMemo(() => adventDay(new Date(), window.location.search), []);
+  const q = useMemo(() => heroPreviewQuality(isLimitedHardware()), []);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __bwHeroStats?: () => typeof heroStats };
+    w.__bwHeroStats = () => ({ ...heroStats, parts: heroParts() });
+    return () => { delete w.__bwHeroStats; };
+  }, []);
   const spots = BUILD_PLOTS.map((p) => [p[0] * PITCH, p[1] * PITCH] as const);
   const guardians = useGuardianPicks();
   // The rest of the country shows the real parcels of one BITMAP per cell: the Guardian standing there, then the next summoned Guardians' BITMAPs.
   const lands = useMemo(() => {
     const used = new Set(towers.map((b) => b.height));
     const free = guardians.filter((g) => !used.has(g.height));
-    return LAND_CELLS.map((p, i) => ({ plot: p, height: free[i]?.height })).filter((l): l is { plot: readonly [number, number]; height: number } => l.height != null);
-  }, [guardians, towers]);
+    return LAND_CELLS.slice(0, q.landCells).map((p, i) => ({ plot: p, height: free[i]?.height })).filter((l): l is { plot: readonly [number, number]; height: number } => l.height != null);
+  }, [guardians, towers, q]);
 
   return (
-    <SafeCanvas dpr={[1, 2]} frameloop={still ? "demand" : "always"} orthographic camera={{ position: [45, 38, 45], zoom: 10, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: true, alpha: true }}
+    <SafeCanvas dpr={1} frameloop="demand" orthographic camera={{ position: [45, 38, 45], zoom: 10, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: q.antialias, alpha: true }}
       onCreated={({ camera }) => camera.lookAt(0, 2, 0)}>
       <Framing />
+      <Governor still={still} q={q} />
       <ambientLight intensity={0.95} />
       <directionalLight position={[-40, 34, 6]} intensity={1.9} color={palette.sun} />
       <pointLight position={[-20, 12, -10]} intensity={60} distance={60} color={palette.signal} />
       <Turntable still={still}>
-        <Country ground={palette.ground} rim={palette.signal} />
+        <Country ground={palette.ground} rim={palette.signal} cols={q.gridCols} maskWidth={q.maskWidth} />
         <Sentinels />
         {lands.map((l) => <OrangeParcels key={`land-${l.plot[0]}:${l.plot[1]}`} clip height={l.height} position={[l.plot[0] * PITCH, 0, l.plot[1] * PITCH]} />)}
         {day > 0 && <Festive day={day} />}
         <Suspense fallback={null}>
           {towers.map((b, i) => {
             const spot = spots[i];
-            return spot ? <group key={b.height}><OrangeParcels height={b.height} position={[spot[0], landY(spot[0], spot[1]), spot[1]]} /><ForgeBuild3D height={b.height} cell={BUILD_CELL} position={[spot[0], landY(spot[0], spot[1]), spot[1]]} /></group> : null;
+            return spot ? <group name="build" key={b.height}><OrangeParcels height={b.height} position={[spot[0], landY(spot[0], spot[1]), spot[1]]} /><ForgeBuild3D height={b.height} cell={BUILD_CELL} position={[spot[0], landY(spot[0], spot[1]), spot[1]]} /></group> : null;
           })}
         </Suspense>
       </Turntable>
