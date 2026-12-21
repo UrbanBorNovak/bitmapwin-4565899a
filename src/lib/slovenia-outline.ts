@@ -35,6 +35,12 @@ export const SLOVENIA_OUTLINE: readonly (readonly [number, number])[] = SLOVENIA
   ([lon, lat]) => [((lon - LON_MID) * SHRINK) / WIDTH, -(lat - LAT_MID) / WIDTH] as const,
 );
 
+/** A real place in the width-1 outline frame. */
+export const outlinePoint = (lon: number, lat: number) => [((lon - LON_MID) * SHRINK) / WIDTH, -(lat - LAT_MID) / WIDTH] as const;
+
+/** The real place under a point of the width-1 outline frame. */
+export const outlineLonLat = (x: number, z: number) => [LON_MID + (x * WIDTH) / SHRINK, LAT_MID - z * WIDTH] as const;
+
 /** North-south extent of the outline when its width is 1. */
 export const SLOVENIA_DEPTH = (Math.max(...lats) - Math.min(...lats)) / WIDTH;
 
