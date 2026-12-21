@@ -343,3 +343,7 @@
 ## Oasis graphics
 - [x] Medium and high settings draw at the screen's own sharpness with smoothed edges; the highest setting adds sun shadows that follow the visitor; distant ridges stay visible through the haze. Looked at it at the plaza and Lake Bled in the sandbox browser.
 - [ ] Speed with the sharper picture is not measured on a real phone or laptop. Buildings and other placed models do not throw shadows yet.
+
+## Front-page preview with real mountains
+- [x] The front-page preview is drawn at the screen's own sharpness with smoothed edges, and its land rises on Slovenia's measured heights (snow on the high Alps); builds, Guardians and trees stand on level ground and the orange tiles stay in the valleys. Looked at it at desktop and phone sizes in the sandbox browser.
+- [ ] Speed of the sharper preview is not measured on a real phone.

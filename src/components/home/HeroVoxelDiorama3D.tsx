@@ -1,4 +1,4 @@
-/** Isometric land behind the homepage hero, cut to Slovenia's real border: three real inscribed Forge builds, summoned Guardians and the Guardians' December scene stand inside it on BITMAP parcel tiles, north up, gently swaying. */
+/** Isometric land behind the homepage hero, cut to Slovenia's real border and raised on its real relief: three real inscribed Forge builds, summoned Guardians and the Guardians' December scene stand inside it on BITMAP parcel tiles, north up, gently swaying. */
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +12,8 @@ import { FORGE_SPAN } from "@/lib/voxel-populate";
 import { GuardianBody } from "@/components/bitmon/GuardianBody";
 import { allGuardiansQuery } from "@/lib/bitmon-queries";
 import { adventDay, adventVoxels, BUILD_PLOTS, GUARDIAN_PLOTS, LAND_PITCHES, onHeroLand } from "@/lib/advent-voxels";
-import { SLOVENIA_OUTLINE } from "@/lib/slovenia-outline";
+import { SLOVENIA_DEPTH, SLOVENIA_OUTLINE } from "@/lib/slovenia-outline";
+import { heroRise } from "@/lib/hero-land";
 
 const PARCEL_ORANGE = new THREE.Color("#f7931a");
 
@@ -20,7 +21,7 @@ const PARCEL_ORANGE = new THREE.Color("#f7931a");
 function OrangeParcels({ height, position, clip = false }: { height: number; position: [number, number, number]; clip?: boolean }) {
   const sizes = useQuery({ ...blockSizeMapQuery(height), staleTime: Infinity });
   const k = PLOT / FORGE_SPAN;
-  const px = position[0], pz = position[2];
+  const px = position[0], py = position[1], pz = position[2];
   // Open land keeps only the parcels that lie wholly inside the border and clear of a build's own plot.
   const tiles = useMemo(() => {
     const all = parcelTiles(sizes.data?.classes, FORGE_SPAN);
@@ -28,7 +29,10 @@ function OrangeParcels({ height, position, clip = false }: { height: number; pos
     return all.filter((t) => {
       const h = (t.w * k) / 2, x = px + (t.x + t.w / 2 - FORGE_SPAN / 2) * k, z = pz + (t.z + t.w / 2 - FORGE_SPAN / 2) * k;
       if (BUILD_PLOTS.some((b) => Math.abs(x - b[0] * PITCH) < PLOT / 2 + 0.2 + h && Math.abs(z - b[1] * PITCH) < PLOT / 2 + 0.2 + h)) return false;
-      return [-1, 1].every((a) => [-1, 1].every((c) => onHeroLand((x + a * h) / PITCH, (z + c * h) / PITCH)));
+      if (![-1, 1].every((a) => [-1, 1].every((c) => onHeroLand((x + a * h) / PITCH, (z + c * h) / PITCH)))) return false;
+      // Parcels settle in the valleys and basins; steep or high ground stays bare mountain.
+      const ys = [-1, 1].flatMap((a) => [-1, 1].map((c) => landY(x + a * h, z + c * h)));
+      return Math.max(...ys) < RISE * PARCEL_LINE && Math.max(...ys) - Math.min(...ys) < 0.22;
     });
   }, [sizes.data, clip, k, px, pz]);
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -38,14 +42,21 @@ function OrangeParcels({ height, position, clip = false }: { height: number; pos
     const o = new THREE.Object3D();
     tiles.forEach((t, i) => {
       const w = t.w * k, gap = Math.min(w * 0.12, 0.08);
-      o.position.set((t.x + t.w / 2 - FORGE_SPAN / 2) * k, 0.03, (t.z + t.w / 2 - FORGE_SPAN / 2) * k);
-      o.scale.set(Math.max(0.02, w - gap), 0.06, Math.max(0.02, w - gap));
+      const lx = (t.x + t.w / 2 - FORGE_SPAN / 2) * k, lz = (t.z + t.w / 2 - FORGE_SPAN / 2) * k;
+      // Open-land tiles step up the slope: each one spans the ground under its own four corners.
+      let lo = 0, hi = 0;
+      if (clip) {
+        lo = Infinity; hi = -Infinity;
+        for (const a of [-1, 1]) for (const c of [-1, 1]) { const y = landY(px + lx + a * w / 2, pz + lz + c * w / 2) - py; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      }
+      o.position.set(lx, (lo + hi) / 2 + 0.03, lz);
+      o.scale.set(Math.max(0.02, w - gap), 0.06 + (hi - lo), Math.max(0.02, w - gap));
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
     });
     m.instanceMatrix.needsUpdate = true;
     m.computeBoundingSphere();
-  }, [tiles, k]);
+  }, [tiles, k, clip, px, pz, py]);
   if (!tiles.length) return null;
   return (
     <group position={position}>
@@ -63,6 +74,12 @@ const LAND = LAND_PITCHES * PITCH; // width of the country, west to east
 const BUILD_CELL = (PLOT * 40) / FORGE_SPAN; // ForgeBuild3D cell size that makes a 64-block build one plot wide
 const NORTH_UP = Math.PI / 4; // turns the land so north points away from the fixed camera
 const SWAY = 0.2, SWAY_SPEED = 0.16; // rad, rad/s: the map rocks instead of spinning so the country stays readable
+const RISE = 7.5; // world units of the highest measurable ground: real heights, exaggerated so the Alps read at this size
+const BASE = -0.6; // underside of the land
+const PARCEL_LINE = 0.24; // rise above which open land carries no parcel tiles (about 780 m)
+
+/** Ground height at a world point of the land (level under every build, Guardian and tree). */
+function landY(x: number, z: number) { return heroRise(x / PITCH, z / PITCH) * RISE; }
 
 /** Land cells that touch the country: the Guardians' own cells first, then the rest from the middle outwards. */
 const LAND_CELLS: readonly (readonly [number, number])[] = (() => {
@@ -90,7 +107,7 @@ function Festive({ day }: { day: number }) {
     const { o, c, w } = tools;
     adventVoxels((x, y, z, sx, sy, sz, color, glow) => {
       if (n >= FESTIVE_MAX) return;
-      o.position.set(x, y, z);
+      o.position.set(x, y + landY(x, z), z);
       o.scale.set(Math.max(0.01, sx), Math.max(0.01, sy), Math.max(0.01, sz));
       o.updateMatrix();
       m.setMatrixAt(n, o.matrix);
@@ -128,7 +145,7 @@ function Sentinels() {
       {picks.map((g, i) => {
         const p = GUARDIAN_PLOTS[i];
         return p ? (
-          <group key={g.height} position={[p[0] * PITCH, 0.06, p[1] * PITCH]} scale={2.6 * (PLOT / 8)}>
+          <group key={g.height} position={[p[0] * PITCH, landY(p[0] * PITCH, p[1] * PITCH) + 0.06, p[1] * PITCH]} scale={2.6 * (PLOT / 8)}>
             <Suspense fallback={null}>
               <GuardianBody species={g.species} rarity={g.rarity} body={g.body} accent={g.accent} height={g.height} inscribed={!!g.inscriptionId} />
             </Suspense>
@@ -162,21 +179,82 @@ function Turntable({ still, children }: { still: boolean; children: React.ReactN
   return <group ref={g} rotation={[0, NORTH_UP, 0]}>{children}</group>;
 }
 
-/** The ground: one slab cut to Slovenia's border, with the border drawn as a lit line. */
+const LOW = new THREE.Color("#27392d"), FOREST = new THREE.Color("#4f7a50"), ROCK = new THREE.Color("#8a8d86"), SNOW = new THREE.Color("#f2f6fa"), CLIFF = new THREE.Color("#141d17");
+
+/** Ground colour by height: valley floor, forest, bare rock, then snow on the high Alps. */
+function tint(rise: number, out: THREE.Color) {
+  if (rise < 0.18) return out.copy(LOW).lerp(FOREST, rise / 0.18);
+  if (rise < 0.38) return out.copy(FOREST).lerp(ROCK, (rise - 0.18) / 0.2);
+  return out.copy(ROCK).lerp(SNOW, Math.min(1, (rise - 0.38) / 0.12));
+}
+
+/** The ground: Slovenia's real relief cut to its border, with a cliff edge and the border drawn as a lit line. */
 function Country({ ground, rim }: { ground: string; rim: string }) {
-  const { slab, line } = useMemo(() => {
-    const shape = new THREE.Shape(SLOVENIA_OUTLINE.map(([x, z]) => new THREE.Vector2(x * LAND, -z * LAND)));
-    const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false });
-    slab.rotateX(-Math.PI / 2);
-    slab.translate(0, -0.6, 0);
-    const line = new THREE.BufferGeometry().setFromPoints(SLOVENIA_OUTLINE.map(([x, z]) => new THREE.Vector3(x * LAND, 0.02, z * LAND)));
-    return { slab, line };
-  }, []);
-  useEffect(() => () => { slab.dispose(); line.dispose(); }, [slab, line]);
+  const { top, wall, line, mask } = useMemo(() => {
+    const depth = SLOVENIA_DEPTH * LAND;
+    // The relief as a fine grid over the border's bounding box; the mask below cuts it to the exact border.
+    const nx = 220, nz = Math.round(nx * SLOVENIA_DEPTH);
+    const pos = new Float32Array((nx + 1) * (nz + 1) * 3), col = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2);
+    const c = new THREE.Color();
+    LOW.set(ground);
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const n = j * (nx + 1) + i, x = (i / nx - 0.5) * LAND, z = (j / nz - 0.5) * depth, rise = heroRise(x / PITCH, z / PITCH);
+      pos.set([x, rise * RISE, z], n * 3);
+      tint(rise, c);
+      col.set([c.r, c.g, c.b], n * 3);
+      uv.set([i / nx, 1 - j / nz], n * 2);
+    }
+    const index: number[] = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1;
+      index.push(a, d, b, b, d, e);
+    }
+    const top = new THREE.BufferGeometry();
+    top.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    top.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    top.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    top.setIndex(index);
+    top.computeVertexNormals();
+
+    // The border, subdivided so the cliff top and the lit line follow the ground.
+    const edge: THREE.Vector3[] = [];
+    SLOVENIA_OUTLINE.forEach(([x0, z0], i) => {
+      const next = SLOVENIA_OUTLINE[(i + 1) % SLOVENIA_OUTLINE.length] ?? [x0, z0];
+      const ax = x0 * LAND, az = z0 * LAND, bx = next[0] * LAND, bz = next[1] * LAND;
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25));
+      for (let s = 0; s < steps; s++) { const x = ax + ((bx - ax) * s) / steps, z = az + ((bz - az) * s) / steps; edge.push(new THREE.Vector3(x, landY(x, z), z)); }
+    });
+    const w: number[] = [];
+    edge.forEach((p, i) => {
+      const q = edge[(i + 1) % edge.length] ?? p;
+      w.push(p.x, p.y, p.z, p.x, BASE, p.z, q.x, q.y, q.z, q.x, q.y, q.z, p.x, BASE, p.z, q.x, BASE, q.z);
+    });
+    const wall = new THREE.BufferGeometry();
+    wall.setAttribute("position", new THREE.Float32BufferAttribute(w, 3));
+    wall.computeVertexNormals();
+    const line = new THREE.BufferGeometry().setFromPoints(edge.map((p) => new THREE.Vector3(p.x, p.y + 0.04, p.z)));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 2048; canvas.height = Math.round(2048 * SLOVENIA_DEPTH);
+    const g = canvas.getContext("2d");
+    if (g) {
+      g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height);
+      g.fillStyle = "#fff"; g.beginPath();
+      SLOVENIA_OUTLINE.forEach(([x, z], i) => { const u = (x + 0.5) * canvas.width, v = (z / SLOVENIA_DEPTH + 0.5) * canvas.height; if (i) g.lineTo(u, v); else g.moveTo(u, v); });
+      g.closePath(); g.fill();
+    }
+    const mask = new THREE.CanvasTexture(canvas);
+    mask.anisotropy = 4;
+    return { top, wall, line, mask };
+  }, [ground]);
+  useEffect(() => () => { top.dispose(); wall.dispose(); line.dispose(); mask.dispose(); }, [top, wall, line, mask]);
   return (
     <group>
-      <mesh geometry={slab} raycast={() => null}>
-        <meshStandardMaterial color={ground} roughness={0.85} />
+      <mesh geometry={top} raycast={() => null}>
+        <meshStandardMaterial vertexColors alphaMap={mask} alphaTest={0.5} alphaToCoverage roughness={0.92} />
+      </mesh>
+      <mesh geometry={wall} raycast={() => null}>
+        <meshStandardMaterial color={CLIFF} roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
       <lineLoop geometry={line} raycast={() => null}>
         <lineBasicMaterial color={rim} toneMapped={false} />
@@ -206,11 +284,11 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
   }, [guardians, towers]);
 
   return (
-    <SafeCanvas dpr={1} frameloop={still ? "demand" : "always"} orthographic camera={{ position: [45, 38, 45], zoom: 10, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: false, alpha: true }}
+    <SafeCanvas dpr={[1, 2]} frameloop={still ? "demand" : "always"} orthographic camera={{ position: [45, 38, 45], zoom: 10, near: 0.1, far: 400 }} gl={{ powerPreference: "low-power", antialias: true, alpha: true }}
       onCreated={({ camera }) => camera.lookAt(0, 2, 0)}>
       <Framing />
-      <ambientLight intensity={1.2} />
-      <directionalLight position={[30, 50, 20]} intensity={1.3} color={palette.sun} />
+      <ambientLight intensity={0.95} />
+      <directionalLight position={[-40, 34, 6]} intensity={1.9} color={palette.sun} />
       <pointLight position={[-20, 12, -10]} intensity={60} distance={60} color={palette.signal} />
       <Turntable still={still}>
         <Country ground={palette.ground} rim={palette.signal} />
@@ -220,7 +298,7 @@ export default function HeroVoxelDiorama3D({ still = false }: { still?: boolean 
         <Suspense fallback={null}>
           {towers.map((b, i) => {
             const spot = spots[i];
-            return spot ? <group key={b.height}><OrangeParcels height={b.height} position={[spot[0], 0, spot[1]]} /><ForgeBuild3D height={b.height} cell={BUILD_CELL} position={[spot[0], 0, spot[1]]} /></group> : null;
+            return spot ? <group key={b.height}><OrangeParcels height={b.height} position={[spot[0], landY(spot[0], spot[1]), spot[1]]} /><ForgeBuild3D height={b.height} cell={BUILD_CELL} position={[spot[0], landY(spot[0], spot[1]), spot[1]]} /></group> : null;
           })}
         </Suspense>
       </Turntable>
