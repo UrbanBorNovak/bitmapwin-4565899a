@@ -106,7 +106,7 @@ import type { MapControls as MapControlsImpl } from "three-stdlib";
 import { Button } from "@/components/ui/button";
 import { BitmapModelPlacement } from "@/components/BitmapModelPlacement";
 import { BssScene3D } from "@/components/game/BssScene3D";
-import { ForgeNearby } from "@/components/game/ForgeBuild3D";
+import { ForgeFar, ForgeNearby } from "@/components/game/ForgeBuild3D";
 import { InscribedWorldNearby } from "@/components/worlds/InscribedWorldBridge3D";
 import { BuilderJumbotron } from "@/components/game/BuilderJumbotron";
 import { StreamJumbotron } from "@/components/game/StreamJumbotron";
@@ -3219,6 +3219,7 @@ const WorldScene = memo(function WorldScene({
           <group name="DropshipLayer"><DropshipLayer pose={pose} surface={traversalSurfaceY} /></group>
           <group name="ShardRaidLayer"><ShardRaidLayer pose={pose} surface={traversalSurfaceY} /></group>
           <group name="ForgeNearby"><ForgeNearby pose={pose} surface={traversalSurfaceY} /></group>
+          <group name="ForgeFar"><ForgeFar pose={pose} /></group>
           <group name="InscribedWorldNearby"><InscribedWorldNearby pose={pose} /></group>
           <group name="BuilderJumbotron"><BuilderJumbotron pose={pose} surface={traversalSurfaceY} /></group>
           </Suspense> : null}

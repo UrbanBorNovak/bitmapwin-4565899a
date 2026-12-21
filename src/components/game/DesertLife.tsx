@@ -619,7 +619,9 @@ const Critters = memo(function Critters({
           if (critter.species.hostile) critter.lastBite = now;
         }
       }
-      if (farFromPlayer(player, critter.x, critter.z, unit)) return;
+      // Parked animals are not drawn at all; the ones in range are.
+      group.visible = !farFromPlayer(player, critter.x, critter.z, unit);
+      if (!group.visible) return;
       const { species } = critter;
 
       // Down: lie where it fell, out of the fight, until it comes back.

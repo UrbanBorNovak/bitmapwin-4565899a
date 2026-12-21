@@ -3,6 +3,10 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { WORLD_CELL, WORLD_GRID, cellX, cellZ } from "@/lib/player-state";
 import { useQuery } from "@tanstack/react-query";
+import { useQuality } from "@/graphics/QualityContext";
+import { builtWorldQuery } from "@/lib/built-bitmaps";
+import { farBuildsNear, FAR_BUILD_MAX, FAR_BUILD_REACH } from "@/lib/forge-far";
+import { mergeSurfaceMeshes } from "@/lib/voxel-mesh-merge";
 import * as THREE from "three";
 import { forgeBuildQuery, forgeLandQuery } from "@/lib/forge";
 import { asSpan, decodeBuild, FORGE_SPAN } from "@/lib/voxel-populate";
@@ -24,6 +28,8 @@ type Mat = "solid" | "glass" | "gold" | "glow";
 const matOf = (k: string): Mat => (k === "glass" || k === "gold" || k === "glow" ? k : "solid");
 type MeshStats = { height: number; blocks: number; cubeTriangles: number; surfaceTriangles: number; meshes: number; milliseconds: number };
 const diagnostics = new Map<symbol, MeshStats>();
+/** The BITMAP whose full build is on screen under the visitor; its far copy hides meanwhile. */
+let nearDrawn: number | null = null;
 declare global { interface Window { __bwForgeMeshStats?: () => MeshStats[] } }
 
 function SurfaceLayer({ mesh }: { mesh: SurfaceMesh }) {
@@ -94,7 +100,8 @@ export const ForgeBuild3D = memo(function ForgeBuild3D({ height, position, cell,
     const token = Symbol("forge-mesh");
     const started = performance.now();
     const cancel = requestVoxelMesh(blocks, span, PALETTE, result => {
-      setSurface({ source: blocks, result });
+      // Chunks stream in one by one; the finished build is one draw per material.
+      setSurface({ source: blocks, result: result ? { ...result, meshes: mergeSurfaceMeshes(result.meshes) } : null });
       if (import.meta.env.DEV && result) {
         diagnostics.set(token, { height, blocks: result.blocks, cubeTriangles: result.blocks * 12,
           surfaceTriangles: result.quads * 2, meshes: result.meshes.length, milliseconds: performance.now() - started });
@@ -120,7 +127,13 @@ export const ForgeBuild3D = memo(function ForgeBuild3D({ height, position, cell,
     for (const b of blocks) g[matOf(b.k)].push(b);
     return g;
   }, [blocks]);
-  if (!blocks.length || surface?.source !== blocks) return null;
+  const shown = blocks.length > 0 && surface?.source === blocks;
+  useEffect(() => {
+    if (!walkable || !shown) return;
+    nearDrawn = height;
+    return () => { if (nearDrawn === height) nearDrawn = null; };
+  }, [walkable, shown, height]);
+  if (!shown || !surface) return null;
   return (
     <group position={position}>
       {surface.result
@@ -141,4 +154,60 @@ export function ForgeNearby({ pose, surface }: { pose: import("react").MutableRe
   const x = cellX(h % WORLD_GRID), z = cellZ(Math.floor(h / WORLD_GRID));
   // Base the build on bare land, not on its own blocks (surface includes the build).
   return <ForgeBuild3D height={h} position={[x, groundY(x, z), z]} cell={WORLD_CELL} walkable />;
+}
+
+/** Far builds keep most of their colour in the haze so they still read on the horizon. */
+const FAR_MATERIAL = new THREE.MeshLambertMaterial({ vertexColors: true });
+FAR_MATERIAL.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>",
+    "#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * 0.55);\n#endif");
+};
+FAR_MATERIAL.customProgramCacheKey = () => "forge-far";
+
+/** One inscribed build as a single mesh: no shadows, no collisions, no parcel overrides until you arrive. */
+const FarBuild = memo(function FarBuild({ height }: { height: number }) {
+  const { data } = useQuery(forgeBuildQuery(height));
+  const span = asSpan(data?.span);
+  const blocks = useMemo(() => (data?.data ? decodeBuild(data.data, span) : []), [data, span]);
+  const [geometry, setGeometry] = useState<THREE.BufferGeometry | null>(null);
+  useEffect(() => {
+    if (!blocks.length) return;
+    let made: THREE.BufferGeometry | null = null;
+    const cancel = requestVoxelMesh(blocks, span, PALETTE, (result) => {
+      const mesh = result ? mergeSurfaceMeshes(result.meshes, true)[0] : undefined;
+      if (!mesh) return;
+      made = new THREE.BufferGeometry();
+      made.setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3));
+      made.setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3));
+      made.setAttribute("color", new THREE.BufferAttribute(mesh.colors, 3));
+      made.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+      made.computeBoundingSphere();
+      setGeometry(made);
+    });
+    return () => { cancel(); made?.dispose(); setGeometry(null); };
+  }, [blocks, span]);
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => { if (ref.current) ref.current.visible = nearDrawn !== height; });
+  if (!geometry) return null;
+  const x = cellX(height % WORLD_GRID), z = cellZ(Math.floor(height / WORLD_GRID));
+  return <mesh ref={ref} name={`far-build-${height}`} geometry={geometry} material={FAR_MATERIAL} position={[x, groundY(x, z), z]} scale={WORLD_CELL / 40 / (span / FORGE_SPAN)} raycast={noRaycast} />;
+});
+
+/** Draws the nearest inscribed builds around the visitor so they are seen long before arriving. */
+export function ForgeFar({ pose }: { pose: import("react").MutableRefObject<import("@/lib/player-state").PlayerState> }) {
+  const { quality } = useQuality();
+  const low = quality.resolved === "low";
+  const built = useQuery(builtWorldQuery());
+  const heights = useMemo(() => (built.data?.built ?? []).filter((b) => b.sources.includes("forge")).map((b) => b.height), [built.data]);
+  const [near, setNear] = useState<number[]>([]);
+  const next = useRef(0);
+  useEffect(() => { next.current = 0; }, [heights, low]);
+  useFrame(() => {
+    const now = performance.now();
+    if (now < next.current) return;
+    next.current = now + 500;
+    const list = farBuildsNear(heights, pose.current.x, pose.current.z, low ? FAR_BUILD_REACH / 2 : FAR_BUILD_REACH, low ? FAR_BUILD_MAX / 2 : FAR_BUILD_MAX);
+    setNear((previous) => (previous.length === list.length && previous.every((h, i) => h === list[i]) ? previous : list));
+  });
+  return <>{near.map((height) => <FarBuild key={height} height={height} />)}</>;
 }
