@@ -414,6 +414,20 @@
       "when": 1797284576456,
       "tag": "0058_cafe_club_stamps",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798190166053,
+      "tag": "0059_shiftlog_os_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798190932020,
+      "tag": "0060_shiftlog_reset_incident_numbering",
+      "breakpoints": true
     }
   ]
 }

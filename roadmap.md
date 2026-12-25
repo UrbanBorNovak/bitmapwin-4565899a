@@ -1,5 +1,15 @@
 # Roadmap
 
+## SHIFTLOG OS (private area at /shiftlog)
+- [x] Private access (owner account only), own dark look, locations, departments, zones, 22 employees, incident categories.
+- [x] Pregled, Ekipa (add/edit/deactivate, factual profile), Urniki (week/day, add/edit/duplicate/delete, copy previous week, hours), Incidenti (quick logger with shift-aware people, photos, optional GPS, timeline, filters, statuses, change history), Naloge. Checked signed in as the owner on desktop and phone; signed-out visitors see only the sign-in card.
+- [ ] Predaje izmen (shift handovers) with unresolved-items checklist and photos.
+- [ ] Kontrolni seznami (opening/closing checklists per location and department).
+- [ ] Urniki: shift swapping, availability, CSV/Excel import, saved weekly snapshots, recurring tasks.
+- [ ] Incident map (Leaflet + OpenStreetMap), editing an incident after saving, employee development records.
+- [ ] Analitika, PDF/CSV/Excel reports, Dnevni pregled / management briefing with "MOJ NASLEDNJI KORAK".
+- [ ] Nastavitve: edit locations (address, GPS, hours), zones, departments, categories, and give other managers access.
+
 ## Urban’s interactive Biternam bar
 - [x] Give Urban a larger portrait, a talkable voxel resident and a conversation with public story, tasting notes and Cafe Club discovery; preserve private recipe and existing loyalty/quest rules.
 - [x] All five conversations, room-action path, portrait button, Escape/focus return and Cafe Club navigation pass at desktop/tablet/phone sizes; 12 café/loyalty/quest tests pass, build OK. Room renders; direct 3D pointer picking and real-device sound/smoothness unverified. External on-chain exhibits show unavailable notices.

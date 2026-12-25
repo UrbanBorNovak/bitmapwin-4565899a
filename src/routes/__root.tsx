@@ -231,6 +231,16 @@ function RootComponent() {
   }, [router, queryClient]);
 
 
+  // SHIFTLOG OS is a private area with its own frame: no public site header, rails or widgets.
+  if (routeKey === "/shiftlog" || routeKey.startsWith("/shiftlog/")) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+        <Toaster />
+      </QueryClientProvider>
+    );
+  }
+
   if (routeKey.startsWith("/embed")) {
     return (
       <QueryClientProvider client={queryClient}>

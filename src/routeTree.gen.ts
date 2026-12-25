@@ -85,6 +85,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SdkRouteImport } from './routes/sdk'
 import { Route as SdkPlaygroundRouteImport } from './routes/sdk-playground'
 import { Route as ShadowNotesRouteImport } from './routes/shadow-notes'
+import { Route as ShiftlogRouteImport } from './routes/shiftlog'
 import { Route as ShipyardRouteImport } from './routes/shipyard'
 import { Route as ShordRouteImport } from './routes/shord'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -168,6 +169,11 @@ import { Route as RanksClansRouteImport } from './routes/ranks.clans'
 import { Route as RanksPvpRouteImport } from './routes/ranks.pvp'
 import { Route as RanksSharesRouteImport } from './routes/ranks.shares'
 import { Route as RanksWalkersRouteImport } from './routes/ranks.walkers'
+import { Route as ShiftlogIndexRouteImport } from './routes/shiftlog.index'
+import { Route as ShiftlogEkipaRouteImport } from './routes/shiftlog.ekipa'
+import { Route as ShiftlogIncidentiRouteImport } from './routes/shiftlog.incidenti'
+import { Route as ShiftlogNalogeRouteImport } from './routes/shiftlog.naloge'
+import { Route as ShiftlogUrnikiRouteImport } from './routes/shiftlog.urniki'
 import { Route as SlabsAddressRouteImport } from './routes/slabs.$address'
 import { Route as StandIndexRouteImport } from './routes/stand.index'
 import { Route as StandIdRouteImport } from './routes/stand.$id'
@@ -588,6 +594,11 @@ const ShadowNotesRoute = ShadowNotesRouteImport.update({
   path: '/shadow-notes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShiftlogRoute = ShiftlogRouteImport.update({
+  id: '/shiftlog',
+  path: '/shiftlog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShipyardRoute = ShipyardRouteImport.update({
   id: '/shipyard',
   path: '/shipyard',
@@ -1004,6 +1015,31 @@ const RanksWalkersRoute = RanksWalkersRouteImport.update({
   path: '/walkers',
   getParentRoute: () => RanksRoute,
 } as any)
+const ShiftlogIndexRoute = ShiftlogIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ShiftlogRoute,
+} as any)
+const ShiftlogEkipaRoute = ShiftlogEkipaRouteImport.update({
+  id: '/ekipa',
+  path: '/ekipa',
+  getParentRoute: () => ShiftlogRoute,
+} as any)
+const ShiftlogIncidentiRoute = ShiftlogIncidentiRouteImport.update({
+  id: '/incidenti',
+  path: '/incidenti',
+  getParentRoute: () => ShiftlogRoute,
+} as any)
+const ShiftlogNalogeRoute = ShiftlogNalogeRouteImport.update({
+  id: '/naloge',
+  path: '/naloge',
+  getParentRoute: () => ShiftlogRoute,
+} as any)
+const ShiftlogUrnikiRoute = ShiftlogUrnikiRouteImport.update({
+  id: '/urniki',
+  path: '/urniki',
+  getParentRoute: () => ShiftlogRoute,
+} as any)
 const SlabsAddressRoute = SlabsAddressRouteImport.update({
   id: '/slabs/$address',
   path: '/slabs/$address',
@@ -1286,6 +1322,7 @@ export interface FileRoutesByFullPath {
   '/sdk': typeof SdkRoute
   '/sdk-playground': typeof SdkPlaygroundRoute
   '/shadow-notes': typeof ShadowNotesRoute
+  '/shiftlog': typeof ShiftlogRouteWithChildren
   '/shipyard': typeof ShipyardRoute
   '/shord': typeof ShordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1364,6 +1401,10 @@ export interface FileRoutesByFullPath {
   '/ranks/pvp': typeof RanksPvpRoute
   '/ranks/shares': typeof RanksSharesRoute
   '/ranks/walkers': typeof RanksWalkersRoute
+  '/shiftlog/ekipa': typeof ShiftlogEkipaRoute
+  '/shiftlog/incidenti': typeof ShiftlogIncidentiRoute
+  '/shiftlog/naloge': typeof ShiftlogNalogeRoute
+  '/shiftlog/urniki': typeof ShiftlogUrnikiRoute
   '/slabs/$address': typeof SlabsAddressRoute
   '/stand/$id': typeof StandIdRoute
   '/traits/$trait': typeof TraitsTraitRoute
@@ -1373,6 +1414,7 @@ export interface FileRoutesByFullPath {
   '/extenders/': typeof ExtendersIndexRoute
   '/play/': typeof PlayIndexRoute
   '/ranks/': typeof RanksIndexRoute
+  '/shiftlog/': typeof ShiftlogIndexRoute
   '/stand/': typeof StandIndexRoute
   '/traits/': typeof TraitsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -1560,6 +1602,10 @@ export interface FileRoutesByTo {
   '/ranks/pvp': typeof RanksPvpRoute
   '/ranks/shares': typeof RanksSharesRoute
   '/ranks/walkers': typeof RanksWalkersRoute
+  '/shiftlog/ekipa': typeof ShiftlogEkipaRoute
+  '/shiftlog/incidenti': typeof ShiftlogIncidentiRoute
+  '/shiftlog/naloge': typeof ShiftlogNalogeRoute
+  '/shiftlog/urniki': typeof ShiftlogUrnikiRoute
   '/slabs/$address': typeof SlabsAddressRoute
   '/stand/$id': typeof StandIdRoute
   '/traits/$trait': typeof TraitsTraitRoute
@@ -1569,6 +1615,7 @@ export interface FileRoutesByTo {
   '/extenders': typeof ExtendersIndexRoute
   '/play': typeof PlayIndexRoute
   '/ranks': typeof RanksIndexRoute
+  '/shiftlog': typeof ShiftlogIndexRoute
   '/stand': typeof StandIndexRoute
   '/traits': typeof TraitsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -1683,6 +1730,7 @@ export interface FileRoutesById {
   '/sdk': typeof SdkRoute
   '/sdk-playground': typeof SdkPlaygroundRoute
   '/shadow-notes': typeof ShadowNotesRoute
+  '/shiftlog': typeof ShiftlogRouteWithChildren
   '/shipyard': typeof ShipyardRoute
   '/shord': typeof ShordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1761,6 +1809,10 @@ export interface FileRoutesById {
   '/ranks/pvp': typeof RanksPvpRoute
   '/ranks/shares': typeof RanksSharesRoute
   '/ranks/walkers': typeof RanksWalkersRoute
+  '/shiftlog/ekipa': typeof ShiftlogEkipaRoute
+  '/shiftlog/incidenti': typeof ShiftlogIncidentiRoute
+  '/shiftlog/naloge': typeof ShiftlogNalogeRoute
+  '/shiftlog/urniki': typeof ShiftlogUrnikiRoute
   '/slabs/$address': typeof SlabsAddressRoute
   '/stand/$id': typeof StandIdRoute
   '/traits/$trait': typeof TraitsTraitRoute
@@ -1770,6 +1822,7 @@ export interface FileRoutesById {
   '/extenders/': typeof ExtendersIndexRoute
   '/play/': typeof PlayIndexRoute
   '/ranks/': typeof RanksIndexRoute
+  '/shiftlog/': typeof ShiftlogIndexRoute
   '/stand/': typeof StandIndexRoute
   '/traits/': typeof TraitsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -1885,6 +1938,7 @@ export interface FileRouteTypes {
     | '/sdk'
     | '/sdk-playground'
     | '/shadow-notes'
+    | '/shiftlog'
     | '/shipyard'
     | '/shord'
     | '/sitemap.xml'
@@ -1963,6 +2017,10 @@ export interface FileRouteTypes {
     | '/ranks/pvp'
     | '/ranks/shares'
     | '/ranks/walkers'
+    | '/shiftlog/ekipa'
+    | '/shiftlog/incidenti'
+    | '/shiftlog/naloge'
+    | '/shiftlog/urniki'
     | '/slabs/$address'
     | '/stand/$id'
     | '/traits/$trait'
@@ -1972,6 +2030,7 @@ export interface FileRouteTypes {
     | '/extenders/'
     | '/play/'
     | '/ranks/'
+    | '/shiftlog/'
     | '/stand/'
     | '/traits/'
     | '/.lovable/oauth/consent'
@@ -2159,6 +2218,10 @@ export interface FileRouteTypes {
     | '/ranks/pvp'
     | '/ranks/shares'
     | '/ranks/walkers'
+    | '/shiftlog/ekipa'
+    | '/shiftlog/incidenti'
+    | '/shiftlog/naloge'
+    | '/shiftlog/urniki'
     | '/slabs/$address'
     | '/stand/$id'
     | '/traits/$trait'
@@ -2168,6 +2231,7 @@ export interface FileRouteTypes {
     | '/extenders'
     | '/play'
     | '/ranks'
+    | '/shiftlog'
     | '/stand'
     | '/traits'
     | '/.lovable/oauth/consent'
@@ -2281,6 +2345,7 @@ export interface FileRouteTypes {
     | '/sdk'
     | '/sdk-playground'
     | '/shadow-notes'
+    | '/shiftlog'
     | '/shipyard'
     | '/shord'
     | '/sitemap.xml'
@@ -2359,6 +2424,10 @@ export interface FileRouteTypes {
     | '/ranks/pvp'
     | '/ranks/shares'
     | '/ranks/walkers'
+    | '/shiftlog/ekipa'
+    | '/shiftlog/incidenti'
+    | '/shiftlog/naloge'
+    | '/shiftlog/urniki'
     | '/slabs/$address'
     | '/stand/$id'
     | '/traits/$trait'
@@ -2368,6 +2437,7 @@ export interface FileRouteTypes {
     | '/extenders/'
     | '/play/'
     | '/ranks/'
+    | '/shiftlog/'
     | '/stand/'
     | '/traits/'
     | '/.lovable/oauth/consent'
@@ -2482,6 +2552,7 @@ export interface RootRouteChildren {
   SdkRoute: typeof SdkRoute
   SdkPlaygroundRoute: typeof SdkPlaygroundRoute
   ShadowNotesRoute: typeof ShadowNotesRoute
+  ShiftlogRoute: typeof ShiftlogRouteWithChildren
   ShipyardRoute: typeof ShipyardRoute
   ShordRoute: typeof ShordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -3087,6 +3158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShadowNotesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shiftlog': {
+      id: '/shiftlog'
+      path: '/shiftlog'
+      fullPath: '/shiftlog'
+      preLoaderRoute: typeof ShiftlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shipyard': {
       id: '/shipyard'
       path: '/shipyard'
@@ -3668,6 +3746,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RanksWalkersRouteImport
       parentRoute: typeof RanksRoute
     }
+    '/shiftlog/': {
+      id: '/shiftlog/'
+      path: '/'
+      fullPath: '/shiftlog/'
+      preLoaderRoute: typeof ShiftlogIndexRouteImport
+      parentRoute: typeof ShiftlogRoute
+    }
+    '/shiftlog/ekipa': {
+      id: '/shiftlog/ekipa'
+      path: '/ekipa'
+      fullPath: '/shiftlog/ekipa'
+      preLoaderRoute: typeof ShiftlogEkipaRouteImport
+      parentRoute: typeof ShiftlogRoute
+    }
+    '/shiftlog/incidenti': {
+      id: '/shiftlog/incidenti'
+      path: '/incidenti'
+      fullPath: '/shiftlog/incidenti'
+      preLoaderRoute: typeof ShiftlogIncidentiRouteImport
+      parentRoute: typeof ShiftlogRoute
+    }
+    '/shiftlog/naloge': {
+      id: '/shiftlog/naloge'
+      path: '/naloge'
+      fullPath: '/shiftlog/naloge'
+      preLoaderRoute: typeof ShiftlogNalogeRouteImport
+      parentRoute: typeof ShiftlogRoute
+    }
+    '/shiftlog/urniki': {
+      id: '/shiftlog/urniki'
+      path: '/urniki'
+      fullPath: '/shiftlog/urniki'
+      preLoaderRoute: typeof ShiftlogUrnikiRouteImport
+      parentRoute: typeof ShiftlogRoute
+    }
     '/slabs/$address': {
       id: '/slabs/$address'
       path: '/slabs/$address'
@@ -4105,6 +4218,26 @@ const RanksRouteChildren: RanksRouteChildren = {
 
 const RanksRouteWithChildren = RanksRoute._addFileChildren(RanksRouteChildren)
 
+interface ShiftlogRouteChildren {
+  ShiftlogEkipaRoute: typeof ShiftlogEkipaRoute
+  ShiftlogIncidentiRoute: typeof ShiftlogIncidentiRoute
+  ShiftlogNalogeRoute: typeof ShiftlogNalogeRoute
+  ShiftlogUrnikiRoute: typeof ShiftlogUrnikiRoute
+  ShiftlogIndexRoute: typeof ShiftlogIndexRoute
+}
+
+const ShiftlogRouteChildren: ShiftlogRouteChildren = {
+  ShiftlogEkipaRoute: ShiftlogEkipaRoute,
+  ShiftlogIncidentiRoute: ShiftlogIncidentiRoute,
+  ShiftlogNalogeRoute: ShiftlogNalogeRoute,
+  ShiftlogUrnikiRoute: ShiftlogUrnikiRoute,
+  ShiftlogIndexRoute: ShiftlogIndexRoute,
+}
+
+const ShiftlogRouteWithChildren = ShiftlogRoute._addFileChildren(
+  ShiftlogRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -4182,6 +4315,7 @@ const rootRouteChildren: RootRouteChildren = {
   SdkRoute: SdkRoute,
   SdkPlaygroundRoute: SdkPlaygroundRoute,
   ShadowNotesRoute: ShadowNotesRoute,
+  ShiftlogRoute: ShiftlogRouteWithChildren,
   ShipyardRoute: ShipyardRoute,
   ShordRoute: ShordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

@@ -4915,6 +4915,634 @@ export type Database = {
         }
         Relationships: []
       }
+      shiftlog_audit_logs: {
+        Row: {
+          action: string
+          at: string
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          row_id: string | null
+          table_name: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string | null
+          table_name: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string | null
+          table_name?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      shiftlog_departments: {
+        Row: {
+          id: string
+          name: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          id?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
+      shiftlog_employee_departments: {
+        Row: {
+          department_id: string
+          employee_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          department_id: string
+          employee_id: string
+        }
+        Update: {
+          department_id?: string
+          employee_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_employee_departments_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_employee_departments_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_employee_locations: {
+        Row: {
+          employee_id: string
+          location_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: string
+          location_id: string
+        }
+        Update: {
+          employee_id?: string
+          location_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_employee_locations_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_employee_locations_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_employees: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          notes: string | null
+          phone: string | null
+          photo_path: string | null
+          position: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          position?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          position?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shiftlog_incident_categories: {
+        Row: {
+          active: boolean
+          grp: string
+          id: string
+          name: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          grp: string
+          id?: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          grp?: string
+          id?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
+      shiftlog_incident_people: {
+        Row: {
+          employee_id: string
+          incident_id: string
+          presence: string
+          role: string
+          shift_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: string
+          incident_id: string
+          presence?: string
+          role?: string
+          shift_id?: string | null
+        }
+        Update: {
+          employee_id?: string
+          incident_id?: string
+          presence?: string
+          role?: string
+          shift_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_incident_people_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_incident_people_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_incident_people_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_incident_photos: {
+        Row: {
+          captured_at: string | null
+          description: string | null
+          id: string
+          incident_id: string
+          original_name: string | null
+          path: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string | null
+          description?: string | null
+          id?: string
+          incident_id: string
+          original_name?: string | null
+          path: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          captured_at?: string | null
+          description?: string | null
+          id?: string
+          incident_id?: string
+          original_name?: string | null
+          path?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_incident_photos_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_incidents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_incidents: {
+        Row: {
+          action_taken: string | null
+          category_id: string | null
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          description: string
+          follow_up_date: string | null
+          follow_up_done: boolean
+          gps_accuracy: number | null
+          gps_captured_at: string | null
+          id: string
+          impact: string | null
+          lat: number | null
+          lng: number | null
+          location_id: string | null
+          occurred_at: string
+          ref: string
+          responsible_employee_id: string | null
+          source: string
+          status: string
+          updated_at: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action_taken?: string | null
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          description?: string
+          follow_up_date?: string | null
+          follow_up_done?: boolean
+          gps_accuracy?: number | null
+          gps_captured_at?: string | null
+          id?: string
+          impact?: string | null
+          lat?: number | null
+          lng?: number | null
+          location_id?: string | null
+          occurred_at?: string
+          ref: string
+          responsible_employee_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          zone_id?: string | null
+        }
+        Update: {
+          action_taken?: string | null
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          description?: string
+          follow_up_date?: string | null
+          follow_up_done?: boolean
+          gps_accuracy?: number | null
+          gps_captured_at?: string | null
+          id?: string
+          impact?: string | null
+          lat?: number | null
+          lng?: number | null
+          location_id?: string | null
+          occurred_at?: string
+          ref?: string
+          responsible_employee_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_incidents_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_incident_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_incidents_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_incidents_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_incidents_responsible_employee_id_fkey"
+            columns: ["responsible_employee_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_incidents_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_work_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_locations: {
+        Row: {
+          address: string | null
+          created_at: string
+          email: string | null
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+          opening_hours: string | null
+          phone: string | null
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name: string
+          opening_hours?: string | null
+          phone?: string | null
+          sort?: number
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          opening_hours?: string | null
+          phone?: string | null
+          sort?: number
+        }
+        Relationships: []
+      }
+      shiftlog_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      shiftlog_shifts: {
+        Row: {
+          confirmed_present: boolean
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          employee_id: string
+          end_time: string | null
+          id: string
+          kind: string
+          location_id: string | null
+          note: string | null
+          position: string | null
+          shift_date: string
+          start_time: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_present?: boolean
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          employee_id: string
+          end_time?: string | null
+          id?: string
+          kind?: string
+          location_id?: string | null
+          note?: string | null
+          position?: string | null
+          shift_date: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Update: {
+          confirmed_present?: boolean
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          employee_id?: string
+          end_time?: string | null
+          id?: string
+          kind?: string
+          location_id?: string | null
+          note?: string | null
+          position?: string | null
+          shift_date?: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_shifts_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_shifts_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_shifts_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          description: string | null
+          due_date: string | null
+          employee_id: string | null
+          id: string
+          incident_id: string | null
+          location_id: string | null
+          priority: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          description?: string | null
+          due_date?: string | null
+          employee_id?: string | null
+          id?: string
+          incident_id?: string | null
+          location_id?: string | null
+          priority?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          description?: string | null
+          due_date?: string | null
+          employee_id?: string | null
+          id?: string
+          incident_id?: string | null
+          location_id?: string | null
+          priority?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_tasks_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_tasks_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_tasks_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shiftlog_tasks_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shiftlog_work_zones: {
+        Row: {
+          id: string
+          location_id: string
+          name: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          location_id: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          id?: string
+          location_id?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shiftlog_work_zones_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "shiftlog_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shord_mint_claims: {
         Row: {
           block_height: number | null
@@ -6218,6 +6846,7 @@ export type Database = {
         Args: { _commitment: string; _slug: string }
         Returns: boolean
       }
+      shiftlog_is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       speed_bounty_next_round: {
         Args: {
           _dp_bits: number
