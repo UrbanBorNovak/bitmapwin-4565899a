@@ -8,12 +8,15 @@ export function Modal({
   children,
   footer,
   width,
+  side,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   width?: number;
+  /** Slide-over panel on the right edge on larger screens. */
+  side?: boolean;
 }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -34,14 +37,14 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="sl-modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={side ? "sl-modal-back sl-modal-back--side" : "sl-modal-back"} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        className="sl-modal"
+        className={side ? "sl-modal sl-modal--side" : "sl-modal"}
         style={width ? ({ "--sl-modal-w": `${width}px` } as React.CSSProperties) : undefined}
       >
         <div className="flex items-center justify-between gap-3 border-b border-(--sl-line) px-4 py-3">

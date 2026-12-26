@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, MapPin, Plus, Search } from "lucide-react";
+import { History, MapPin, Plus, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useShiftlog } from "@/components/shiftlog/context";
 import { IncidentLogger } from "@/components/shiftlog/IncidentLogger";
+import { SixRules } from "@/components/shiftlog/SixRules";
 import { Empty, ErrorNote, Loading, Modal, PageHead } from "@/components/shiftlog/ui";
 import { auditQuery, employeesQuery, incidentsQuery, photoUrl, refQuery, type Incident, type IncidentPhoto } from "@/lib/shiftlog/data";
 import { GROUPS, groupOf, INCIDENT_STATUSES, labelOf } from "@/lib/shiftlog/labels";
@@ -24,6 +25,7 @@ function IncidentsPage() {
   const employees = useQuery(employeesQuery);
   const incidents = useQuery(incidentsQuery);
   const [logging, setLogging] = useState(false);
+  const [rules, setRules] = useState(false);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [group, setGroup] = useState("");
@@ -71,7 +73,12 @@ function IncidentsPage() {
       <PageHead
         title="Incidenti"
         sub="Kronološki dnevnik dogodkov. Izvirni zapisi se ne brišejo; vsaka sprememba je zabeležena."
-        actions={<button type="button" className="sl-btn sl-btn--primary" onClick={() => setLogging(true)}><Plus size={16} /> Nov incident</button>}
+        actions={
+          <>
+            <button type="button" className="sl-btn" onClick={() => setRules(true)}><ShieldCheck size={16} /> 6 pravil</button>
+            <button type="button" className="sl-btn sl-btn--primary" onClick={() => setLogging(true)}><Plus size={16} /> Nov incident</button>
+          </>
+        }
       />
 
       <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))]">
@@ -109,6 +116,7 @@ function IncidentsPage() {
       )}
 
       {logging ? <IncidentLogger onClose={() => setLogging(false)} /> : null}
+      {rules ? <SixRules onClose={() => setRules(false)} /> : null}
     </div>
   );
 }

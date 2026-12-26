@@ -120,6 +120,12 @@ textarea.sl-input { min-height: 88px; resize: vertical; }
   .sl-modal-back { align-items: center; padding: 24px; }
   .sl-modal { max-width: var(--sl-modal-w, 640px); border-radius: 18px; max-height: 88dvh; }
 }
+@media (min-width: 720px) {
+  .sl-modal-back--side { align-items: stretch; justify-content: flex-end; padding: 0; }
+  .sl-modal--side { max-width: 480px; max-height: none; height: 100dvh; border-radius: 0; border-width: 0 0 0 1px; animation: sl-slide 0.2s ease-out; }
+}
+@keyframes sl-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sl-rule-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--sl-orange); color: var(--sl-orange); font-weight: 700; font-size: 14px; }
 @keyframes sl-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sl-modal { animation: none; } .sl-btn { transition: none; } }
 
