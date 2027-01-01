@@ -1,25 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { buildRings, ringNeighbours, type RingPage } from "@/lib/webrings";
-
-async function fetchPages(): Promise<RingPage[]> {
-  const out: RingPage[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
-      .from("parcel_pages")
-      .select("bitmap_height, build_kind, title")
-      .range(from, from + 999);
-    if (error) throw error;
-    for (const r of data ?? []) out.push({ height: Number(r.bitmap_height), kind: String(r.build_kind), title: r.title });
-    if ((data ?? []).length < 1000) break;
-  }
-  return out;
-}
+import { buildRings, ringNeighbours } from "@/lib/webrings";
+import { webringPagesQuery } from "@/lib/webrings-query";
 
 /** Retro webring bar shown on BITMAP pages that are members of at least one ring. */
 export function WebringWidget({ height }: { height: number }) {
-  const q = useQuery({ queryKey: ["webrings"], queryFn: fetchPages, staleTime: 60_000 });
+  const q = useQuery(webringPagesQuery());
   const navigate = useNavigate();
   const rings = buildRings(q.data ?? []).filter((r) => r.members.includes(height));
   if (rings.length === 0) return null;

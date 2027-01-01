@@ -1,3 +1,4 @@
+import { GrandstandBadge } from "@/components/biternam/GrandstandBadge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TracyCom } from "@/components/game/TracyCom";
@@ -32,6 +33,7 @@ function BiternamPage() {
         <h1 className="mt-2 font-display text-4xl">Sector 09 briefing</h1>
         <p className="mt-3 text-muted-foreground">Cindy-9 calls in on your wrist. Press SPACE or click to advance, 1–3 to choose.</p>
         <ResumeAdventure />
+        <GrandstandBadge className="mt-4" />
         {ended && (
           <div className="mt-6 flex gap-3">
             <button type="button" className="rounded border border-primary px-3 py-2 text-primary hover:bg-primary hover:text-primary-foreground" onClick={() => { setEnded(false); setRun((r) => r + 1); }}>

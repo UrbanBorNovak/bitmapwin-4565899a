@@ -45,3 +45,16 @@ export function ringNeighbours(members: number[], height: number) {
   const n = members.length;
   return { prev: members[(i - 1 + n) % n] as number, next: members[(i + 1) % n] as number };
 }
+
+export type RingGate = { slug: string; name: string; size: number; prev: number; next: number; others: number[] };
+
+/** The hop gates a BITMAP offers: one per ring it belongs to that has another member to hop to. */
+export function ringGates(rings: Ring[], height: number): RingGate[] {
+  const gates: RingGate[] = [];
+  for (const r of rings) {
+    const nb = ringNeighbours(r.members, height);
+    if (!nb || r.members.length < 2) continue;
+    gates.push({ slug: r.slug, name: r.name, size: r.members.length, prev: nb.prev, next: nb.next, others: r.members.filter((m) => m !== height) });
+  }
+  return gates;
+}

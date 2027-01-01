@@ -16,6 +16,7 @@ import { ROOM_CUTSCENES } from "@/lib/cutscene";
 import { backroomFor } from "@/lib/biternam-backroom";
 import { BackroomGate } from "@/components/biternam/BackroomGate";
 import { getPass } from "@/lib/shadow-vault";
+import { GrandstandBadge } from "@/components/biternam/GrandstandBadge";
 
 export function HideoutShell<H extends string>(props: {
   room: HideoutRoom; storageKey: string; mood: RoomMood; kicker: string; title: string; item: string; hazardText: string;
@@ -99,6 +100,7 @@ export function HideoutShell<H extends string>(props: {
           <div className="mt-1 text-[11px] text-muted-foreground">{signedIn ? "✓ PROGRESS SAVED TO YOUR ACCOUNT" : isBackroom ? "VIEWING ONLY · SIGN IN TO MAKE PROGRESS" : "PLAYING ON THIS DEVICE · SIGN IN TO SAVE"}</div>
           {isBackroom ? <div className="mt-1 text-[11px] text-signal"><div>LOOK AT · TALK TO = OPEN TO ALL</div><div>PICK UP · USE · OPEN = PROTECTED (SERVER-CHECKED PASS)</div></div> : null}
           {note ? <div className="mt-1 text-[11px] text-destructive">{note}</div> : null}
+          <GrandstandBadge className="mt-2" />
         </div>
         {backroom && !unsealed ? <BackroomGate room={props.room as "vault" | "lair"} backroom={backroom} signedIn={signedIn} onOpen={() => setUnsealed(true)} /> : null}
         {hazard ? (

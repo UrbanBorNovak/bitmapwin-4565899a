@@ -1,3 +1,4 @@
+import { GrandstandBadge } from "@/components/biternam/GrandstandBadge";
 import { HeistPanel } from "@/components/biternam/HeistPanel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { playSfx, startCafeMusic, stopCafeMusic } from "@/lib/retro-sfx";
@@ -94,6 +95,7 @@ function MuseumPage() {
           <div className="font-display text-2xl text-foreground">BIT MUSEUM · ARCHIVE HALL</div>
           {solved ? <div className="mt-1 text-[11px] text-primary">★ INSCRIPTION GLASS DECIPHERED</div> : null}
           {exhibitOpen ? <div className="mt-1 text-[11px] text-signal">◆ NOW SHOWING · THE NIGHT OF TWO SIGNATURES{plaque >= 0 ? ` · ${Math.min(plaque + 1, 5)}/5` : ""}</div> : null}
+          <GrandstandBadge className="mt-2" />
         </div>
         <Link to="/biternam" className="absolute right-4 top-4 rounded border border-border bg-background/70 px-3 py-1 font-mono text-[11px] hover:border-signal">[ STORY ]</Link>
         {call ? (

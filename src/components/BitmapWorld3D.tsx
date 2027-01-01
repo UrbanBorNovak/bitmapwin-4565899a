@@ -344,6 +344,9 @@ import { PARTY_CHAT_MAX_LENGTH, PARTY_MAX_MEMBERS, useMapParty } from "@/lib/map
 import { Primitive } from "./game/Primitive";
 import { RideModel } from "@/components/game/RideModel";
 import { ShipyardRideModel } from "@/components/game/ShipyardRideModel";
+import { MooredVessel } from "@/components/game/MooredVessel";
+import { showsMoored } from "@/lib/shipyard-mooring";
+import { WebringGate } from "@/components/game/WebringGate";
 import { SHIPYARD_RIDE_ID, loadTestVessel, shipyardRide, takePendingLaunch } from "@/lib/shipyard-sail";
 import { Minimap } from "@/components/game/Minimap";
 import { DriveBlur } from "@/components/game/DriveBlur";
@@ -3347,6 +3350,11 @@ const WorldScene = memo(function WorldScene({
           )}
         </Suspense>
       ) : null}
+      {cameraMode !== "map" && showsMoored(ride.procedural === "shipyard", driving, vehicle.placed) ? (
+        <Suspense fallback={null}>
+          <MooredVessel unit={AVATAR_U} pose={pose} />
+        </Suspense>
+      ) : null}
 
       {cameraMode !== "map" ? <GuardianMount unit={AVATAR_U} pose={pose} /> : null}
       {(cameraMode === "third" || cameraMode === "topdown" || cameraMode === "diorama") && (!driving || rideIsWorn(ride.id) || ride.id === "cyberpunk-genesis-dog") ? (
@@ -4488,9 +4496,10 @@ function BitmapWorld3DInner({
     setCameraMode("map");
     setCommand((current) => ({ type, nonce: current.nonce + 1 }));
   };
-  const visitHeight = (height: number) => {
+  /** A webring gate is an open door: the holder published a page there, so it skips the fast-travel lock. */
+  const visitHeight = (height: number, viaGate = false) => {
     const target = atlasPlace(height);
-    if (!isDistrictUnlocked(target.slug) && !ownedHeights.includes(height)) {
+    if (!viaGate && !isDistrictUnlocked(target.slug) && !ownedHeights.includes(height)) {
       playSfx("empty");
       toast(`${target.name} IS LOCKED`, { description: "WALK INTO THIS DISTRICT ONCE TO UNLOCK FAST TRAVEL" });
       return;
@@ -5928,6 +5937,7 @@ function BitmapWorld3DInner({
                 </Button>
               </div>
             ) : null}
+            <WebringGate height={selected.height} onHop={(h) => visitHeight(h, true)} />
           </section>
         ) : null}
 

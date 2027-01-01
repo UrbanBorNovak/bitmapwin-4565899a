@@ -1,3 +1,4 @@
+import { GrandstandBadge } from "@/components/biternam/GrandstandBadge";
 import { HeistPanel } from "@/components/biternam/HeistPanel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { playSfx, startCafeMusic, stopCafeMusic } from "@/lib/retro-sfx";
@@ -97,6 +98,7 @@ function OutpostPage() {
           <div className="text-[11px] tracking-[0.3em] text-signal">BITERNAM · CHAPTER 3 · BREAKING BLOCK</div>
           <div className="font-display text-2xl text-foreground">SALT FLAT RV · BITOSHI'S COOK</div>
           {suited ? <div className="mt-1 text-[11px] text-primary">★ HAZMAT SUIT ON · THE COOK WILL TALK</div> : null}
+          <GrandstandBadge className="mt-2" />
         </div>
         {blasting ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-signal/30">
