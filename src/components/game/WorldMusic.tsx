@@ -1,3 +1,4 @@
+import { HudPortal } from "@/components/game/HudSlot";
 import { useEffect, useState } from "react";
 import { isMusicOn, musicZone, setMusicZone, startMusic, stopMusic, type MusicZone } from "@/lib/world-audio";
 import { wildBiomeAt } from "@/lib/wild-biome";
@@ -54,8 +55,10 @@ export function WorldMusic({
 
   if (!label || !active) return null;
   return (
-    <div data-no-translate className="pointer-events-none absolute left-1/2 top-16 z-[96] -translate-x-1/2 hud-panel px-3 py-1 font-mono text-[10px] tracking-[0.2em] text-signal">
-      ♪ NOW PLAYING · {label}
-    </div>
+    <HudPortal slot="notices">
+      <div data-no-translate className="mmo-notice mmo-notice-music hud-panel text-signal">
+        ♪ NOW PLAYING · {label}
+      </div>
+    </HudPortal>
   );
 }

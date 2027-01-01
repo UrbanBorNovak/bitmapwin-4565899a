@@ -2200,6 +2200,16 @@
 .mmo-objective-item { padding: 12px; font: 10px/1.7 var(--font-mono); }
 .mmo-objective-item + .mmo-objective-item { border-top: 1px solid var(--mmo-line); }
 .mmo-objective-item .hud-telemetry-title { display: block; margin-bottom: 4px; }
+.mmo-objective-slot:empty { display: none; }
+.mmo-objective-slot:not(:empty) + .mmo-objective-item { border-top: 1px solid var(--mmo-line); }
+/* Passing notices share one lane: they stack in order instead of landing on the cards around them. */
+.mmo-notices { position: absolute; z-index: 96; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(320px, calc(100% - 24px)); pointer-events: none; }
+.oasis-mmo:has(.mmo-target) .mmo-notices { top: 84px; }
+.oasis-mmo .mmo-notice { max-width: 100%; padding: 5px 12px; text-align: center; font: 10px/1.5 var(--font-mono); letter-spacing: 0.08em; }
+.mmo-notice-discovery .display { margin: 1px 0; }
+.mmo-hint { position: absolute; z-index: 90; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); display: flex; justify-content: center; pointer-events: none; }
+.mmo-hint:empty { display: none; }
+.oasis-cinematic .mmo-notices, .oasis-cinematic .mmo-hint { opacity: 0; pointer-events: none; }
 .mmo-land { max-width: 252px; }
 .mmo-actionbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: calc(100% - 24px); }
 .mmo-skills { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px; padding: 5px; width: max-content; max-width: 100%; }
@@ -2215,7 +2225,7 @@
 .oasis-mmo .mmo-world-chat:has(~ .mmo-chat-open), .oasis-mmo:has(.mmo-world-chat) .mmo-chat-open { display: none; }
 .oasis-mmo .mmo-voxel { bottom: 122px; }
 .oasis-mmo .mmo-voxel > button { height: 25px; font-size: 9px; }
-.oasis-mmo .mmo-voxel:has(> button:first-child) { left: auto; right: 12px; bottom: 12px; transform: none; }
+.oasis-mmo .mmo-voxel:has(> button:first-child) { left: auto; right: 12px; bottom: 12px; translate: none; }
 .oasis-mmo .mmo-quest-launch:has(.mmo-journal) { z-index: 98; }
 .oasis-mmo:has(.mmo-journal) .mmo-objectives { visibility: hidden; }
 /* A selected BITMAP takes the objectives slot, so the two never stack over each other. */
@@ -2229,6 +2239,20 @@
 body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
 .oasis-cinematic .mmo-window, .oasis-cinematic .mmo-voxel, .oasis-cinematic .mmo-quest-launch { opacity: 0; pointer-events: none; }
 @container mmo-world (max-width: 1000px) {
+  /* No free strip across the top here: notices become one-line entries in the right column, under the journal. */
+  .mmo-notices { left: auto; right: 12px; top: 110px; transform: none; width: 220px; align-items: stretch; gap: 3px; }
+  .oasis-mmo:has(.mmo-target) .mmo-notices { top: 110px; }
+  .oasis-mmo .mmo-notice { padding: 2px 8px; font-size: 9px; line-height: 16px; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .mmo-notice > * { display: inline; font: inherit; letter-spacing: 0; }
+  .mmo-notice-discovery .label { display: none; }
+  .mmo-notice-discovery .display::after { content: " · "; }
+  .mmo-notices > :nth-child(n + 3), .mmo-notices:has(> :not(.mmo-notice-music)) .mmo-notice-music { display: none; }
+  .oasis-mmo:has(.mmo-journal) .mmo-notices { visibility: hidden; }
+  .mmo-objectives, .oasis-mmo .mmo-selected { top: 160px; }
+  .oasis-mmo .mmo-selected { max-height: calc(100% - 300px); }
+  .mmo-objective-content { max-height: max(90px, calc(100cqh - 308px)); }
+  /* The first-steps card gets the middle of the screen to itself. */
+  .oasis-mmo:has(.mmo-hint > *) :is(.mmo-objectives, .mmo-selected, .mmo-target, .mmo-notices, .mmo-land) { visibility: hidden; }
   .mmo-chat-dock:not(.mmo-chat-open) { bottom: 124px; }
   .mmo-ride-status { max-width: 230px !important; }
 }
@@ -2236,6 +2260,8 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
   .oasis-mmo .mmo-character { width: 210px; }
   .mmo-land { display: none; }
   .mmo-objectives { width: 185px; }
+  .mmo-notices { width: 185px; }
+  .mmo-create { white-space: nowrap; letter-spacing: 0.06em; padding: 3px 6px; }
   .mmo-target { top: 174px; width: 220px; }
   .mmo-chat-open, .oasis-mmo .mmo-world-chat { max-height: calc(100% - 340px); }
   .oasis-mmo [aria-label="Land builder"] { top: 220px; max-width: calc(100% - 24px); }
@@ -2245,9 +2271,13 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
   .mmo-character .hud-live { font-size: 8px; }
   .mmo-character .mmo-vitals { font-size: 8px; }
   .mmo-objectives { top: 174px; width: 160px; }
+  .mmo-notices, .oasis-mmo:has(.mmo-target) .mmo-notices { top: 118px; width: min(220px, calc(100% - 226px)); }
+  .mmo-hint { top: 174px; transform: none; }
+  .oasis-mmo:has(.mmo-hint > *) .mmo-chat-dock { visibility: hidden; }
+  .oasis-mmo .mmo-hint-card { font-size: 10px; }
   .oasis-mmo .mmo-selected { top: 174px; max-height: calc(100% - 330px); }
   .mmo-objective-item { font-size: 9px; padding: 8px; }
-  .mmo-target { top: 174px; left: 12px; transform: none; width: 180px; }
+  .mmo-target { top: 174px; left: 12px; translate: none; width: min(180px, calc(100% - 196px)); }
   .mmo-skills { gap: 3px; flex-wrap: wrap; width: 100%; }
   .mmo-skills .mmo-skill { width: 31px; height: 42px; }
   .mmo-shortcuts { flex-wrap: wrap; }
@@ -2258,11 +2288,9 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
   .oasis-mmo .mmo-world-chat, .mmo-chat-open { left: 12px; right: 12px; bottom: 148px; width: auto; max-width: none; }
   /* Phone: one row of thumb-sized actions, nothing stacked on anything else. */
   .mmo-create { white-space: nowrap; letter-spacing: 0.06em; padding: 3px 6px; }
-  .oasis-mmo .mmo-broadcast { left: auto; right: 12px; top: 118px; transform: none; width: 172px; padding: 6px 8px; font-size: 9px; line-height: 1.45; }
-  .oasis-mmo:has(.mmo-broadcast) .mmo-objectives { top: 184px; }
   .mmo-quest-launch .mmo-window > button { height: 40px; min-width: 40px; }
   .oasis-mmo .mmo-selected { left: 12px; right: 12px; width: auto; padding: 10px; }
-  .oasis-mmo:has(.mmo-selected) .mmo-chat-dock:not(.mmo-chat-open), .oasis-mmo:has(.mmo-selected) .mmo-broadcast { visibility: hidden; }
+  .oasis-mmo:has(.mmo-selected) .mmo-chat-dock:not(.mmo-chat-open) { visibility: hidden; }
   .mmo-shortcuts { flex-wrap: nowrap; gap: 3px; padding: 3px; }
   .mmo-shortcuts button, .mmo-shortcuts a { width: 44px !important; height: 40px !important; }
   .mmo-shortcuts svg { width: 18px; height: 18px; }
@@ -2270,9 +2298,6 @@ body:has(.oasis-mmo) .mmo-lottery:has(a[href="/puzzle"]) { display: block; }
   .oasis-mmo .mmo-selected h2 { font-size: 18px; }
   .oasis-mmo .mmo-selected .btn-term, .oasis-mmo .mmo-selected .btn-term-ghost { min-height: 0; height: 36px; padding: 0 8px; font-size: 10px; }
   .oasis-mmo .mmo-selected .grid.grid-cols-2 { margin-top: 8px; gap: 6px; }
-  /* The pod notice used to hide behind the character card. */
-  .oasis-mmo [aria-label="Satellite pod"] { top: 174px; width: 168px; }
-  .oasis-mmo:has(.mmo-selected) [aria-label="Satellite pod"], .oasis-mmo:has(.mmo-target) [aria-label="Satellite pod"] { visibility: hidden; }
 }
 .oasis-touch-world .mmo-actionbar { bottom: var(--oasis-touch-reserve); }
 /* Touch: the pads already jump and there are no keys to label, so the bar fits one row. */

@@ -58,8 +58,9 @@
 - [x] Pass six regression tests; verify four live detail previews plus typed/incomplete source in the sandbox. New AI generation was not billed or exercised.
 
 ## Oasis MMO interface
-- [ ] Unify character status, target, action bar, chat and objective rail; clear competing floating overlays without changing rewards or ownership.
-- [ ] Verify desktop, enlarged-page and phone layouts and existing controls in the live world.
+- [x] Unify character status, target, action bar, chat and objective rail; passing notices share one lane, the pod tracker sits in Objectives and the first-steps card has its own spot. Rewards and ownership unchanged.
+- [x] Measured at five widths (desktop, enlarged page, two tablet widths, phone) on arrival and with a target selected: no panel overlaps another or leaves the world. Real-device touch feel not checked.
+- [x] Land slabs drawn for the BITMAP underfoot plus its near-side neighbours (one on low graphics) instead of nine: about 210k → 190k triangles at 367613. Real-device FPS still unmeasured; waiting on the owner's speed readout numbers.
 
 ## Shipyard watertight prototype exports
 - [x] Generate closed hull and three section STL solids from physical hull offsets, with scale, bounds and topology checks across all 14 archetypes.

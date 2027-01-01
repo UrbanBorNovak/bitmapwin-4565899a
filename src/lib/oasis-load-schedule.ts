@@ -15,10 +15,31 @@ export function nearbyHeights(center: number, radius: number, grid = 1_000) {
   });
 }
 
+/**
+ * The BITMAP underfoot plus the ones on the side the visitor stands nearest to
+ * (sideX / sideZ are -1 or 1): at most four tiles instead of the full ring of nine.
+ * A side of 0 keeps only that row or column.
+ */
+export function quadHeights(center: number, sideX: number, sideZ: number, grid = 1_000) {
+  if (!Number.isInteger(center) || center < 0 || center >= grid * grid) return [];
+  const col = center % grid, row = Math.floor(center / grid);
+  const cols = sideX === 0 ? [col] : [col, col + Math.sign(sideX)];
+  const rows = sideZ === 0 ? [row] : [row, row + Math.sign(sideZ)];
+  const out: number[] = [];
+  for (const r of rows) for (const c of cols) if (c >= 0 && r >= 0 && c < grid && r < grid) out.push(r * grid + c);
+  return out;
+}
+
 /** Admit one visible tile per beat, then prefetch one outer tile at a time. */
-export function scheduleNearby(center: number, show: (height: number) => void, prefetch: (height: number) => Promise<unknown>) {
-  const visible = nearbyHeights(center, 1);
-  const outer = nearbyHeights(center, 2).filter(h => !visible.includes(h));
+export function scheduleNearby(
+  center: number,
+  show: (height: number) => void,
+  prefetch: (height: number) => Promise<unknown>,
+  wanted: number[] = nearbyHeights(center, 1),
+  ring = 2,
+) {
+  const visible = [...wanted];
+  const outer = nearbyHeights(center, ring).filter(h => !visible.includes(h));
   let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const warm = async () => {

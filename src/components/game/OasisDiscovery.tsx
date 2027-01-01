@@ -1,3 +1,4 @@
+import { HudPortal } from "@/components/game/HudSlot";
 import { useEffect, useState, type MutableRefObject } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -86,9 +87,9 @@ export function OasisDiscovery({ pose, unit, showTracker }: { pose: MutableRefOb
 
   return (
     <>
-      <div data-no-translate className="pointer-events-none absolute left-1/2 top-24 z-40 flex -translate-x-1/2 flex-col items-center gap-2" aria-live="polite">
+      <HudPortal slot="notices">
         {toasts.map((t) => (
-          <div key={t.id} className="hud-panel animate-scale-in px-4 py-2 text-center font-mono">
+          <div key={t.id} data-no-translate className="mmo-notice mmo-notice-discovery hud-panel animate-scale-in">
             <p className="label text-[9px] text-signal">
               {t.kind === "district" ? "DISTRICT UNLOCKED · FAST TRAVEL OPEN" : t.kind === "ruin" ? `${t.rarity} RUIN COLLECTED` : "MILESTONE REACHED"}
             </p>
@@ -96,7 +97,7 @@ export function OasisDiscovery({ pose, unit, showTracker }: { pose: MutableRefOb
             <p className="text-xs text-bitcoin">{t.kind === "milestone" ? `+${t.bit} BIT READY TO CLAIM` : `+${t.xp} EXPLORER XP`}</p>
           </div>
         ))}
-      </div>
+      </HudPortal>
       {showTracker ? <ExploreTracker /> : null}
     </>
   );

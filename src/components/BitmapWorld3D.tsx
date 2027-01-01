@@ -38,6 +38,7 @@ import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { SafeCanvas } from "@/components/game/SafeCanvas";
 import { ClassSkillBar } from "@/components/game/ClassSkillBar";
 import { OasisObjectiveDock } from "@/components/game/OasisObjectiveDock";
+import { HudPortal, HudSlot } from "@/components/game/HudSlot";
 import { MmoPlayerHud, MmoTargeting3D, MmoTargetHud } from "@/components/game/MmoTargeting";
 import { mmoPlayer } from "@/lib/mmo-combat";
 import { mmoTarget, pickAt, setTarget as setMmoTarget } from "@/lib/mmo-target";
@@ -398,6 +399,8 @@ import {
 
 
 const GRID = 1_000;
+/** World width (CSS px) from which arriving on a linked BITMAP also opens its details panel. */
+const ARRIVAL_PANEL_MIN_WIDTH = 700;
 const WORLD_SIZE = 850;
 const CELL = WORLD_SIZE / GRID;
 const OWNER_CELL_BUDGET = 24_000;
@@ -3990,7 +3993,9 @@ function BitmapWorld3DInner({
     });
     if (deepLink) {
       setVisitDraft(String(spawnHeight));
-      setSelected({ height: spawnHeight, owner: ownersRef.current?.get(spawnHeight) ?? null });
+      // On a narrow screen the details panel would cover the land you just arrived on; tapping it still opens them.
+      const roomy = (document.querySelector(".oasis-storybook")?.clientWidth ?? 0) > ARRIVAL_PANEL_MIN_WIDTH;
+      if (roomy) setSelected({ height: spawnHeight, owner: ownersRef.current?.get(spawnHeight) ?? null });
     }
     // once you are standing in the world, walking controls are live right away
     setCameraMode("third");
@@ -4561,6 +4566,9 @@ function BitmapWorld3DInner({
             so the readouts sit inside a cockpit instead of floating loose. */}
         {exploring ? <div className="hud-vignette" aria-hidden="true" /> : null}
         {exploring ? <OasisChatDock cursors={cursors} compact={touchDevice} auxiliary /> : null}
+        {/* One lane for passing notices and one spot for the first-steps card. */}
+        <HudSlot name="notices" className="mmo-notices" />
+        <HudSlot name="hint" className="mmo-hint" />
         {/* Controls sit on the world itself, not stacked above it. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-40 p-2">
           {exploring ? (
@@ -5202,22 +5210,20 @@ function BitmapWorld3DInner({
         ) : null}
 
         {exploring && snaredLeft > 0 ? (
-          <div
-            data-no-translate
-            className="hud-panel absolute left-1/2 top-28 z-40 -translate-x-1/2 px-3 py-1.5 font-mono text-[10px] text-destructive"
-          >
-            CAUGHT IN A TRAP · {Math.ceil(snaredLeft / 1000)}S
-          </div>
+          <HudPortal slot="notices">
+            <div data-no-translate className="mmo-notice hud-panel text-destructive">
+              CAUGHT IN A TRAP · {Math.ceil(snaredLeft / 1000)}S
+            </div>
+          </HudPortal>
         ) : null}
 
         {exploring && djSet.live ? (
-          <div
-            data-no-translate
-            className="hud-panel mmo-broadcast absolute left-1/2 top-16 z-40 -translate-x-1/2 px-3 py-1.5 font-mono text-[10px] text-bitcoin"
-          >
-            PEPE AND THE BITMAPPERS · LIVE AT 0.BITMAP ·{" "}
-            {Math.max(0, Math.round((djSet.endsAt - Date.now()) / 60_000))}M LEFT
-          </div>
+          <HudPortal slot="notices">
+            <div data-no-translate className="mmo-notice mmo-broadcast hud-panel text-bitcoin">
+              PEPE AND THE BITMAPPERS · LIVE AT 0.BITMAP ·{" "}
+              {Math.max(0, Math.round((djSet.endsAt - Date.now()) / 60_000))}M LEFT
+            </div>
+          </HudPortal>
         ) : null}
 
         <EggHunt unit={AVATAR_U} />

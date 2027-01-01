@@ -7,8 +7,10 @@
  * envelope as a size-5 parcel on #840000. Districts are never rescaled to fit
  * their tile; parcels that fall outside the tile window are culled instead.
  *
- * Streaming: a 3×3 neighbourhood around the walker is mounted, a 5×5 ring is
- * prefetched, and packed layouts are kept in a 16-block cache.
+ * Streaming: the BITMAP underfoot plus the ones on the side the walker is
+ * nearest to are mounted (at most four; only the one underfoot on low
+ * graphics), the rest of the ring is prefetched, and packed layouts are kept
+ * in a 16-block cache.
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -19,7 +21,8 @@ import { packParcels } from "@/components/TerritoryCanvas";
 import { groundY, subscribeTerrain, terrainVersion } from "@/lib/world-terrain";
 import { getValidParcelIndexes } from "@/lib/oasis-parcels.functions";
 import { SafeHtml } from "@/components/game/SafeHtml";
-import { nearbyHeights, scheduleNearby } from "@/lib/oasis-load-schedule";
+import { quadHeights, scheduleNearby } from "@/lib/oasis-load-schedule";
+import { useQuality } from "@/graphics/QualityContext";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -226,7 +229,10 @@ const ParcelSlab = memo(function ParcelSlab({ height }: { height: number }) {
   );
 });
 
-/** Mounts a 3×3 detailed horizon around the walker plus the selection; prefetches a 5×5 ring. */
+/** Past this share of a BITMAP the walker counts as standing on its other half. */
+const SIDE_SWITCH = 0.08;
+
+/** Mounts the BITMAP underfoot, the near-side neighbours and the selection; prefetches the ring around them. */
 export function BlockParcels({
   pose,
   selectedHeight,
@@ -235,6 +241,9 @@ export function BlockParcels({
   selectedHeight: number | null;
 }) {
   const [here, setHere] = useState<number | null>(null);
+  const [side, setSide] = useState<[number, number]>([1, 1]);
+  const sideRef = useRef<[number, number]>([1, 1]);
+  const lean = useQuality().quality.resolved === "low";
   const last = useRef(-1);
   const qc = useQueryClient();
   const [admitted, setAdmitted] = useState<number[]>([]);
@@ -249,25 +258,41 @@ export function BlockParcels({
     const col = Math.floor((p.x + WORLD_SIZE / 2) / CELL);
     const row = Math.floor(p.z / CELL);
     const h = col < 0 || row < 0 || col >= GRID || row >= GRID ? -3 : row * GRID + col;
-    if (h !== last.current) {
+    const fresh = h !== last.current;
+    if (fresh) {
       last.current = h;
       setHere(h >= 0 ? h : null);
     }
+    // Which half of the BITMAP the walker stands on, with a dead band so the
+    // neighbours do not flip back and forth around the middle.
+    const fx = (p.x + WORLD_SIZE / 2) / CELL - col;
+    const fz = p.z / CELL - row;
+    const [sx, sz] = sideRef.current;
+    const pick = (f: number, old: number) => (fresh ? (f < 0.5 ? -1 : 1) : f < 0.5 - SIDE_SWITCH ? -1 : f > 0.5 + SIDE_SWITCH ? 1 : old);
+    const nx = pick(fx, sx), nz = pick(fz, sz);
+    if (nx !== sx || nz !== sz) {
+      sideRef.current = [nx, nz];
+      setSide([nx, nz]);
+    }
   });
 
-  const wanted = useMemo(() => (here === null ? [] : nearbyHeights(here, 1)), [here]);
+  const wanted = useMemo(
+    () => (here === null ? [] : lean ? [here] : quadHeights(here, side[0], side[1])),
+    [here, lean, side],
+  );
   // Keep overlapping details while moving, but never draw work from an abandoned horizon.
   const visible = admitted.filter(h => wanted.includes(h));
 
   useEffect(() => {
     if (here === null) { setAdmitted([]); return; }
-    const allowed = nearbyHeights(here, 1);
-    setAdmitted(previous => previous.filter(h => allowed.includes(h)));
+    setAdmitted(previous => previous.filter(h => wanted.includes(h)));
     return scheduleNearby(here,
       h => setAdmitted(previous => previous.includes(h) ? previous : [...previous, h]),
       h => qc.prefetchQuery(blockSizeMapQuery(h)),
+      wanted,
+      1,
     );
-  }, [here, qc]);
+  }, [here, qc, wanted]);
 
   return (
     <>

@@ -13,6 +13,7 @@ import { airdropFor, isAirdropClaimed, markAirdropClaimed } from "@/lib/oasis-ai
 import { colAt, rowAt } from "@/lib/player-state";
 import { useWalletSession } from "@/lib/wallet-session";
 import { playSfx } from "@/lib/world-audio";
+import { HudPortal } from "@/components/game/HudSlot";
 
 type Pose = { height: number; x: number; z: number };
 
@@ -68,15 +69,13 @@ export function AirdropHud({ pose, unit, block }: { pose: MutableRefObject<Pose>
   if (!state) return null;
   const strides = Math.round(state.distance / unit);
   return (
-    <div
-      data-no-translate
-      className="hud-panel absolute left-3 top-24 z-30 w-[min(13.5rem,calc(100%-1.5rem))] px-2.5 py-2 font-mono text-[10px]"
-      aria-label="Satellite pod"
-    >
+    <HudPortal slot="objectives">
+    <div data-no-translate className="mmo-objective-item" aria-label="Satellite pod">
       <span className="hud-telemetry-title">{state.claimed ? "POD SALVAGED" : "SATELLITE POD INBOUND"}</span>
       <p className="text-bitcoin">{state.height.toLocaleString("en-US")}.BITMAP</p>
       <p className="text-foreground">{state.claimed ? "NEXT POD ON THE NEXT BLOCK" : `${strides.toLocaleString("en-US")} STRIDES · ${state.bit} BIT`}</p>
       {note ? <p className="mt-1 text-signal">{note}</p> : null}
     </div>
+    </HudPortal>
   );
 }

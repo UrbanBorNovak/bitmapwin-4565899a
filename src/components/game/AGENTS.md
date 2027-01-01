@@ -6,3 +6,5 @@
 - No transmission materials in the Oasis; WorldBoundary mounts wall and skyline only near an edge. Why: transmission re-renders the whole opaque scene every frame.
 - Parcel slabs share one bottomless box and plain Lambert materials (dispose={null}, instance buffers freed by hand). Why: ~20k transparent slabs cover the ground, so a physical/clear-coat shader there dominates the frame.
 - The speed readout (src/graphics GraphicsDebug + perf-report.ts) reads draw counts right after the world render and is the way to get real-device numbers; the sandbox has no GPU. Why: later small passes reset the counters, and sandbox FPS is meaningless.
+- Passing Oasis notices, the pod tracker and the first-steps card render through HudPortal into HudSlot places (notices lane, Objectives, hint); never give a new notice its own absolute spot. Why: independently placed toasts landed on the character card and journal at narrow widths.
+- BlockParcels mounts quadHeights (BITMAP underfoot + near-side neighbours, one on low graphics), not the full ring. Why: nine tiles of slabs were the largest remaining triangle cost.

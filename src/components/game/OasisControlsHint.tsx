@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isTouchDevice, touchPad } from "@/lib/touch-input";
+import { HudPortal } from "@/components/game/HudSlot";
 
 const SEEN_KEY = "bitmapwin:oasis-controls-hint-seen";
 const SHOW_MS = 6000;
@@ -54,8 +55,8 @@ export function OasisControlsHint({ forceOpen, onClosed }: { forceOpen?: number;
     : [["W A S D", "Walk · arrow keys work too"], ["SHIFT · SPACE", "Sprint · jump"], ["MOUSE", "Drag to look · scroll to zoom"], ["CLICK", "Click a BITMAP to inspect it · ` hides the HUD"]];
 
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-3 bottom-28 z-[90] flex justify-center md:bottom-24">
-      <div className="hud-panel pointer-events-auto w-full max-w-md overflow-hidden font-mono text-[11px]">
+    <HudPortal slot="hint">
+      <div role="status" aria-live="polite" className="mmo-hint-card hud-panel pointer-events-auto w-full max-w-md overflow-hidden font-mono text-[11px]">
         <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-1.5">
           <span className="label text-signal">FIRST STEPS · CONTROLS</span>
           <button type="button" onClick={() => { window.localStorage.setItem(SEEN_KEY, "1"); setOpen(false); onClosed?.(); }} className="label text-bitcoin hover:text-foreground">GOT IT</button>
@@ -72,6 +73,6 @@ export function OasisControlsHint({ forceOpen, onClosed }: { forceOpen?: number;
         <div className="h-px bg-signal origin-left" style={{ animation: `oasis-hint-bar ${SHOW_MS}ms linear forwards` }} />
         <style>{`@keyframes oasis-hint-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}`}</style>
       </div>
-    </div>
+    </HudPortal>
   );
 }
