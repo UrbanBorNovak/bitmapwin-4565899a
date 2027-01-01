@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useStandingLand } from "@/lib/land-biome-live";
 
 const SEEN_KEY = "bitmapwin:oasis-first-walk-done";
+/** Below this layout width the guide starts as one line so the world stays on the first screen. */
+export const FIRST_WALK_FULL_MIN_WIDTH = 700;
 
 /** Famous blocks worth a first visit. Heights are fixed Bitcoin history. */
 export const FIRST_WALK_LANDMARKS: { height: number; label: string }[] = [
@@ -20,20 +22,33 @@ export function OasisFirstWalk() {
   useEffect(() => {
     if (!window.localStorage.getItem(SEEN_KEY)) setOpen(true);
   }, []);
+  // null until measured: layout width (not the viewport) so the page-size zoom counts.
+  const [expanded, setExpanded] = useState<boolean | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (open && expanded === null && ref.current) setExpanded(ref.current.offsetWidth >= FIRST_WALK_FULL_MIN_WIDTH);
+  }, [open, expanded]);
   if (!open) return null;
+  const full = expanded === true;
   const close = () => {
     window.localStorage.setItem(SEEN_KEY, "1");
     setOpen(false);
   };
   return (
-    <section aria-label="First walk guide" className="hud-panel border-x border-t border-border font-mono text-[11px]">
-      <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
-        <span className="label text-signal">FIRST WALK</span>
+    <section ref={ref} aria-label="First walk guide" className="hud-panel border-x border-t border-border font-mono text-[11px]">
+      <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center ${full ? "border-b border-border" : ""}`}>
+        <button type="button" onClick={() => setExpanded(!full)} aria-expanded={full} aria-controls="first-walk-body" className="grid min-h-8 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-1.5 text-left">
+          <span className="label text-signal">FIRST WALK</span>
+          <span className="truncate text-muted-foreground">
+            {full ? "" : <>You are on <span className="text-bitcoin">{height.toLocaleString("en-US")}.bitmap</span> · tap for tips</>}
+          </span>
+          <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${full ? "rotate-180" : ""}`} />
+        </button>
         <button type="button" onClick={close} aria-label="Close guide" className="grid size-8 place-items-center text-muted-foreground hover:text-foreground">
           <X className="size-3.5" />
         </button>
       </div>
-      <div className="flex flex-wrap items-start gap-x-6 gap-y-3 px-3 py-2">
+      <div id="first-walk-body" hidden={!full} className={full ? "flex flex-wrap items-start gap-x-6 gap-y-3 px-3 py-2" : ""}>
         <div className="min-w-[14rem] flex-1 space-y-1.5">
           <p className="text-foreground">
             You are standing on <span className="text-bitcoin">{height.toLocaleString("en-US")}.bitmap</span>, the land of Bitcoin block #{height.toLocaleString("en-US")}. Anyone can look it up.
